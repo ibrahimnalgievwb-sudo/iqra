@@ -1,4 +1,4 @@
-const SW_VERSION   = 'iqra-v487'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ */
+const SW_VERSION   = 'iqra-v488'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ */
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -147,7 +147,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.hostname === 'cloud.umami.is' || url.hostname === 'gateway.umami.is') {
+  if (url.hostname === 'cloud.umami.is' || url.hostname === 'gateway.umami.is' || url.hostname === 'api-gateway.umami.dev' || url.hostname === 'analytics.umami.is') {
     return;
   }
 

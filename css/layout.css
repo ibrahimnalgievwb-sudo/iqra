@@ -13,17 +13,18 @@
 .read-slide-next { animation: slideInRight .25s ease-out; }
 .read-slide-prev { animation: slideInLeft .25s ease-out; }
 
-/* Solid opaque iOS status bar cover to eliminate native translucent blur */
-body::before {
-  content: "";
+/* Solid opaque iOS status bar guard to eliminate native translucent blur */
+.ios-status-bar-guard {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   height: env(safe-area-inset-top, 0px);
+  min-height: env(safe-area-inset-top, 0px);
   background: var(--bg);
-  z-index: 999999;
+  z-index: 999998;
   pointer-events: none;
+  display: block;
 }
 
 /* === HEADER === */

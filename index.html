@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://cdn.islamic.network https://everyayah.com https://verses.quran.foundation blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://api.quran.foundation https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://cdn.islamic.network https://everyayah.com https://verses.quran.foundation blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://api.quran.foundation https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self';">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Iqra">
-<meta name="theme-color" content="#050505">
+<meta name="theme-color" content="#F7F5EF">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
 <meta name="google" content="notranslate">
@@ -47,7 +47,7 @@
     }
     document.documentElement.setAttribute('data-theme', theme);
     var tc = theme === 'mono' ? '#0B0B0B' : (theme === 'dark' ? '#050505' : '#F7F5EF');
-    var ios = 'black';
+    var ios = (theme === 'dark' || theme === 'mono') ? 'black' : 'default';
     var mTc = document.querySelector('meta[name="theme-color"]');
     if (mTc) mTc.setAttribute('content', tc);
     var mIos = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
@@ -75,7 +75,7 @@
     s.async = true;
     s.src = 'https://cloud.umami.is/script.js';
     s.setAttribute('data-website-id', 'ccc49755-faf3-4ad6-993c-9f8be18a1746');
-    s.setAttribute('data-domains', 'e-iqra.ru,ibrahimnalgievwb-sudo.github.io');
+    s.setAttribute('data-domains', 'e-iqra.ru,www.e-iqra.ru,ibrahimnalgievwb-sudo.github.io');
     s.setAttribute('data-do-not-track', 'true');
     s.setAttribute('data-exclude-search', 'true');
     s.setAttribute('data-exclude-hash', 'true');
@@ -138,6 +138,7 @@
 <link rel="stylesheet" href="./css/polish.css">
 </head>
 <body>
+<div id="ios-status-bar-guard" class="ios-status-bar-guard" aria-hidden="true"></div>
 
 <div id="splash-screen"><img src="./assets/icons/logo.svg" class="splash-logo" alt="Iqra" width="120" height="120"></div>
 
