@@ -32,11 +32,17 @@ function buildShareText(item) {
   if (item.subtitle) parts.push(item.subtitle);
   if (item.arabic) parts.push(item.arabic);
   if (item.transcription) parts.push(item.transcription);
-  if (item.translation) parts.push(item.translation);
-  if (item.source) parts.push(item.source);
-  parts.push('— Iqra | Читай');
+  if (item.translation) {
+    var trn = String(item.translation).trim().replace(/^[«"“]+|[»"”]+$/g, '');
+    parts.push('«' + trn + '»');
+  }
+  if (item.source) parts.push('📚 ' + item.source);
   var shareUrl = _shareAppUrl();
-  if (shareUrl) parts.push(shareUrl);
+  if (shareUrl) {
+    parts.push('— Iqra | Читай · Коран и Сунна\n' + shareUrl);
+  } else {
+    parts.push('— Iqra | Читай · Коран и Сунна');
+  }
   return parts.join('\n\n');
 }
 
@@ -44,20 +50,30 @@ function buildShareTextSurah(item) {
   var ayahs = parseAyahs(item);
   if (!ayahs.length) return buildShareText(item);
   var parts = [];
-  if (item.bismillah) parts.push(item.bismillah.arabic);
+  /* Басмала по единогласному мнению ученых пишется только в начале сур (кроме суры 9 Ат-Тауба) */
+  if (item.bismillah && item.id !== 'q9' && item.number !== 9) {
+    parts.push(item.bismillah.arabic);
+  }
   ayahs.forEach(function(a) {
     var block = [];
     if (a.ar) block.push(a.ar);
     if (a.tr) block.push(a.tr);
-    if (a.trn) block.push(a.trn);
+    if (a.trn) {
+      var trn = String(a.trn).trim().replace(/^[«"“]+|[»"”]+$/g, '');
+      block.push('«' + trn + '»');
+    }
     if (block.length) parts.push(block.join('\n'));
   });
-  var label = item.title;
+  var label = '📖 ' + item.title;
   if (item.type === 'surah') label += ' · аяты 1-' + ayahs.length;
   else if (item.number) label += ' · ' + item.number;
   parts.push(label);
   var shareUrl = _shareAppUrl();
-  if (shareUrl) parts.push(shareUrl);
+  if (shareUrl) {
+    parts.push('— Iqra | Читай · Коран и Сунна\n' + shareUrl);
+  } else {
+    parts.push('— Iqra | Читай · Коран и Сунна');
+  }
   return parts.join('\n\n');
 }
 
@@ -66,16 +82,24 @@ function buildShareTextAyah(item, ayahIdx) {
   var a = ayahs[ayahIdx];
   if (!a) return buildShareTextSurah(item);
   var parts = [];
-  if (item.bismillah) parts.push(item.bismillah.arabic);
+  /* Согласно мнению ученых Ахлюс-Сунна, для серединных и конечных аятов Басмала
+     не является частью аята и не пишется перед каждым отдельным аятом */
   if (a.ar) parts.push(a.ar);
   if (a.tr) parts.push(a.tr);
-  if (a.trn) parts.push(a.trn);
-  var label = item.title;
+  if (a.trn) {
+    var trn = String(a.trn).trim().replace(/^[«"“]+|[»"”]+$/g, '');
+    parts.push('«' + trn + '»');
+  }
+  var label = '📖 ' + (item.title || 'Коран');
   if (item.type === 'surah') label += ' · аят ' + a.num;
   else if (item.number) label += ' · ' + item.number;
   parts.push(label);
   var shareUrl = _shareAppUrl();
-  if (shareUrl) parts.push(shareUrl);
+  if (shareUrl) {
+    parts.push('— Iqra | Читай · Коран и Сунна\n' + shareUrl);
+  } else {
+    parts.push('— Iqra | Читай · Коран и Сунна');
+  }
   return parts.join('\n\n');
 }
 
@@ -449,10 +473,17 @@ function openShareAppModal() {
             '<div class="sam-poster-stat"><b>Офлайн</b><span>Дуа, хадисы, зикр</span></div>' +
           '</div>' +
           '<div class="sam-poster-footer">' +
-            '<span class="sam-poster-domain">' + safeEsc(cleanHost) + '</span>' +
+            '<a class="sam-poster-domain" href="' + safeEscAttr(url) + '" target="_blank" rel="noopener noreferrer" aria-label="Открыть сайт ' + safeEscAttr(cleanHost) + '">' + safeEsc(cleanHost) + ' ↗</a>' +
           '</div>' +
         '</div>' +
       '</div>' +
+      '<a class="sam-link-card" href="' + safeEscAttr(url) + '" target="_blank" rel="noopener noreferrer" aria-label="Открыть приложение в браузере">' +
+        '<span class="sam-link-icon" aria-hidden="true"><svg class="ico"><use href="#i-compass"/></svg></span>' +
+        '<span class="sam-link-body">' +
+          '<span class="sam-link-title">Открыть приложение «Икра»</span>' +
+          '<span class="sam-link-url">' + safeEsc(url) + ' ↗</span>' +
+        '</span>' +
+      '</a>' +
       '<div class="sam-promo-card">' +
         '<div class="sam-promo-head">' +
           '<span class="sam-promo-label">Текст приглашения со ссылкой</span>' +

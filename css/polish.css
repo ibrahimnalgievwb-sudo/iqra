@@ -4548,7 +4548,7 @@ input[type="search"], input[type="text"], input[type="number"], select, .sort-se
 .sam-poster-footer {
   margin-top: 11px;
 }
-.sam-poster-domain {
+.sam-poster-domain, a.sam-poster-domain {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4559,6 +4559,74 @@ input[type="search"], input[type="text"], input[type="number"], select, .sort-se
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+a.sam-poster-domain:active {
+  transform: scale(0.96);
+  opacity: 0.88;
+}
+.sam-link-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card2);
+  border: 1px solid var(--gold-standard);
+  border-radius: 14px;
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  text-decoration: none;
+  color: var(--text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  box-sizing: border-box;
+}
+.sam-link-card:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+.sam-link-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-standard);
+  flex-shrink: 0;
+}
+.sam-link-icon .ico {
+  width: 20px;
+  height: 20px;
+}
+.sam-link-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.sam-link-title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+.sam-link-url {
+  font-size: var(--fs-xs);
+  color: var(--gold-text-light);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-theme="dark"] .sam-link-url,
+[data-theme="mono"] .sam-link-url {
+  color: var(--gold-text-dark);
 }
 .sam-promo-card {
   background: var(--card2);

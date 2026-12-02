@@ -73,6 +73,7 @@ body {
   body {
     height: -webkit-fill-available;
     height: 100dvh;
+    padding-top: max(env(safe-area-inset-top, 0px), 44px);
   }
 }
 
