@@ -1,0 +1,530 @@
+"use strict";
+
+/* ============================================================
+   SHARE.JS — Звёздочки/избранное, шеринг, премиум-карточка репоста
+   Проект «Икра» · v479
+   ============================================================ */
+
+function starClick(event, id, list){ event.stopPropagation(); toggleFavorite(id); if (list==='quran') renderQuranList(); else if (list==='dua') renderDuaList(); else if (list==='hadith') renderHadithList(); else if (list==='favorites') renderProgressFavorites(); }
+function detailStarClick(){ if (document.getElementById('screen-quran-detail').classList.contains('active') && activeQuranId) { toggleFavorite(activeQuranId); openQuran(activeQuranId); } else if (document.getElementById('screen-dua-detail').classList.contains('active') && activeDuaId) { toggleFavorite(activeDuaId); openDua(activeDuaId); } else if (document.getElementById('screen-hadith-detail').classList.contains('active') && activeHadithId) { toggleFavorite(activeHadithId); openHadith(activeHadithId); } }
+
+function openFavorites() {
+  progTab = 'favorites';
+  switchTab('cal');
+}
+
+function _shareAppUrl() {
+  if (typeof getAppShareUrl === 'function') {
+    var dyn = getAppShareUrl();
+    if (dyn && dyn !== './') return dyn;
+  }
+  if (typeof APP_URL === 'string' && APP_URL && APP_URL !== './') return APP_URL;
+  if (typeof getIqraBaseUrl === 'function') {
+    var b = getIqraBaseUrl();
+    if (b && b !== './') return b;
+  }
+  return '';
+}
+
+function buildShareText(item) {
+  var parts = [];
+  if (item.title) parts.push(item.title);
+  if (item.subtitle) parts.push(item.subtitle);
+  if (item.arabic) parts.push(item.arabic);
+  if (item.transcription) parts.push(item.transcription);
+  if (item.translation) parts.push(item.translation);
+  if (item.source) parts.push(item.source);
+  parts.push('— Iqra | Читай');
+  var shareUrl = _shareAppUrl();
+  if (shareUrl) parts.push(shareUrl);
+  return parts.join('\n\n');
+}
+
+function buildShareTextSurah(item) {
+  var ayahs = parseAyahs(item);
+  if (!ayahs.length) return buildShareText(item);
+  var parts = [];
+  if (item.bismillah) parts.push(item.bismillah.arabic);
+  ayahs.forEach(function(a) {
+    var block = [];
+    if (a.ar) block.push(a.ar);
+    if (a.tr) block.push(a.tr);
+    if (a.trn) block.push(a.trn);
+    if (block.length) parts.push(block.join('\n'));
+  });
+  var label = item.title;
+  if (item.type === 'surah') label += ' · аяты 1-' + ayahs.length;
+  else if (item.number) label += ' · ' + item.number;
+  parts.push(label);
+  var shareUrl = _shareAppUrl();
+  if (shareUrl) parts.push(shareUrl);
+  return parts.join('\n\n');
+}
+
+function buildShareTextAyah(item, ayahIdx) {
+  var ayahs = parseAyahs(item);
+  var a = ayahs[ayahIdx];
+  if (!a) return buildShareTextSurah(item);
+  var parts = [];
+  if (item.bismillah) parts.push(item.bismillah.arabic);
+  if (a.ar) parts.push(a.ar);
+  if (a.tr) parts.push(a.tr);
+  if (a.trn) parts.push(a.trn);
+  var label = item.title;
+  if (item.type === 'surah') label += ' · аят ' + a.num;
+  else if (item.number) label += ' · ' + item.number;
+  parts.push(label);
+  var shareUrl = _shareAppUrl();
+  if (shareUrl) parts.push(shareUrl);
+  return parts.join('\n\n');
+}
+
+function copyAyah(itemId, ayahIdx) {
+  var item = getQuranById(itemId);
+  if (!item) return;
+  var text = buildShareTextAyah(item, ayahIdx);
+  if (typeof trackEvent === 'function') {
+    trackEvent('copy_ayah/' + itemId + '/' + ayahIdx, 'Копия аята: ' + item.title);
+  }
+  copyToClipboard(text, 'Аят скопирован');
+}
+
+function copyLibraryItem(type, id) {
+  var item = null;
+  var msg = 'Скопировано в буфер';
+  if (type === 'quran') { item = getQuranById(id); msg = 'Сура скопирована'; }
+  else if (type === 'dua') { item = getDuaById(id); msg = 'Дуа скопировано'; }
+  else if (type === 'hadith') { item = getHadithById(id); msg = 'Хадис скопирован'; }
+  else if (type === 'tasbih') { item = getById(id); msg = 'Тасбих скопирован'; }
+  if (!item) return;
+  var text = (type === 'quran') ? buildShareTextSurah(item) : buildShareText(item);
+  if (typeof trackEvent === 'function') {
+    var safeCopyId = (type === 'tasbih' && item.custom) ? 'custom' : id;
+    var safeCopyTitle = (type === 'tasbih' && item.custom) ? 'пользовательский зикр' : (item.title || item.transcription || id);
+    trackEvent('copy/' + type + '/' + safeCopyId, 'Копия: ' + safeCopyTitle);
+  }
+  copyToClipboard(text, msg);
+}
+
+function shareAyah(itemId, ayahIdx) {
+  var item = getQuranById(itemId);
+  if (!item) return;
+  var text = buildShareTextAyah(item, ayahIdx);
+  var title = item.title;
+  if (navigator.share) {
+    navigator.share({ title: title, text: text })
+      .then(function() { trackEvent('share_ayah/' + itemId + '/' + ayahIdx, 'Репост аята: ' + title); })
+      .catch(function() {});
+    return;
+  }
+  copyToClipboard(text, 'Аят скопирован');
+}
+
+function shareItem(type, id) {
+  var item = null;
+  if (type === 'quran') item = getQuranById(id);
+  else if (type === 'dua') item = getDuaById(id);
+  else if (type === 'hadith') item = getHadithById(id);
+  else if (type === 'tasbih') item = getById(id);
+  if (!item) return;
+  var text = (type === 'quran') ? buildShareTextSurah(item) : buildShareText(item);
+  var title = item.title || item.transcription || 'Iqra | Читай';
+  var safeShareId = (type === 'tasbih' && item.custom) ? 'custom' : id;
+  var safeShareTitle = (type === 'tasbih' && item.custom) ? 'пользовательский зикр' : title;
+  if (navigator.share) {
+    navigator.share({ title: title, text: text }).then(function() {
+      trackEvent('share/' + type + '/' + safeShareId, 'Репост: ' + safeShareTitle);
+    }).catch(function() {});
+    return;
+  }
+  copyToClipboard(text);
+}
+
+function copyToClipboard(text, successMsg) {
+  var msg = successMsg || 'Скопировано в буфер';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      if (typeof showMarkToast === 'function') showMarkToast(msg);
+    }).catch(function() {
+      legacyCopy(text, msg);
+    });
+    return;
+  }
+  legacyCopy(text, msg);
+}
+
+function legacyCopy(text, successMsg) {
+  var msg = successMsg || 'Скопировано в буфер';
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (typeof showMarkToast === 'function') showMarkToast(ok ? msg : 'Не удалось скопировать');
+  } catch (e) {
+    if (typeof showMarkToast === 'function') showMarkToast('Не удалось скопировать');
+  }
+}
+
+function getCanonicalShareAppUrl() {
+  try {
+    if (typeof location !== 'undefined' && location && location.hostname) {
+      var host = String(location.hostname).toLowerCase();
+      if (host === 'e-iqra.ru' || host === 'www.e-iqra.ru' || /\.github\.io$/.test(host)) {
+        var dyn = _shareAppUrl();
+        if (dyn) return dyn;
+      }
+    }
+  } catch (e) {}
+  return 'https://e-iqra.ru/';
+}
+
+function buildAppPromoText(customUrl) {
+  var url = customUrl || getCanonicalShareAppUrl();
+  return [
+    'Ас-саляму ‘алейкум! Рекомендую исламское приложение «Икра» (Iqra | Читай) — путеводитель по Корану и Сунне без рекламы:',
+    '• Все 114 сур Корана (Мединский мусхаф, правила таджвида и перевод Э. Кулиева)\n' +
+    '• Понятное чтение, тафсир Ибн Касира и интерактивное заучивание\n' +
+    '• Утренние и вечерние азкары, тасбих, достоверные дуа и хадисы\n' +
+    '• Работает офлайн с сохранением личного прогресса',
+    'Открыть и установить: ' + url
+  ].join('\n\n');
+}
+
+function _buildPosterEmblemSvg(logoId) {
+  return '<svg class="sam-poster-crest" viewBox="-12 -12 536 536" width="54" height="54" aria-hidden="true" shape-rendering="geometricPrecision">' +
+    '<defs>' +
+      '<radialGradient id="' + logoId + '" cx="50%" cy="50%" r="60%">' +
+        '<stop offset="0%" stop-color="#FFF3B0"/>' +
+        '<stop offset="30%" stop-color="#F2D06B"/>' +
+        '<stop offset="65%" stop-color="#D4AF37"/>' +
+        '<stop offset="100%" stop-color="#9A7B30"/>' +
+      '</radialGradient>' +
+    '</defs>' +
+    '<rect x="10" y="10" width="492" height="492" rx="110" fill="#0B0A08"/>' +
+    '<rect x="5" y="5" width="502" height="502" rx="113" fill="none" stroke="url(#' + logoId + ')" stroke-width="14"/>' +
+    '<rect x="14" y="14" width="484" height="484" rx="106" fill="none" stroke="url(#' + logoId + ')" stroke-width="6"/>' +
+    '<g transform="translate(0,553) scale(0.1,-0.1)" fill="url(#' + logoId + ')" stroke="none">' +
+      '<path d="M2579 4273 c48 -138 154 -259 279 -320 l80 -39 -77 -34 c-106 -48 -194 -137 -250 -252 -23 -46 -41 -92 -41 -101 0 -9 -4 -17 -10 -17 -5 0 -10 7 -10 16 0 9 -16 50 -36 91 -52 109 -144 202 -251 255 l-84 42 45 18 c118 46 224 146 286 270 22 44 40 87 40 94 0 27 16 14 29 -23z"/>' +
+      '<path d="M3812 3561 c3 -17 -10 -28 -62 -54 l-65 -32 -3 -55 c-2 -30 -1 -96 3 -146 l7 -92 84 39 c46 21 91 39 98 39 17 0 52 -98 40 -110 -5 -5 -182 -93 -394 -195 -408 -198 -800 -396 -800 -405 0 -3 30 -21 68 -40 37 -20 157 -83 267 -142 110 -58 247 -129 305 -158 58 -29 113 -60 123 -68 36 -31 7 -112 -40 -112 -21 0 -101 40 -539 268 -181 95 -336 172 -342 172 -13 0 -544 -270 -747 -380 -60 -33 -122 -60 -136 -60 -36 0 -61 31 -57 72 3 30 10 37 100 88 53 30 228 123 387 205 160 83 291 153 291 156 0 3 -82 45 -182 94 -101 49 -347 169 -548 268 -201 99 -389 190 -417 203 -29 13 -53 30 -53 37 0 23 31 107 40 107 4 0 39 -14 77 -31 37 -17 78 -35 91 -40 l22 -9 0 149 0 148 -60 27 c-32 15 -62 31 -64 35 -8 13 25 102 39 108 15 5 282 -120 726 -343 267 -133 311 -158 347 -199 71 -80 76 -100 82 -285 l5 -164 27 -16 c25 -13 31 -13 55 0 l28 16 5 159 c6 183 19 224 96 302 44 43 331 193 844 439 l215 104 17 -39 c10 -21 19 -49 20 -60z"/>' +
+    '</g>' +
+  '</svg>';
+}
+
+function _buildPosterOrnamentSvg() {
+  return '<svg class="sam-poster-ornament" viewBox="0 0 240 240" aria-hidden="true" shape-rendering="geometricPrecision">' +
+    '<g fill="none" stroke="rgba(212,175,55,0.16)" stroke-width="1.2">' +
+      '<rect x="44" y="44" width="152" height="152" rx="4"/>' +
+      '<rect x="44" y="44" width="152" height="152" rx="4" transform="rotate(45 120 120)"/>' +
+      '<circle cx="120" cy="120" r="96"/>' +
+      '<circle cx="120" cy="120" r="64" stroke-dasharray="3 5"/>' +
+    '</g>' +
+  '</svg>';
+}
+
+function _generateSharePosterBlob(url) {
+  return new Promise(function (resolve) {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      resolve(null);
+      return;
+    }
+    var canvas = document.createElement('canvas');
+    if (!canvas || typeof canvas.getContext !== 'function') {
+      resolve(null);
+      return;
+    }
+    var W = 1080;
+    var H = 1350;
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) {
+      resolve(null);
+      return;
+    }
+
+    // 1. Deep obsidian backdrop with warm gold top glow
+    ctx.fillStyle = '#080705';
+    ctx.fillRect(0, 0, W, H);
+    var glow = ctx.createRadialGradient(W / 2, 340, 20, W / 2, 340, 640);
+    glow.addColorStop(0, 'rgba(212, 175, 55, 0.22)');
+    glow.addColorStop(0.55, 'rgba(180, 140, 42, 0.06)');
+    glow.addColorStop(1, 'rgba(8, 7, 5, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Rub el Hizb geometric watermark centered in upper half
+    ctx.save();
+    ctx.translate(W / 2, 360);
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 250, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeRect(-170, -170, 340, 340);
+    ctx.rotate(Math.PI / 4);
+    ctx.strokeRect(-170, -170, 340, 340);
+    ctx.restore();
+
+    // 3. Double gold frame
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(60, 60, W - 120, H - 120);
+
+    // 4. Arabic calligraphy header
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#F2D06B';
+    ctx.font = '400 94px "Amiri Quran", "Noto Naskh Arabic", serif';
+    ctx.fillText('اقْرَأْ بِاسْمِ رَبِّكَ', W / 2, 260);
+
+    // 5. Brand title
+    ctx.fillStyle = '#F7F4EC';
+    ctx.font = '800 84px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText('Iqra | Читай', W / 2, 410);
+
+    // 6. Gold hairline rule
+    var lineGrad = ctx.createLinearGradient(240, 0, W - 240, 0);
+    lineGrad.addColorStop(0, 'rgba(212, 175, 55, 0)');
+    lineGrad.addColorStop(0.5, '#D4AF37');
+    lineGrad.addColorStop(1, 'rgba(212, 175, 55, 0)');
+    ctx.fillStyle = lineGrad;
+    ctx.fillRect(240, 456, W - 480, 2.5);
+
+    // 7. Subtitle
+    ctx.fillStyle = '#F0CC70';
+    ctx.font = '700 38px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText('Путеводитель по Корану и Сунне', W / 2, 526);
+
+    ctx.fillStyle = '#C9C1B2';
+    ctx.font = '500 28px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText('Понятное чтение · Без рекламы', W / 2, 582);
+
+    // 8. Architectural feature rows
+    var rows = [
+      ['Все 114 сур Корана', 'Мединский мусхаф, таджвид и перевод Э. Кулиева'],
+      ['Тафсир Ибн Касира и заучивание', 'Пояснение аятов, подсказки слов и аудиочтение'],
+      ['Азкары, тасбих, дуа и хадисы', 'Работает офлайн с личной статистикой']
+    ];
+    var startY = 690;
+    for (var i = 0; i < rows.length; i++) {
+      var boxY = startY + i * 146;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+      ctx.fillRect(110, boxY, W - 220, 118);
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(110, boxY, W - 220, 118);
+
+      ctx.fillStyle = '#F5C542';
+      ctx.font = '700 30px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(rows[i][0], W / 2, boxY + 48);
+
+      ctx.fillStyle = '#BEB6A6';
+      ctx.font = '500 23px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(rows[i][1], W / 2, boxY + 88);
+    }
+
+    // 9. Canonical URL seal
+    var cleanDomain = String(url || 'https://e-iqra.ru/').replace(/^https?:\/\//, '').replace(/\/$/, '');
+    ctx.fillStyle = '#D4AF37';
+    ctx.fillRect(W / 2 - 190, 1168, 380, 74);
+    ctx.fillStyle = '#14110B';
+    ctx.font = '800 32px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(cleanDomain, W / 2, 1216);
+
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob(function (blob) { resolve(blob || null); }, 'image/png');
+    } else {
+      resolve(null);
+    }
+  });
+}
+
+function _triggerPngDownload(blob) {
+  if (!blob || typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return false;
+  }
+  var objUrl = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = objUrl;
+  a.download = 'iqra-poster-e-iqra.png';
+  a.click();
+  setTimeout(function () {
+    try { URL.revokeObjectURL(objUrl); } catch (e) {}
+  }, 1500);
+  return true;
+}
+
+async function downloadSharePosterCard() {
+  var url = getCanonicalShareAppUrl();
+  var blob = await _generateSharePosterBlob(url);
+  if (blob && _triggerPngDownload(blob)) {
+    if (typeof trackEvent === 'function') trackEvent('share_app/download_card', 'Скачана карточка репоста');
+    if (typeof showMarkToast === 'function') showMarkToast('Карточка сохранена для репоста');
+    return true;
+  }
+  copyAppInviteText();
+  return false;
+}
+
+async function shareAppPosterCard() {
+  var url = getCanonicalShareAppUrl();
+  var text = buildAppPromoText(url);
+  var blob = await _generateSharePosterBlob(url);
+  if (blob && typeof File === 'function' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      var file = new File([blob], 'iqra-invite.png', { type: 'image/png' });
+      var canShareFiles = (typeof navigator.canShare === 'function') ? navigator.canShare({ files: [file] }) : false;
+      if (canShareFiles) {
+        await navigator.share({
+          title: 'Iqra | Читай — Путеводитель по Корану и Сунне',
+          text: text,
+          files: [file]
+        });
+        if (typeof trackEvent === 'function') trackEvent('share_app/poster_native', 'Отправлена карточка репоста');
+        return true;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return false;
+    }
+  }
+  if (blob && _triggerPngDownload(blob)) {
+    if (typeof showMarkToast === 'function') showMarkToast('Карточка сохранена! Прикрепите её при публикации');
+    return true;
+  }
+  shareAppInvite();
+  return false;
+}
+
+function openShareAppModal() {
+  var modal = document.getElementById('modal-content');
+  var bg = document.getElementById('modal-bg');
+  if (!modal || !bg) return;
+  if (typeof _resetModalShell === 'function') _resetModalShell();
+
+  var url = getCanonicalShareAppUrl();
+  var promoText = buildAppPromoText(url);
+  var cleanHost = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  var tgHref = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(promoText);
+  var waHref = 'https://wa.me/?text=' + encodeURIComponent(promoText);
+  var safeEsc = typeof esc === 'function' ? esc : function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  };
+  var safeEscAttr = typeof escAttr === 'function' ? escAttr : safeEsc;
+
+  if (typeof trackEvent === 'function') {
+    trackEvent('share_app/open_modal', 'Открыто окно приглашения');
+  }
+
+  modal.className = 'modal share-app-modal';
+  modal.innerHTML =
+    '<div class="sm-top">' +
+      '<div class="sm-drag" aria-hidden="true"></div>' +
+      '<button type="button" class="sm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="sam-scroll">' +
+      '<div class="sam-poster-card" id="sam-poster-card">' +
+        _buildPosterOrnamentSvg() +
+        '<div class="sam-poster-inner">' +
+          '<div class="sam-poster-top">' +
+            _buildPosterEmblemSvg('samGoldGrad') +
+            '<div class="sam-poster-ar ar-font" dir="rtl" lang="ar">اقْرَأْ بِاسْمِ رَبِّكَ</div>' +
+          '</div>' +
+          '<h2 class="sam-poster-title">Iqra | Читай</h2>' +
+          '<div class="sam-poster-rule" aria-hidden="true"></div>' +
+          '<div class="sam-poster-subtitle">Путеводитель по Корану и Сунне</div>' +
+          '<div class="sam-poster-lead">Понятное чтение · Без рекламы</div>' +
+          '<div class="sam-poster-stats">' +
+            '<div class="sam-poster-stat"><b>114 сур</b><span>Мединский мусхаф</span></div>' +
+            '<div class="sam-poster-stat"><b>Таджвид</b><span>Тафсир Ибн Касира</span></div>' +
+            '<div class="sam-poster-stat"><b>Офлайн</b><span>Дуа, хадисы, зикр</span></div>' +
+          '</div>' +
+          '<div class="sam-poster-footer">' +
+            '<span class="sam-poster-domain">' + safeEsc(cleanHost) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sam-promo-card">' +
+        '<div class="sam-promo-head">' +
+          '<span class="sam-promo-label">Текст приглашения со ссылкой</span>' +
+        '</div>' +
+        '<div class="sam-promo-text">' + safeEsc(promoText).replace(/\n/g, '<br>') + '</div>' +
+      '</div>' +
+      '<div class="sam-actions">' +
+        '<button type="button" class="btn sam-primary-btn" id="sam-share-btn" data-click=\'[["shareAppInvite"]]\'><svg class="ico ico-sm"><use href="#i-share"/></svg><span>Отправить приглашение</span></button>' +
+        '<div class="sam-copy-grid">' +
+          '<button type="button" class="btn secondary sam-sec-btn" id="sam-poster-share-btn" data-click=\'[["shareAppPosterCard"]]\'><svg class="ico ico-sm"><use href="#i-share"/></svg><span>Отправить карточку</span></button>' +
+          '<button type="button" class="btn secondary sam-sec-btn" id="sam-poster-dl-btn" data-click=\'[["downloadSharePosterCard"]]\'><svg class="ico ico-sm"><use href="#i-download"/></svg><span>Скачать PNG</span></button>' +
+        '</div>' +
+        '<div class="sam-copy-grid">' +
+          '<button type="button" class="btn secondary sam-sec-btn" id="sam-copy-text-btn" data-click=\'[["copyAppInviteText"]]\'><svg class="ico ico-sm"><use href="#i-copy"/></svg><span>Копировать текст</span></button>' +
+          '<button type="button" class="btn secondary sam-sec-btn" id="sam-copy-link-btn" data-click=\'[["copyAppLinkOnly"]]\'><svg class="ico ico-sm"><use href="#i-copy"/></svg><span>Копировать ссылку</span></button>' +
+        '</div>' +
+        '<div class="sam-channels">' +
+          '<a class="btn secondary sam-channel-link" id="sam-tg-link" href="' + safeEscAttr(tgHref) + '" target="_blank" rel="noopener noreferrer">Отправить в Telegram</a>' +
+          '<a class="btn secondary sam-channel-link" id="sam-wa-link" href="' + safeEscAttr(waHref) + '" target="_blank" rel="noopener noreferrer">Отправить в WhatsApp</a>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="sm-actions">' +
+      '<button type="button" class="btn secondary sm-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
+    '</div>';
+
+  bg.style.backgroundColor = '';
+  bg.style.backdropFilter = '';
+  bg.style.webkitBackdropFilter = '';
+  bg.classList.add('active');
+}
+
+function shareAppInvite() {
+  var url = getCanonicalShareAppUrl();
+  var text = buildAppPromoText(url);
+  if (typeof navigator !== 'undefined' && navigator.share) {
+    navigator.share({
+      title: 'Iqra | Читай — Путеводитель по Корану и Сунне',
+      text: text,
+      url: url
+    }).then(function () {
+      if (typeof trackEvent === 'function') trackEvent('share_app/native', 'Приглашение через меню устройства');
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError') return;
+      copyToClipboard(text, 'Приглашение скопировано');
+    });
+    return;
+  }
+  if (typeof trackEvent === 'function') trackEvent('share_app/clipboard', 'Копия приглашения');
+  copyToClipboard(text, 'Приглашение скопировано');
+}
+
+function copyAppInviteText() {
+  var text = buildAppPromoText();
+  if (typeof trackEvent === 'function') trackEvent('share_app/copy_text', 'Копия текста приглашения');
+  copyToClipboard(text, 'Приглашение скопировано');
+}
+
+function copyAppLinkOnly() {
+  var url = getCanonicalShareAppUrl();
+  if (typeof trackEvent === 'function') trackEvent('share_app/copy_link', 'Копия ссылки на приложение');
+  copyToClipboard(url, 'Ссылка скопирована');
+}
+
+window.copyAyah = copyAyah;
+window.copyLibraryItem = copyLibraryItem;
+window.copyToClipboard = copyToClipboard;
+window.getCanonicalShareAppUrl = getCanonicalShareAppUrl;
+window.buildAppPromoText = buildAppPromoText;
+window.openShareAppModal = openShareAppModal;
+window.shareAppInvite = shareAppInvite;
+window.copyAppInviteText = copyAppInviteText;
+window.copyAppLinkOnly = copyAppLinkOnly;
+window.shareAppPosterCard = shareAppPosterCard;
+window.downloadSharePosterCard = downloadSharePosterCard;

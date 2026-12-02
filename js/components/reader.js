@@ -1,0 +1,977 @@
+"use strict";
+
+/* ============================================================
+   READER.JS — Полноэкранный режим чтения, таджвид, закладки, быстрый переход
+   Проект «Икра» · v450
+   ============================================================ */
+
+var READ_AYAH_BATCH = 30;
+var _readRenderState = { id: null, ayahs: [], item: null, renderedCount: 0, surahMap: null };
+var _READER_AR_SIZES = [0.85, 1, 1.2, 1.45];
+var _READER_AR_LABELS = { '0.85': 'S', '1': 'M', '1.2': 'L', '1.45': 'XL' };
+var _readOpenSeq = 0;
+var _readAbortCtrl = null;
+var _readSentinelObs = null;
+var _readPrefetchIdleId = 0;
+
+function _disconnectReaderAsync() {
+  if (_readSentinelObs) {
+    try { _readSentinelObs.disconnect(); } catch (e) {}
+    _readSentinelObs = null;
+  }
+  if (_readAbortCtrl) {
+    try { _readAbortCtrl.abort(); } catch (e) {}
+    _readAbortCtrl = null;
+  }
+  if (_readPrefetchIdleId) {
+    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.cancelSafeIdleCallback === 'function') {
+      IqraPlatform.cancelSafeIdleCallback(_readPrefetchIdleId);
+    } else {
+      try { clearTimeout(_readPrefetchIdleId); } catch (e) {}
+    }
+    _readPrefetchIdleId = 0;
+  }
+}
+
+function _bindReadScrollSentinel(container) {
+  if (_readSentinelObs) {
+    try { _readSentinelObs.disconnect(); } catch (e) {}
+    _readSentinelObs = null;
+  }
+  if (typeof document === 'undefined' || typeof IntersectionObserver !== 'function') return;
+  var sentinel = document.getElementById('read-more-sentinel');
+  if (!sentinel) return;
+  try {
+    _readSentinelObs = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) {
+          if (_readRenderState && _readRenderState.renderedCount < _readRenderState.ayahs.length) {
+            appendReadAyahBatch();
+          }
+          break;
+        }
+      }
+    }, { root: container || null, rootMargin: '600px 0px' });
+    _readSentinelObs.observe(sentinel);
+  } catch (e) {
+    _readSentinelObs = null;
+  }
+}
+
+function _getReaderArSize() {
+  var raw = (typeof state !== 'undefined' && state && state.settings && typeof state.settings.arSize === 'number')
+    ? state.settings.arSize
+    : 1;
+  var best = 1;
+  var bestDiff = Infinity;
+  _READER_AR_SIZES.forEach(function (v) {
+    var d = Math.abs(v - raw);
+    if (d < bestDiff) { bestDiff = d; best = v; }
+  });
+  return best;
+}
+
+function _shouldShowReaderTranscription() {
+  if (typeof state === 'undefined' || !state || !state.settings || !state.settings.readerPrefs) return true;
+  return state.settings.readerPrefs.showTranscription !== false;
+}
+
+function _syncReaderToolbarState() {
+  var showTr = _shouldShowReaderTranscription();
+  var readBody = document.getElementById('read-body');
+  if (readBody) readBody.classList.toggle('is-hide-transcription', !showTr);
+  var qDetailBody = document.getElementById('quran-detail-content');
+  if (qDetailBody) qDetailBody.classList.toggle('is-hide-transcription', !showTr);
+
+  var trBtn = document.getElementById('read-tr-btn');
+  if (trBtn) {
+    trBtn.classList.toggle('active', showTr);
+    trBtn.setAttribute('aria-pressed', showTr ? 'true' : 'false');
+  }
+
+  var curScale = _getReaderArSize();
+  var idx = _READER_AR_SIZES.indexOf(curScale);
+  var valEl = document.getElementById('read-size-val');
+  if (valEl) valEl.textContent = _READER_AR_LABELS[String(curScale)] || 'M';
+  var decBtn = document.getElementById('read-size-dec');
+  if (decBtn) decBtn.disabled = idx <= 0;
+  var incBtn = document.getElementById('read-size-inc');
+  if (incBtn) incBtn.disabled = idx >= _READER_AR_SIZES.length - 1;
+}
+
+function toggleReaderTranscription() {
+  if (typeof state === 'undefined' || !state) return;
+  if (!state.settings) state.settings = {};
+  if (!state.settings.readerPrefs || typeof state.settings.readerPrefs !== 'object') {
+    state.settings.readerPrefs = { showTranscription: true, pageBatch: 40 };
+  }
+  var next = state.settings.readerPrefs.showTranscription === false;
+  state.settings.readerPrefs.showTranscription = next;
+  if (typeof save === 'function') save();
+  _syncReaderToolbarState();
+  if (typeof showMarkToast === 'function') {
+    showMarkToast(next ? 'Транскрипция показана' : 'Транскрипция скрыта');
+  }
+}
+
+function stepReaderArSize(delta) {
+  var cur = _getReaderArSize();
+  var idx = _READER_AR_SIZES.indexOf(cur);
+  if (idx < 0) idx = 1;
+  var nextIdx = Math.max(0, Math.min(_READER_AR_SIZES.length - 1, idx + (delta > 0 ? 1 : -1)));
+  var nextSize = _READER_AR_SIZES[nextIdx];
+  if (typeof setArSize === 'function') {
+    setArSize(nextSize);
+  } else if (typeof state !== 'undefined' && state && state.settings) {
+    state.settings.arSize = nextSize;
+    if (document.documentElement) document.documentElement.style.setProperty('--ar-scale', nextSize);
+    if (typeof save === 'function') save();
+  }
+  _syncReaderToolbarState();
+}
+
+function readPrevSurah() {
+  if (!activeReadId) return;
+  var idx = state.quran.findIndex(function (q) { return q.id === activeReadId; });
+  if (idx > 0) { openRead(state.quran[idx - 1].id, null, 'prev'); }
+}
+function readNextSurah() {
+  if (!activeReadId) return;
+  var idx = state.quran.findIndex(function (q) { return q.id === activeReadId; });
+  if (idx > -1 && idx < state.quran.length - 1) { openRead(state.quran[idx + 1].id, null, 'next'); }
+}
+
+const TAJWEED_LEGEND = [
+  ['madda_normal', 'Мадд табии — естественное удлинение, 2 счёта'], ['madda_permissible', 'Мадд джаиз — допустимое удлинение: мунфасиль 4–5, ‘арид 2/4/6'],
+  ['madda_obligatory', 'Мадд муттасиль — обязательное удлинение, 4–5 счётов'], ['madda_necessary', 'Мадд лязим — необходимое удлинение, 6 счётов'],
+  ['qalqalah', 'Калькаля — «отскок» звука на буквах ق ط ب ج د с сукуном'], ['ghunnah', 'Гунна — носовой звук, 2 счёта'],
+  ['ikhfa', 'Ихфа — сокрытие нун сакины или танвина перед 15 буквами'], ['ikhfa_shafawi', 'Ихфа шафави — сокрытие мим сакины перед ب'],
+  ['idghaam_ghunnah', 'Идгам с гунной — перед буквами ي ن م و'], ['idghaam_no_ghunnah', 'Идгам без гунны — перед буквами ل ر'],
+  ['idghaam_shafawi', 'Идгам шафави — слияние мим сакины со следующей мим'], ['idghaam_mutajanisayn', 'Идгам мутаджанисайн — слияние букв одного выхода'],
+  ['idghaam_mutaqaribayn', 'Идгам мутакарибайн — слияние букв близких выходов'], ['iqlab', 'Иклаб — нун сакина или танвин перед ب превращаются в мим'],
+  ['ham_wasl', 'Хамзат аль-васль — не произносится при слитном чтении'], ['laam_shamsiyah', 'Лям шамсия — сливается со следующей буквой'],
+  ['silent', 'Непроизносимая буква — пишется, но не читается']
+];
+function tajweedLegendHtml() {
+  var items = TAJWEED_LEGEND.map(function (r) {
+    return '<button type="button" class="tl-item tl-item-btn" onclick="openTajweedGuide(\'' + escAttr(r[0]) + '\')"><i class="tajweed-' + escAttr(r[0]) + '"></i><span>' + esc(r[1]) + '</span></button>';
+  }).join('');
+  return '<details class="tajweed-legend">' +
+    '<summary><span class="tl-title">Справка по таджвиду</span></summary>' +
+    '<div class="tl-actions-row">' +
+      '<button type="button" class="btn secondary btn-inline tl-guide-btn" onclick="openTajweedGuide()"><svg class="ico ico-sm"><use href="#i-book"/></svg>Подробный разбор 17 правил с примерами</button>' +
+    '</div>' +
+    '<div class="tl-items">' + items + '</div>' +
+    '<div class="tl-note">Чтение Хафс ‘ан ‘Асым, расм аль-‘Усмани. Нажмите на правило, чтобы открыть разбор с примером из Корана.</div>' +
+  '</details>';
+}
+
+function tajweedDescription(rule) {
+  for (var i = 0; i < TAJWEED_LEGEND.length; i++) {
+    if (TAJWEED_LEGEND[i][0] === rule) return TAJWEED_LEGEND[i][1];
+  }
+  return '';
+}
+
+function openTajweedGuide(initialRule) {
+  var modal = document.getElementById('modal-content');
+  var bg = document.getElementById('modal-bg');
+  if (!modal || !bg) return;
+
+  var groups = (typeof IqraScholars !== 'undefined' && Array.isArray(IqraScholars.TAJWEED_GUIDE_GROUPS))
+    ? IqraScholars.TAJWEED_GUIDE_GROUPS
+    : [];
+
+  var groupsHtml = groups.map(function (grp) {
+    var cards = (grp.rules || []).map(function (r) {
+      var activeCls = (initialRule && initialRule === r.id) ? ' is-highlighted' : '';
+      return '<div class="tg-rule-card' + activeCls + '" data-rule-id="' + escAttr(r.id) + '">' +
+        '<div class="tg-rule-top">' +
+          '<div class="tg-rule-name"><i class="tajweed-' + escAttr(r.id) + '"></i><span>' + esc(r.name) + '</span></div>' +
+          (r.timing ? '<span class="tg-timing">' + esc(r.timing) + '</span>' : '') +
+        '</div>' +
+        '<div class="tg-rule-desc">' + esc(r.summary) + '</div>' +
+        '<div class="tg-example-box">' +
+          '<div class="tajweed-example ar-font" dir="rtl" lang="ar">' + r.exampleHtml + '</div>' +
+          (r.exampleRef ? '<div class="tg-example-ref">' + esc(r.exampleRef) + '</div>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+    return '<section class="tg-group">' +
+      '<div class="tg-group-head">' +
+        '<h3 class="tg-group-title">' + esc(grp.title) + '</h3>' +
+        (grp.subtitle ? '<div class="tg-group-sub">' + esc(grp.subtitle) + '</div>' : '') +
+      '</div>' +
+      '<div class="tg-group-list">' + cards + '</div>' +
+    '</section>';
+  }).join('');
+
+  if (!groupsHtml) {
+    groupsHtml = '<div class="tm-list">' + TAJWEED_LEGEND.map(function (r) {
+      return '<div class="tm-item"><i class="tajweed-' + escAttr(r[0]) + '"></i><div class="tm-txt"><div class="tm-name">' + esc(r[1]) + '</div></div></div>';
+    }).join('') + '</div>';
+  }
+
+  modal.className = 'modal tajweed-guide-modal';
+  modal.innerHTML =
+    '<div class="tm-head">' +
+      '<h2 class="tm-title"><svg class="ico ico-sm"><use href="#i-book"/></svg>Справка по таджвиду (17 правил)</h2>' +
+      '<button type="button" class="tm-close" aria-label="Закрыть" onclick="closeModal()"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="tg-intro">Чтение по риваяту Хафс ‘ан ‘Асым. Буквы без правил остаются нейтральными, а цвет отмечает место, где действует правило.</div>' +
+    '<div class="tg-body">' + groupsHtml + '</div>' +
+    '<button type="button" class="btn secondary tg-close-btn" onclick="closeModal()">Закрыть</button>';
+
+  if (typeof IqraTajweed !== 'undefined' && typeof IqraTajweed.applyTajweedHighlightsFromSpans === 'function') {
+    modal.querySelectorAll('.tajweed-example').forEach(function (exEl) {
+      IqraTajweed.applyTajweedHighlightsFromSpans(exEl, { deferRebuild: true });
+    });
+  }
+
+  bg.style.backgroundColor = '';
+  bg.style.backdropFilter = '';
+  bg.style.webkitBackdropFilter = '';
+  bg.classList.add('active');
+
+  if (typeof IqraTajweed !== 'undefined' && typeof IqraTajweed.rebuildHighlights === 'function') {
+    IqraTajweed.rebuildHighlights({ flushPaint: true });
+  }
+
+  var safeInitialRule = (initialRule && /^[a-z0-9_]+$/i.test(String(initialRule))) ? String(initialRule) : '';
+  if (safeInitialRule) {
+    requestAnimationFrame(function () {
+      var target = modal.querySelector('[data-rule-id="' + safeInitialRule + '"]');
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    });
+  }
+}
+
+function openTajweedInfo(ayahBlock) {
+  if (!ayahBlock) return;
+  var rulesEl = ayahBlock.querySelector('.ayah-tajweed-rules');
+  if (!rulesEl) return;
+  var items = rulesEl.querySelectorAll('.rule-item');
+  if (!items.length) return;
+
+  var numEl = ayahBlock.querySelector('.read-ayah-num');
+  var ayahNum = numEl ? numEl.textContent.trim() : '';
+  var seen = {};
+  var rows = '';
+
+  items.forEach(function (item) {
+    var i = item.querySelector('i');
+    if (!i) return;
+    var rule = null;
+    for (var k = 0; k < i.classList.length; k++) {
+      var c = i.classList[k];
+      if (c.indexOf('tajweed-') === 0) { rule = c.slice('tajweed-'.length); break; }
+    }
+    if (!rule || seen[rule]) return;
+    seen[rule] = true;
+    var name = item.textContent.trim();
+    var desc = tajweedDescription(rule);
+    rows += '<button type="button" class="tm-item tm-item-btn" onclick="openTajweedGuide(\'' + escAttr(rule) + '\')"><i class="tajweed-' + escAttr(rule) + '"></i>' +
+      '<div class="tm-txt"><div class="tm-name">' + esc(name) + '</div>' +
+      (desc ? '<div class="tm-desc">' + esc(desc) + '</div>' : '') +
+      '<div class="tm-more">Пример в полном разборе ›</div>' +
+      '</div></button>';
+  });
+
+  if (!rows) return;
+
+  var modal = document.getElementById('modal-content');
+  var bg = document.getElementById('modal-bg');
+  if (!modal || !bg) return;
+
+  modal.className = 'modal tajweed-modal';
+  modal.innerHTML =
+    '<div class="tm-head">' +
+      '<h2 class="tm-title"><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид · аят ' + esc(ayahNum) + '</h2>' +
+      '<button type="button" class="tm-close" aria-label="Закрыть" onclick="closeModal()"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="tm-body">' +
+      '<div class="tm-ayah-label">Правила в этом аяте</div>' +
+      '<div class="tm-list">' + rows + '</div>' +
+      '<button type="button" class="btn secondary tm-full-guide-btn" onclick="openTajweedGuide()">Полный разбор таджвида · 17 правил</button>' +
+      '<div class="tm-note">Чтение Хафс ‘ан ‘Асым.</div>' +
+    '</div>';
+
+  bg.style.backgroundColor = '';
+  bg.style.backdropFilter = '';
+  bg.style.webkitBackdropFilter = '';
+
+  bg.classList.add('active');
+}
+
+function _readerFormatSacred(safeHtml) {
+  if (typeof IqraScholars !== 'undefined' && typeof IqraScholars.formatSacredTermsHtml === 'function') {
+    return IqraScholars.formatSacredTermsHtml(safeHtml);
+  }
+  return safeHtml;
+}
+
+function toggleAyahTrDisclosure(summaryEl, ev) {
+  if (ev) {
+    if (typeof ev.preventDefault === 'function') ev.preventDefault();
+    if (typeof ev.stopPropagation === 'function') ev.stopPropagation();
+  }
+  var details = (summaryEl && typeof summaryEl.closest === 'function')
+    ? summaryEl.closest('details')
+    : (summaryEl && summaryEl.parentNode);
+  if (!details || String(details.tagName || '').toUpperCase() !== 'DETAILS') return false;
+  var nextOpen = !details.open;
+  details.open = nextOpen;
+  if (summaryEl && typeof summaryEl.setAttribute === 'function') {
+    summaryEl.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+  }
+  return nextOpen;
+}
+
+function buildAyahTranscriptionDisclosureHtml(trText) {
+  if (!trText) return '';
+  return '<details class="ayah-tr-disclosure">' +
+    '<summary class="ayah-tr-summary" onclick="return (typeof toggleAyahTrDisclosure===\'function\')?toggleAyahTrDisclosure(this,event):true" aria-expanded="false">' +
+      '<span class="ayah-tr-arrow" aria-hidden="true"></span>' +
+      '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-eye"/></svg>' +
+      '<span class="ayah-tr-label">Транскрипция</span>' +
+      '<span class="ayah-tr-hint"></span>' +
+    '</summary>' +
+    '<div class="ayah-tr-body"><div class="read-ayah-tr">' + esc(trText) + '</div></div>' +
+  '</details>';
+}
+
+function _buildReadAyahHtml(item, a, idx) {
+  var verseKey = '';
+  if (item.type === 'surah') verseKey = item.number + ':' + (idx + 1);
+  else if (/^\d+:\d+$/.test(String(a.num || ''))) verseKey = String(a.num);
+  else if (item.number && String(item.number).indexOf('-') === -1) verseKey = String(item.number);
+
+  var markerTxt = item.type === 'surah' ? ayahMarker(a.num) : '';
+  var playBtnHtml = item.type === 'surah'
+    ? '<button type="button" class="ayah-play-btn" onclick="playAyahAudio(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Слушать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-play"/></svg>Слушать</button>'
+    : '';
+  return '<div class="read-ayah ' + (item.type === 'ayat' || item.type === 'ruqyah' ? 'ayat-mode' : '') + '" id="ayah-' + idx + '" data-verse-key="' + escAttr(verseKey) + '">' +
+    '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
+    '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (markerTxt ? ' data-marker="' + escAttr(markerTxt) + '"' : '') + '>' + esc(a.ar) + (markerTxt ? '\u00A0<span class="read-ayah-marker">' + markerTxt + '</span>' : '') + '</div>' +
+    buildAyahTranscriptionDisclosureHtml(a.tr) +
+    '<div class="read-ayah-trn">' + esc(a.trn) + '</div>' +
+    getSmartTafsirHtml(item, idx + 1) +
+    (typeof renderAyahEcosystemDetails === 'function' ? renderAyahEcosystemDetails('ayah:' + item.id + '#' + (idx + 1), { inReader: true }) : '') +
+    '<div class="ayah-actions-row">' +
+      playBtnHtml +
+      '<button class="ayah-tajweed-btn" type="button" onclick="openTajweedInfo(this.closest(\'.read-ayah\'))" aria-label="Справка по таджвиду">' +
+        '<svg class="ico ico-sm"><use href="#i-info"/></svg>Таджвид' +
+      '</button>' +
+      '<button type="button" class="ayah-copy-btn" onclick="copyAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Скопировать аят ' + escAttr(a.num) + '">' +
+        '<svg class="ico ico-sm"><use href="#i-copy"/></svg>Скопировать' +
+      '</button>' +
+      '<button type="button" class="ayah-share-btn" onclick="shareAyah(\'' + escAttr(item.id) + '\',' + idx + ')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться аятом</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function _refreshTajweedButtons(container) {
+  if (!container) return;
+  container.querySelectorAll('.read-ayah').forEach(function (ayahBlock) {
+    var btn = ayahBlock.querySelector('.ayah-tajweed-btn');
+    if (!btn) return;
+    var hasRules = ayahBlock.querySelector('.ayah-tajweed-rules .rule-item');
+    if (hasRules) btn.classList.add('visible');
+    else btn.classList.remove('visible');
+  });
+}
+
+async function appendReadAyahBatch(nextCount) {
+  var st = _readRenderState;
+  var listHost = document.getElementById('read-ayahs-host');
+  var moreBtn = document.getElementById('read-more-ayahs-btn');
+  if (!st.item || !listHost) return;
+
+  var startIdx = st.renderedCount;
+  var endIdx = Math.min(st.ayahs.length, startIdx + (nextCount || READ_AYAH_BATCH));
+  if (endIdx <= startIdx) return;
+
+  var html = '';
+  for (var i = startIdx; i < endIdx; i++) {
+    html += _buildReadAyahHtml(st.item, st.ayahs[i], i);
+  }
+  var temp = document.createElement('div');
+  temp.innerHTML = html;
+  var appendedNodes = temp.children ? Array.prototype.slice.call(temp.children) : [];
+  if (appendedNodes.length) {
+    appendedNodes.forEach(function (n) { listHost.appendChild(n); });
+  } else if (typeof listHost.insertAdjacentHTML === 'function') {
+    listHost.insertAdjacentHTML('beforeend', html);
+  } else {
+    listHost.innerHTML = (listHost.innerHTML || '') + html;
+  }
+  st.renderedCount = endIdx;
+
+  if (st.renderedCount >= st.ayahs.length) {
+    if (moreBtn) moreBtn.remove();
+    var sent = document.getElementById('read-more-sentinel');
+    if (sent) sent.remove();
+    if (_readSentinelObs) {
+      try { _readSentinelObs.disconnect(); } catch (e) {}
+      _readSentinelObs = null;
+    }
+  } else if (moreBtn) {
+    moreBtn.textContent = 'Показать следующие аяты (' + st.renderedCount + ' из ' + st.ayahs.length + ')';
+  }
+
+  if (st.surahMap && typeof renderTajweedForElement === 'function') {
+    appendedNodes.forEach(function (ayahBlock) {
+      var arEl = ayahBlock.querySelector('.read-ayah-ar');
+      renderTajweedForElement(arEl, ayahBlock, st.surahMap, { deferRebuild: true });
+    });
+    if (typeof IqraTajweed !== 'undefined' && typeof IqraTajweed.rebuildHighlights === 'function') {
+      IqraTajweed.rebuildHighlights({ flushPaint: true });
+    }
+    _refreshTajweedButtons(listHost);
+  }
+}
+
+async function jumpToReadAyah(ayahNumVal) {
+  var st = _readRenderState;
+  if (!st.item || !st.ayahs.length) return;
+  var num = Math.max(1, Math.min(st.ayahs.length, parseInt(ayahNumVal, 10) || 1));
+  var targetIdx = num - 1;
+  if (targetIdx >= st.renderedCount) {
+    await appendReadAyahBatch((targetIdx + 20) - st.renderedCount);
+  }
+  var host = document.getElementById('read-ayahs-host');
+  if (host) {
+    host.querySelectorAll('.read-ayah.is-target-ayah').forEach(function (node) {
+      node.classList.remove('is-target-ayah');
+    });
+  }
+  var jumpInput = document.getElementById('rm-ayah-jump');
+  if (jumpInput) jumpInput.value = String(num);
+  var el = document.getElementById('ayah-' + targetIdx);
+  if (el) {
+    el.classList.add('is-target-ayah');
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+}
+
+function _tocArabicSnippet(arText, maxWords) {
+  var clean = String(arText || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  var words = clean.split(' ');
+  var limit = maxWords || 6;
+  if (words.length <= limit) return clean;
+  return words.slice(0, limit).join(' ') + ' …';
+}
+
+function _tocTextSnippet(txt, maxLen) {
+  if (typeof excerptTextWords === 'function') {
+    return excerptTextWords(txt, maxLen || 96);
+  }
+  var clean = String(txt || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  var limit = maxLen || 96;
+  if (clean.length <= limit) return clean;
+  var slice = clean.slice(0, limit);
+  var lastSpace = slice.lastIndexOf(' ');
+  if (lastSpace > Math.floor(limit * 0.45)) slice = slice.slice(0, lastSpace);
+  return slice.replace(/[,;:\-—\s]+$/, '') + '…';
+}
+
+function buildSurahTocData(item, ayahs, opts) {
+  var list = Array.isArray(ayahs) ? ayahs : [];
+  var total = list.length;
+  var options = opts || {};
+  var step = options.step || (total >= 120 ? 20 : (total >= 40 ? 10 : 5));
+  var currentNum = Math.max(1, Math.min(Math.max(1, total), parseInt(options.currentAyahNum, 10) || 1));
+
+  var bookmarkSet = {};
+  if (Array.isArray(options.bookmarks) && item && item.id) {
+    options.bookmarks.forEach(function (bm) {
+      if (bm && bm.quranId === item.id && typeof bm.ayahIdx === 'number') {
+        bookmarkSet[bm.ayahIdx + 1] = true;
+      }
+    });
+  }
+
+  var ranges = [];
+  for (var start = 1; start <= total; start += step) {
+    var end = Math.min(total, start + step - 1);
+    ranges.push({
+      start: start,
+      end: end,
+      label: start === end ? String(start) : (start + '–' + end)
+    });
+  }
+
+  var tafsirCheck = typeof options.hasTafsir === 'function' ? options.hasTafsir : null;
+  var entries = list.map(function (a, idx) {
+    var num = idx + 1;
+    var displayNum = a && a.num ? String(a.num) : String(num);
+    var arRaw = (a && a.ar) ? a.ar : '';
+    var trnRaw = (a && a.trn) ? a.trn : '';
+    var trRaw = (a && a.tr) ? a.tr : '';
+    return {
+      idx: idx,
+      num: num,
+      displayNum: displayNum,
+      arSnippet: _tocArabicSnippet(arRaw, 6),
+      trnSnippet: _tocTextSnippet(trnRaw || trRaw, 92),
+      searchText: (num + ' ' + displayNum + ' ' + trnRaw + ' ' + trRaw + ' ' + arRaw).toLowerCase(),
+      isCurrent: num === currentNum,
+      bookmarked: !!bookmarkSet[num],
+      hasTafsir: !!(tafsirCheck && tafsirCheck(num))
+    };
+  });
+
+  return {
+    id: item ? item.id : '',
+    number: (item && item.type === 'surah' && item.number) ? item.number : null,
+    title: item ? item.title : 'Сура',
+    nameAr: (item && item.name_ar) ? item.name_ar : '',
+    nameTranslation: (item && item.name_translation)
+      ? item.name_translation
+      : (item && item.subtitle ? String(item.subtitle).split(' · ')[0].trim() : ''),
+    subtitle: (item && item.subtitle) ? item.subtitle : '',
+    total: total,
+    step: step,
+    currentNum: currentNum,
+    ranges: ranges,
+    entries: entries
+  };
+}
+
+function generateSurahTocModalHtml(tocData) {
+  var rangesHtml = tocData.ranges.map(function (r, idx) {
+    var activeRange = tocData.currentNum >= r.start && tocData.currentNum <= r.end;
+    return '<button type="button" class="stoc-range-chip' + (activeRange || (idx === 0 && !tocData.currentNum) ? ' active' : '') + '" ' +
+      'data-range-start="' + r.start + '" onclick="scrollSurahTocSection(' + r.start + ')">' + esc(r.label) + '</button>';
+  }).join('');
+
+  var rowsHtml = tocData.entries.map(function (e) {
+    var badges = '';
+    if (e.isCurrent) badges += '<span class="stoc-badge is-current">Читаете</span>';
+    if (e.bookmarked) badges += '<span class="stoc-badge is-bm">Метка</span>';
+    if (e.hasTafsir) badges += '<span class="stoc-badge is-tf">Тафсир</span>';
+    return '<button type="button" class="stoc-row' + (e.isCurrent ? ' is-current' : '') + '" ' +
+      'id="stoc-ayah-' + e.num + '" data-ayah-num="' + e.num + '" data-search="' + escAttr(e.searchText) + '" ' +
+      'onclick="selectSurahTocAyah(' + e.num + ')">' +
+        '<div class="stoc-row-top">' +
+          '<span class="stoc-num">' + esc(e.displayNum) + '</span>' +
+          (badges ? '<span class="stoc-badges">' + badges + '</span>' : '') +
+          (e.arSnippet ? '<span class="stoc-ar ar-font" dir="rtl" lang="ar">' + esc(e.arSnippet) + '</span>' : '') +
+        '</div>' +
+        (e.trnSnippet ? '<div class="stoc-trn">' + esc(e.trnSnippet) + '</div>' : '') +
+      '</button>';
+  }).join('');
+
+  var surahBarHtml = (tocData.number || tocData.nameAr || tocData.nameTranslation)
+    ? '<div class="stoc-surah-bar">' +
+        '<div class="stoc-surah-info">' +
+          (tocData.number ? '<span class="stoc-surah-num">Сура № ' + esc(tocData.number) + '</span>' : '') +
+          (tocData.nameTranslation ? '<span class="stoc-surah-trn">«' + esc(tocData.nameTranslation) + '»</span>' : '') +
+        '</div>' +
+        (tocData.nameAr ? '<span class="stoc-surah-ar ar-font" dir="rtl" lang="ar">' + esc(tocData.nameAr) + '</span>' : '') +
+      '</div>'
+    : '';
+
+  return '<div class="tm-head">' +
+      '<h2 class="tm-title"><svg class="ico ico-sm"><use href="#i-scroll"/></svg>Оглавление · ' + esc(tocData.title) + '</h2>' +
+      '<button type="button" class="tm-close" aria-label="Закрыть" onclick="closeModal()"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="stoc-controls">' +
+      surahBarHtml +
+      '<div class="stoc-meta-row">' +
+        '<span class="stoc-count">Всего аятов: ' + tocData.total + '</span>' +
+        '<span class="stoc-hint">Нажмите на аят для быстрого перехода</span>' +
+      '</div>' +
+      '<div class="stoc-search-wrap">' +
+        '<svg class="ico ico-sm stoc-search-ico"><use href="#i-search"/></svg>' +
+        '<input type="search" id="surah-toc-search" class="stoc-search-input" placeholder="Номер аята или слово из перевода…" ' +
+          'aria-label="Поиск по аятам суры" oninput="filterSurahToc(this.value)">' +
+      '</div>' +
+      (tocData.ranges.length > 1 ? '<div class="stoc-ranges" id="stoc-ranges">' + rangesHtml + '</div>' : '') +
+    '</div>' +
+    '<div class="tg-body stoc-body" id="stoc-body">' +
+      '<div class="stoc-list" id="stoc-list">' + rowsHtml + '</div>' +
+      '<div class="stoc-empty" id="stoc-empty" hidden>Ничего не найдено. Попробуйте другой номер или слово.</div>' +
+    '</div>' +
+    '<button type="button" class="btn secondary tg-close-btn" onclick="closeModal()">Закрыть</button>';
+}
+
+function openSurahToc(initialSectionStart) {
+  var st = _readRenderState;
+  if (!st || !st.item || !Array.isArray(st.ayahs) || !st.ayahs.length) return;
+  if (typeof document === 'undefined') return;
+  var modal = document.getElementById('modal-content');
+  var bg = document.getElementById('modal-bg');
+  if (!modal || !bg) return;
+
+  var currentNum = (typeof currentAyahIdx === 'function' ? currentAyahIdx() : 0) + 1;
+  var bookmarks = (typeof state !== 'undefined' && state && Array.isArray(state.bookmarks)) ? state.bookmarks : [];
+  var surahNum = st.item.type === 'surah' ? st.item.number : null;
+  var tafsirsList = (typeof state !== 'undefined' && state && Array.isArray(state.tafsirs)) ? state.tafsirs : null;
+
+  var hasTafsirFn = null;
+  if (surahNum && tafsirsList && typeof IqraGraph !== 'undefined' && typeof IqraGraph.resolveTafsirForAyah === 'function') {
+    hasTafsirFn = function (n) {
+      return !!IqraGraph.resolveTafsirForAyah(tafsirsList, surahNum, n);
+    };
+  }
+
+  var tocData = buildSurahTocData(st.item, st.ayahs, {
+    currentAyahNum: currentNum,
+    bookmarks: bookmarks,
+    hasTafsir: hasTafsirFn
+  });
+
+  modal.className = 'modal tajweed-guide-modal surah-toc-modal';
+  modal.innerHTML = generateSurahTocModalHtml(tocData);
+
+  bg.style.backgroundColor = '';
+  bg.style.backdropFilter = '';
+  bg.style.webkitBackdropFilter = '';
+  bg.classList.add('active');
+
+  var scrollTargetNum = parseInt(initialSectionStart, 10) || tocData.currentNum;
+  if (scrollTargetNum > 1 && typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(function () {
+      var targetRow = document.getElementById('stoc-ayah-' + scrollTargetNum);
+      if (targetRow && typeof targetRow.scrollIntoView === 'function') {
+        targetRow.scrollIntoView({ block: 'center' });
+      }
+    });
+  }
+}
+
+function filterSurahToc(query) {
+  if (typeof document === 'undefined') return;
+  var listEl = document.getElementById('stoc-list');
+  var emptyEl = document.getElementById('stoc-empty');
+  if (!listEl) return;
+
+  var q = String(query || '').trim().toLowerCase();
+  var isExactNum = /^\d+$/.test(q);
+  var rows = listEl.querySelectorAll('.stoc-row');
+  var visible = 0;
+
+  rows.forEach(function (row) {
+    var numStr = row.getAttribute('data-ayah-num') || '';
+    var hay = row.getAttribute('data-search') || '';
+    var match = !q || (isExactNum ? (numStr === q || numStr.indexOf(q) === 0) : hay.indexOf(q) !== -1);
+    row.hidden = !match;
+    if (match) visible++;
+  });
+
+  if (emptyEl) emptyEl.hidden = visible > 0;
+}
+
+function scrollSurahTocSection(startNum) {
+  if (typeof document === 'undefined') return;
+  var num = parseInt(startNum, 10) || 1;
+  var searchEl = document.getElementById('surah-toc-search');
+  if (searchEl && searchEl.value) {
+    searchEl.value = '';
+    filterSurahToc('');
+  }
+  var rangesWrap = document.getElementById('stoc-ranges');
+  if (rangesWrap) {
+    rangesWrap.querySelectorAll('.stoc-range-chip').forEach(function (btn) {
+      btn.classList.toggle('active', parseInt(btn.getAttribute('data-range-start'), 10) === num);
+    });
+  }
+  var row = document.getElementById('stoc-ayah-' + num);
+  if (row && typeof row.scrollIntoView === 'function') {
+    row.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+}
+
+function selectSurahTocAyah(ayahNum) {
+  if (typeof closeModal === 'function') closeModal();
+  return jumpToReadAyah(ayahNum);
+}
+
+async function openRead(id, targetAyahIdx, dir) {
+  var item = getQuranById(id); if (!item) return;
+  var seq = ++_readOpenSeq;
+  _disconnectReaderAsync();
+  if (typeof AbortController === 'function') _readAbortCtrl = new AbortController();
+
+  activeReadId = id;
+  trackEvent('read/' + id, 'Чтение: ' + item.title);
+  saveLastRead('quran', id);
+  document.getElementById('read-title').textContent = item.type === 'surah' ? ('Сура ' + item.number + ' · ' + item.title) : item.title;
+  var container = document.getElementById('read-body');
+  if (typeof IqraTajweed !== 'undefined' && typeof IqraTajweed.clearTajweedHighlights === 'function') {
+    IqraTajweed.clearTajweedHighlights(container);
+  }
+  var ayahs = parseAyahs(item);
+  var initialCount = Math.min(ayahs.length, (typeof targetAyahIdx === 'number' && targetAyahIdx >= READ_AYAH_BATCH) ? (targetAyahIdx + 20) : READ_AYAH_BATCH);
+
+  _readRenderState = {
+    id: id,
+    item: item,
+    ayahs: ayahs,
+    renderedCount: initialCount,
+    surahMap: null
+  };
+
+  var bismillahHtml = '';
+  if (item.bismillah) {
+    bismillahHtml = '<div class="bismillah-card"><div class="b-ar ar-font">' + esc(item.bismillah.arabic) + '</div><div class="b-tr">' + esc(item.bismillah.transcription) + '</div><div class="b-trn">' + esc(item.bismillah.translation) + '</div></div>';
+  }
+  var legendHtml = tajweedLegendHtml();
+  var jumpHtml = '';
+  if (ayahs.length >= 15) {
+    jumpHtml = '<div class="ayah-jumper">' +
+      '<label for="rm-ayah-jump" class="aj-label">Аят (1–' + ayahs.length + '):</label>' +
+      '<input id="rm-ayah-jump" class="aj-input" type="number" min="1" max="' + ayahs.length + '" inputmode="numeric" placeholder="№" onkeydown="if(event.key===\'Enter\'){event.preventDefault();jumpToReadAyah(this.value);}">' +
+      '<button type="button" class="btn secondary btn-inline aj-btn" onclick="jumpToReadAyah(document.getElementById(\'rm-ayah-jump\').value)">Перейти</button>' +
+      '<button type="button" class="btn secondary btn-inline aj-toc-btn" id="aj-toc-btn" onclick="openSurahToc()"><svg class="ico ico-sm"><use href="#i-scroll"/></svg>Оглавление</button>' +
+    '</div>';
+  }
+
+  var initialAyahsHtml = ayahs.slice(0, initialCount).map(function (a, idx) {
+    return _buildReadAyahHtml(item, a, idx);
+  }).join('');
+
+  var linkifyFn = function (s) {
+    var out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
+      ? IqraScholars.linkifyScholars(s)
+      : s;
+    return _readerFormatSacred(out);
+  };
+
+  var _rNoteHtml = item.note
+    ? ((typeof IqraDalil !== 'undefined' && typeof IqraDalil.renderNoteBlocksHtml === 'function')
+        ? IqraDalil.renderNoteBlocksHtml(item.note, { linkify: linkifyFn })
+        : linkifyFn(escNl(item.note)))
+    : '';
+
+  var showTr = _shouldShowReaderTranscription();
+  var curScale = _getReaderArSize();
+  var curIdx = _READER_AR_SIZES.indexOf(curScale);
+  var scaleLabel = _READER_AR_LABELS[String(curScale)] || 'M';
+  var audioToolbarBtn = item.type === 'surah'
+    ? '<button type="button" class="rt-btn rt-audio" id="read-audio-btn" onclick="playSurahAudio(\'' + escAttr(item.id) + '\')" aria-label="Слушать суру" aria-pressed="false"><svg class="ico ico-sm"><use href="#i-volume"/></svg>Аудио</button>'
+    : '';
+  var tocToolbarBtn = ayahs.length >= 15
+    ? '<button type="button" class="rt-btn rt-toc" id="read-toc-btn" onclick="openSurahToc()" aria-label="Оглавление суры"><svg class="ico ico-sm"><use href="#i-scroll"/></svg>Оглавление</button>'
+    : '';
+  var toolbarHtml =
+    '<div class="read-toolbar" id="read-toolbar" role="toolbar" aria-label="Настройки чтения">' +
+      '<div class="rt-size-group" aria-label="Размер арабского шрифта">' +
+        '<button type="button" class="rt-btn rt-step" id="read-size-dec" onclick="stepReaderArSize(-1)" aria-label="Уменьшить арабский шрифт"' + (curIdx <= 0 ? ' disabled' : '') + '>A-</button>' +
+        '<span class="rt-size-val" id="read-size-val">' + scaleLabel + '</span>' +
+        '<button type="button" class="rt-btn rt-step" id="read-size-inc" onclick="stepReaderArSize(1)" aria-label="Увеличить арабский шрифт"' + (curIdx >= _READER_AR_SIZES.length - 1 ? ' disabled' : '') + '>A+</button>' +
+      '</div>' +
+      '<button type="button" class="rt-btn rt-toggle' + (showTr ? ' active' : '') + '" id="read-tr-btn" aria-pressed="' + (showTr ? 'true' : 'false') + '" onclick="toggleReaderTranscription()">Транскр.</button>' +
+      '<button type="button" class="rt-btn rt-guide" onclick="openTajweedGuide()"><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
+      tocToolbarBtn +
+      audioToolbarBtn +
+    '</div>';
+
+  var readSub = (typeof formatSurahSubtitle === 'function') ? formatSurahSubtitle(item) : (item.subtitle || '');
+  var readKicker = item.type === 'surah' ? ('Сура ' + item.number + ' из 114') : (item.number ? ('Аяты · ' + item.number) : '');
+  var readHeroTop = (readKicker || item.name_ar)
+    ? '<div class="dh-surah-top">' +
+        (readKicker ? '<span class="dh-kicker">' + esc(readKicker) + '</span>' : '') +
+        (item.name_ar ? '<span class="dh-ar-name ar-font" dir="rtl" lang="ar">' + esc(item.name_ar) + '</span>' : '') +
+      '</div>'
+    : '';
+
+  container.classList.toggle('is-hide-transcription', !showTr);
+  container.innerHTML =
+    '<div id="guide-slot-read-mode"></div>' +
+    '<div class="detail-hero read-hero-title">' +
+      readHeroTop +
+      '<div class="dh-title read-hero-heading">' + esc(item.title) + '</div>' +
+      (readSub ? '<div class="dh-sub read-hero-sub">' + esc(readSub) + '</div>' : '') +
+    '</div>' +
+    toolbarHtml +
+    legendHtml +
+    jumpHtml +
+    (item.note ? '<div class="note-box"><svg class="ico ico-sm note-box-ico"><use href="#i-lightbulb"/></svg><div class="note-box-body">' + _rNoteHtml + '</div></div>' : '') +
+    bismillahHtml +
+    '<div class="spacer-sm"></div>' +
+    '<div id="read-ayahs-host">' + initialAyahsHtml + '</div>' +
+    (initialCount < ayahs.length
+      ? '<div id="read-more-sentinel" class="read-more-sentinel" aria-hidden="true"></div>' +
+        '<button type="button" id="read-more-ayahs-btn" class="show-all-btn" onclick="appendReadAyahBatch()">Показать следующие аяты (' + initialCount + ' из ' + ayahs.length + ')</button>'
+      : '') +
+    (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + linkifyFn(esc(item.source)) + '</div></div>' : '') +
+    (typeof renderEcosystemSection === 'function' ? renderEcosystemSection('quran:' + item.id, { title: 'Связи в Умной книге', inReader: true }) : '') +
+    transcriptionNote();
+
+  if (typeof renderScreenGuideSlot === 'function') renderScreenGuideSlot('read-mode');
+  _bindReadScrollSentinel(container);
+
+  var readMode = document.getElementById('read-mode');
+  if (readMode) {
+    var fsHead = readMode.querySelector('.fs-header');
+    var fsNav = readMode.querySelector('.fs-bottom-nav');
+    readMode.classList.remove('fs-chrome-hidden');
+    if (fsHead) fsHead.classList.remove('fs-header-hidden');
+    if (fsNav) fsNav.classList.remove('fs-nav-hidden');
+    readMode.classList.remove('read-slide-next', 'read-slide-prev');
+    void readMode.offsetWidth;
+    if (dir === 'next') readMode.classList.add('read-slide-next');
+    if (dir === 'prev') readMode.classList.add('read-slide-prev');
+    readMode.classList.add('active');
+  }
+  document.getElementById('btn-scroll-top').classList.remove('visible');
+
+  if (typeof IqraAudio !== 'undefined' && typeof IqraAudio.syncReaderBar === 'function') {
+    IqraAudio.syncReaderBar();
+  }
+
+  var idx = state.quran.findIndex(function (q) { return q.id === id; });
+  var prevBtn = document.getElementById('btn-prev-surah');
+  var nextBtn = document.getElementById('btn-next-surah');
+  if (prevBtn) { prevBtn.style.opacity = idx === 0 ? '0.3' : '1'; prevBtn.style.pointerEvents = idx === 0 ? 'none' : 'auto'; }
+  if (nextBtn) { nextBtn.style.opacity = idx === state.quran.length - 1 ? '0.3' : '1'; nextBtn.style.pointerEvents = idx === state.quran.length - 1 ? 'none' : 'auto'; }
+
+  try {
+    await applyTajweedToContainer(container, item);
+    if (seq !== _readOpenSeq) return;
+    if (item.type === 'surah' && typeof fetchTajweedSurah === 'function') {
+      _readRenderState.surahMap = await fetchTajweedSurah(item.number);
+      if (seq !== _readOpenSeq) return;
+    }
+  } catch (e) {}
+  if (seq !== _readOpenSeq) return;
+
+  try {
+    _refreshTajweedButtons(container);
+  } catch (e) {}
+
+  if (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) {
+    requestAnimationFrame(function () {
+      if (seq !== _readOpenSeq) return;
+      var targetEl = document.getElementById('ayah-' + targetAyahIdx);
+      if (targetEl) {
+        targetEl.classList.add('is-target-ayah');
+        targetEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    });
+  } else if (state.settings.readScrolls && state.settings.readScrolls[id]) {
+    var targetScroll = state.settings.readScrolls[id];
+    requestAnimationFrame(function () {
+      if (seq !== _readOpenSeq) return;
+      container.scrollTop = targetScroll;
+    });
+  } else {
+    container.scrollTop = 0;
+  }
+
+  var nextItem = (idx > -1 && idx + 1 < state.quran.length) ? state.quran[idx + 1] : null;
+  if (nextItem && nextItem.type === 'surah' && typeof fetchTajweedSurah === 'function') {
+    var runPrefetch = function () {
+      if (seq !== _readOpenSeq) return;
+      try { fetchTajweedSurah(nextItem.number).catch(function () {}); } catch (e) {}
+    };
+    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeIdleCallback === 'function') {
+      _readPrefetchIdleId = IqraPlatform.safeIdleCallback(runPrefetch, { timeout: 1200 });
+    } else {
+      _readPrefetchIdleId = setTimeout(runPrefetch, 250);
+    }
+  }
+
+  saveNavContext();
+}
+
+function closeRead() {
+  ++_readOpenSeq;
+  _disconnectReaderAsync();
+  if (activeReadId) {
+    var b = document.getElementById('read-body');
+    if (b && state.settings.readScrolls) state.settings.readScrolls[activeReadId] = b.scrollTop || 0;
+    if (state.settings.readAyah && b) state.settings.readAyah[activeReadId] = currentAyahIdx();
+    save();
+  }
+  var readMode = document.getElementById('read-mode');
+  if (readMode) {
+    readMode.classList.remove('active', 'fs-chrome-hidden');
+    var fsHead = readMode.querySelector('.fs-header');
+    var fsNav = readMode.querySelector('.fs-bottom-nav');
+    if (fsHead) fsHead.classList.remove('fs-header-hidden');
+    if (fsNav) fsNav.classList.remove('fs-nav-hidden');
+  }
+  var rb = document.getElementById('read-body');
+  if (typeof IqraTajweed !== 'undefined' && typeof IqraTajweed.clearTajweedHighlights === 'function') {
+    IqraTajweed.clearTajweedHighlights(rb);
+  }
+  document.getElementById('btn-scroll-top').classList.remove('visible');
+  activeReadId = null;
+  if (typeof stopAudioPlayer === 'function') stopAudioPlayer();
+  saveNavContext();
+}
+
+function toggleScrollTop() {
+  var body = document.getElementById('read-body'); var btn = document.getElementById('btn-scroll-top');
+  if (!body || !btn) return;
+  if (body.scrollTop > 300) btn.classList.add('visible'); else btn.classList.remove('visible');
+  if (_readRenderState && _readRenderState.renderedCount < _readRenderState.ayahs.length) {
+    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 700) {
+      appendReadAyahBatch();
+    }
+  }
+}
+function scrollToTopRead() { var body = document.getElementById('read-body'); if (body) body.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+function currentAyahIdx() {
+  var body = document.getElementById('read-body'); if (!body) return 0;
+  var ayahs = body.querySelectorAll('.read-ayah'); if (!ayahs.length) return 0;
+  var bodyRect = body.getBoundingClientRect(); var mid = bodyRect.top + bodyRect.height * 0.35; var best = 0;
+  for (var i = 0; i < ayahs.length; i++) { var r = ayahs[i].getBoundingClientRect(); if (r.top <= mid) best = i; else break; }
+  return best;
+}
+
+function addBookmarkFromRead() {
+  if (!activeReadId) return;
+  var item = getQuranById(activeReadId); if (!item) return;
+  var ayahIdx = currentAyahIdx();
+  if (!Array.isArray(state.bookmarks)) state.bookmarks = [];
+  var exists = state.bookmarks.some(function (b) { return b.quranId === activeReadId && b.ayahIdx === ayahIdx; });
+  if (exists) { showMarkToast('Метка уже есть на этом аяте'); return; }
+  if (state.bookmarks.length >= 50) { showMarkToast('Максимум 50 меток'); return; }
+  var label = item.title + ' · аят ' + (ayahIdx + 1);
+  if (label.length > 60) label = label.slice(0, 57) + '…';
+  state.bookmarks.push({ id: 'bm_' + Date.now(), quranId: activeReadId, ayahIdx: ayahIdx, label: label, ts: Date.now() });
+  save(); showMarkToast('Метка добавлена (аят ' + (ayahIdx + 1) + ')');
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
+    IqraPlatform.safeVibrate(15);
+  } else if (state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) {
+    navigator.vibrate(15);
+  }
+}
+
+function removeBookmark(bmId) {
+  if (!Array.isArray(state.bookmarks)) return;
+  var i = state.bookmarks.findIndex(function (b) { return b.id === bmId; });
+  if (i < 0) return;
+  state.bookmarks.splice(i, 1); save(); renderProgress(); showMarkToast('Метка удалена');
+}
+
+function openBookmark(bmId) {
+  if (!Array.isArray(state.bookmarks)) return;
+  var bm = state.bookmarks.find(function (b) { return b.id === bmId; });
+  if (!bm) return;
+  if (!getQuranById(bm.quranId)) { showMarkToast('Текст недоступен'); return; }
+  openRead(bm.quranId, bm.ayahIdx);
+}
+
+window.toggleReaderTranscription = toggleReaderTranscription;
+window.toggleAyahTrDisclosure = toggleAyahTrDisclosure;
+window.buildAyahTranscriptionDisclosureHtml = buildAyahTranscriptionDisclosureHtml;
+window.stepReaderArSize = stepReaderArSize;
+window.openTajweedGuide = openTajweedGuide;
+window.openTajweedInfo = openTajweedInfo;
+window.buildSurahTocData = buildSurahTocData;
+window.generateSurahTocModalHtml = generateSurahTocModalHtml;
+window.openSurahToc = openSurahToc;
+window.filterSurahToc = filterSurahToc;
+window.scrollSurahTocSection = scrollSurahTocSection;
+window.selectSurahTocAyah = selectSurahTocAyah;
+window.jumpToReadAyah = jumpToReadAyah;

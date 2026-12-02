@@ -1,0 +1,1504 @@
+"use strict";
+
+/* ============================================================
+   APP.JS — Точка входа, навигация, UI-ядро, SW, PWA, debug
+   Проект «Икра» · v410
+   ============================================================ */
+
+/* ---------- XSS: escape helper (D-10) ---------- */
+function escapeHtml(s) {
+  if (typeof esc === 'function') return esc(s);
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+  });
+}
+
+function _appSafeVibrate(pattern) {
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
+    return IqraPlatform.safeVibrate(pattern);
+  }
+  try {
+    if (typeof state !== 'undefined' && state && state.settings && state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) {
+      return !!navigator.vibrate(pattern);
+    }
+  } catch (e) {}
+  return false;
+}
+
+function _appSafeStoreGet(key) {
+  if (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeStorage) {
+    return IqraPlatform.safeStorage.getItem(key);
+  }
+  try { return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null; } catch (e) { return null; }
+}
+
+function _appSafeStoreSet(key, val) {
+  if (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeStorage) {
+    return IqraPlatform.safeStorage.setItem(key, val);
+  }
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, val); return true; } catch (e) { return false; }
+}
+
+/* ---------- iOS DETECTION ---------- */
+(function(){
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPad|iPhone|iPod/.test(ua)
+           || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) document.documentElement.classList.add('is-ios');
+})();
+
+/* ---------- VIEWPORT RESIZE HELPER ---------- */
+(function fixViewportHeight(){
+  var supportsDvh = false;
+  try {
+    supportsDvh = (typeof CSS !== 'undefined' && typeof CSS.supports === 'function') && CSS.supports('height', '100dvh');
+  } catch(e) {}
+  if (supportsDvh) return;
+  function syncHeight(){
+    if (!document.body) return;
+    if (window.visualViewport) {
+      document.body.style.height = window.visualViewport.height + 'px';
+    } else {
+      document.body.style.height = window.innerHeight + 'px';
+    }
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncHeight, { passive: true });
+  }
+  window.addEventListener('resize', syncHeight, { passive: true });
+  window.addEventListener('orientationchange', syncHeight, { passive: true });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncHeight);
+  } else {
+    syncHeight();
+  }
+})();
+
+/* ---------- GLOBAL STATE ---------- */
+let activeId = null, editingId = null;
+let activeDuaId = null, activeQuranId = null, activeQuranAyahIdx = null, activeHadithId = null, activeNightId = null;
+let quranFilter = 'all';
+let activeReadId = null;
+let _lastScreenName = null, _lastScreenTs = null;
+let _searchShowAll = false;
+let searchFilters = { type: 'all', status: 'all', favorite: 'all' };
+let obStep = 0; const OB_TOTAL = 4;
+let deferredPrompt = null;
+let memorizeItem = null, memorizeAyahs = [], memorizeStep = 0;
+let memorizePhase = 'learn', memorizeRevealed = false;
+let calDate = new Date();
+let progTab = 'overview';
+let wakeLock = null, nextToastTimer = null;
+let dragEl = null, dragId = null, dragHoldTimer = null, suppressNextClick = false;
+let activePathTag = null;
+let pathMode = 'all';
+let pathTypeFilter = 'all';
+let pathShowAll = false;
+let _dashQuote = null;
+var _toastTimer = null;
+let _pendingConfirmResolve = null;
+let _reminderTimer = null;
+let _progFilter = '';
+
+/* ---------- WAKELOCK ---------- */
+async function requestWakeLock() { try { if ('wakeLock' in navigator) { wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{wakeLock=null;}); } } catch(e){} }
+function releaseWakeLock() { try { if (wakeLock) { wakeLock.release(); wakeLock=null; } } catch(e){} }
+
+/* ---------- REMINDERS ---------- */
+function checkSmartBrowserNotification() {
+  if (typeof IqraSmartReminders === 'undefined' || !state || !state.settings) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  var ctx = (typeof getSmartReminderContext === 'function')
+    ? getSmartReminderContext(new Date())
+    : {
+        now: new Date(),
+        prefs: state.settings.smartReminders,
+        onboarded: !!(state.migrations && state.migrations.onboarded),
+        todayTotal: (state.history[todayKey()] && state.history[todayKey()].total) || 0,
+        dailyGoal: state.settings.dailyGoal || 0,
+        quranLearned: state.quranProgress || {}
+      };
+  var scenario = IqraSmartReminders.selectActiveReminder(ctx);
+  if (!scenario || !IqraSmartReminders.shouldSendBrowserNotification(scenario, ctx)) return;
+
+  state.settings.smartReminders = IqraSmartReminders.sanitizePrefs(state.settings.smartReminders);
+  state.settings.smartReminders.notified[scenario.id] = IqraSmartReminders.formatDateKey(ctx.now);
+  save();
+
+  var title = scenario.notifyTitle || scenario.title;
+  var body = scenario.notifyBody || scenario.hadithText;
+  var actionStr = scenario.action ? (scenario.action.type + ':' + scenario.action.id) : '';
+  var iconUrl = (typeof iqraResolveUrl === 'function') ? iqraResolveUrl('./assets/icons/icon-192.png') : './assets/icons/icon-192.png';
+  var opts = {
+    body: body,
+    icon: iconUrl,
+    badge: iconUrl,
+    tag: 'iqra-smart-' + scenario.id,
+    data: { action: actionStr }
+  };
+
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.ready.then(function (reg) {
+      if (reg && typeof reg.showNotification === 'function') {
+        return reg.showNotification(title, opts);
+      }
+      throw new Error('no showNotification');
+    }).catch(function () {
+      try {
+        var n = new Notification(title, opts);
+        n.onclick = function () {
+          try { window.focus(); } catch (e) {}
+          if (actionStr && typeof executeSmartAction === 'function') {
+            var parts = actionStr.split(':');
+            executeSmartAction(parts[0], parts[1]);
+          }
+          n.close();
+        };
+      } catch (e) {}
+    });
+  } else {
+    try {
+      var n = new Notification(title, opts);
+      n.onclick = function () {
+        try { window.focus(); } catch (e) {}
+        if (actionStr && typeof executeSmartAction === 'function') {
+          var parts = actionStr.split(':');
+          executeSmartAction(parts[0], parts[1]);
+        }
+        n.close();
+      };
+    } catch (e) {}
+  }
+}
+
+var _inappReminderTimer = null;
+
+function _parseReminderMinutes(hhmm) {
+  var m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || ''));
+  if (!m) return -1;
+  var h = parseInt(m[1], 10);
+  var min = parseInt(m[2], 10);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return -1;
+  return h * 60 + min;
+}
+
+function isScheduledReminderDue(r, nowDate, today) {
+  if (!r || !r.on) return false;
+  var schedMin = _parseReminderMinutes(r.time);
+  if (schedMin < 0) return false;
+  if (r.lastFired === today) return false;
+  var now = nowDate instanceof Date ? nowDate : new Date();
+  var nowMin = now.getHours() * 60 + now.getMinutes();
+  return nowMin >= schedMin && (nowMin - schedMin) <= 30;
+}
+
+window.IqraReminderHelpers = {
+  isScheduledReminderDue: isScheduledReminderDue
+};
+
+function hideReminderToastBanner() {
+  var existing = document.getElementById('inapp-reminder-banner');
+  if (existing) existing.remove();
+  if (_inappReminderTimer) { clearTimeout(_inappReminderTimer); _inappReminderTimer = null; }
+}
+
+function showReminderToastBanner(msg, actionObj) {
+  hideReminderToastBanner();
+  if (!document.body) return;
+  var wrap = document.createElement('div');
+  wrap.id = 'inapp-reminder-banner';
+  wrap.className = 'inapp-reminder-banner';
+  wrap.setAttribute('role', 'status');
+  wrap.setAttribute('aria-live', 'polite');
+
+  var body = document.createElement('div');
+  body.className = 'irb-body';
+
+  var titleEl = document.createElement('div');
+  titleEl.className = 'irb-title';
+  titleEl.textContent = 'Напоминание · Iqra';
+
+  var textEl = document.createElement('div');
+  textEl.className = 'irb-text';
+  textEl.textContent = String(msg || 'Время зикра и чтения Корана');
+
+  body.appendChild(titleEl);
+  body.appendChild(textEl);
+  wrap.appendChild(body);
+
+  var acts = document.createElement('div');
+  acts.className = 'irb-actions';
+
+  if (actionObj && actionObj.type) {
+    var openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'btn secondary btn-inline irb-open';
+    openBtn.textContent = 'Открыть';
+    openBtn.onclick = function () {
+      hideReminderToastBanner();
+      if (typeof executeSmartAction === 'function') executeSmartAction(actionObj.type, actionObj.id || '');
+    };
+    acts.appendChild(openBtn);
+  }
+
+  var closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'irb-close';
+  closeBtn.setAttribute('aria-label', 'Закрыть напоминание');
+  closeBtn.textContent = '×';
+  closeBtn.onclick = hideReminderToastBanner;
+  acts.appendChild(closeBtn);
+
+  wrap.appendChild(acts);
+  document.body.appendChild(wrap);
+
+  _inappReminderTimer = setTimeout(hideReminderToastBanner, 10000);
+}
+
+function checkReminders() {
+  if (document.visibilityState !== 'visible') return;
+  const now = new Date();
+  const k = todayKey();
+  var fired = false;
+  state.reminders.forEach(r => {
+    if (!isScheduledReminderDue(r, now, k)) return;
+    r.lastFired = k;
+    fired = true;
+    const msg = r.message || 'Время зикра и чтения Корана';
+    showReminderToastBanner(msg, { type: 'tab', id: 'tasbih' });
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('Iqra | Читай', { body: msg }); } catch (e) {}
+    }
+  });
+  if (fired) save();
+  checkSmartBrowserNotification();
+}
+function scheduleReminders() {
+  if (_reminderTimer) clearTimeout(_reminderTimer);
+  _reminderTimer = setTimeout(() => { checkReminders(); scheduleReminders(); }, 60000);
+}
+
+/* ---------- TOAST ---------- */
+function showMarkToast(text, ms) {
+  var el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(function(){ el.classList.remove('show'); }, ms || 1800);
+}
+/* ---------- MODAL / CONFIRM ---------- */
+function _resetModalShell() {
+  var bg = document.getElementById('modal-bg');
+  var mc = document.getElementById('modal-content');
+  if (bg) {
+    bg.style.backgroundColor = '';
+    bg.style.backdropFilter = '';
+    bg.style.webkitBackdropFilter = '';
+  }
+  if (mc) {
+    if (typeof IqraTajweed !== 'undefined' && typeof IqraTajweed.clearTajweedHighlights === 'function') {
+      IqraTajweed.clearTajweedHighlights(mc);
+    }
+    mc.className = 'modal';
+    mc.style.removeProperty('--tafsir-scale');
+  }
+}
+
+function closeModal() { 
+  var bg = document.getElementById('modal-bg');
+  if (bg) bg.classList.remove('active');
+  _resetModalShell();
+  if (_pendingConfirmResolve) {
+    const r = _pendingConfirmResolve;
+    _pendingConfirmResolve = null;
+    r(false);
+  }
+}
+function confirmAsync(title, sub, okText, cancelText) {
+  return new Promise(function(resolve) {
+    okText = okText || 'Подтвердить';
+    cancelText = cancelText || 'Отмена';
+    _resetModalShell();
+    var html = '<h2>' + escapeHtml(title) + '</h2>' +
+      (sub ? '<div style="font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5">' + escNl(sub) + '</div>' : '') +
+      '<div style="display:flex;gap:10px;">' +
+        '<button class="btn secondary" id="cf-cancel" style="flex:1;margin:0;">' + escapeHtml(cancelText) + '</button>' +
+        '<button class="btn" id="cf-ok" style="flex:1;margin:0;">' + escapeHtml(okText) + '</button>' +
+      '</div>';
+    var modal = document.getElementById('modal-content');
+    modal.innerHTML = html;
+    document.getElementById('modal-bg').classList.add('active');
+    
+    function done(v) {
+      _appSafeVibrate(10);
+      _pendingConfirmResolve = null;
+      var bg = document.getElementById('modal-bg');
+      bg.onclick = null;
+      bg.classList.remove('active');
+      _resetModalShell();
+      resolve(v);
+    }
+    _pendingConfirmResolve = done;
+    
+    document.getElementById('cf-ok').onclick = function(){ done(true); };
+    document.getElementById('cf-cancel').onclick = function(){ done(false); };
+    var bg = document.getElementById('modal-bg');
+    bg.onclick = function(e){ if (e.target === bg) done(false); };
+  });
+}
+
+function openDay(key) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+  _resetModalShell();
+  const entry = state.history[key]; const [y,m,d] = key.split('-');
+  let html = `<h2>${escapeHtml(d)}.${escapeHtml(m)}.${escapeHtml(y)}</h2><div style="font-size:13px;color:var(--muted);margin-bottom:16px">${escapeHtml(formatHijri(new Date(+y, +m - 1, +d)))}</div>`;
+  if (!entry || !entry.total) html += `<div style="color:var(--muted);padding:20px 0;text-align:center">В этот день счёта не было</div>`;
+  else { for (const [tid,cnt] of Object.entries(entry.byId)) { const t=getById(tid); const name=t?(t.transcription||t.arabic):'Удалённый тасбих'; html += `<div class="modal-row"><span>${escapeHtml(name)}</span><span class="num">${escapeHtml(cnt)}</span></div>`; } html += `<div class="modal-total"><span>Всего</span><span class="num">${escapeHtml(entry.total)}</span></div>`; }
+  html += `<button class="btn secondary" style="margin-top:20px" onclick="closeModal()">Закрыть</button>`;
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-bg').classList.add('active');
+}
+
+/* ---------- NAVIGATION ---------- */
+function showScreen(id) {
+  var readModeEl = document.getElementById('read-mode');
+  if (readModeEl && readModeEl.classList.contains('active') && typeof closeRead === 'function') {
+    closeRead({ skipHistoryBack: true });
+  }
+  var memModeEl = document.getElementById('memorize-mode');
+  if (memModeEl && memModeEl.classList.contains('active')) {
+    if (typeof closeMemorize === 'function') closeMemorize({ skipHistoryBack: true });
+    else {
+      memModeEl.classList.remove('active');
+      memorizeItem = null;
+    }
+  }
+  var searchOvEl = document.getElementById('search-overlay');
+  if (searchOvEl && searchOvEl.classList.contains('active')) {
+    if (typeof closeSearch === 'function') closeSearch({ skipHistoryBack: true });
+    else searchOvEl.classList.remove('active');
+  }
+  var modalBgEl = document.getElementById('modal-bg');
+  if (modalBgEl && modalBgEl.classList.contains('active') && !_pendingConfirmResolve) {
+    closeModal({ skipHistoryBack: true });
+  }
+  if (_lastScreenName && _lastScreenTs) {
+    const dur = Math.round((Date.now() - _lastScreenTs) / 1000);
+    if (dur >= 2) trackEvent('duration/' + _lastScreenName, 'Экран ' + _lastScreenName + ': ' + dur + ' сек');
+  }
+  _lastScreenName = id; _lastScreenTs = Date.now();
+  state.settings.lastScreen = id; save();
+  const targetEl = document.getElementById(id);
+  if (!targetEl) return;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  targetEl.classList.add('active');
+  const nav = document.getElementById('nav');
+  const tabs = ['screen-dashboard','screen-tasbih','screen-quran','screen-night','screen-dua','screen-hadith','screen-cal','screen-path','screen-library'];
+  nav.style.display = tabs.includes(id) ? 'flex' : 'none';
+  if (id==='screen-dashboard') setNav('dashboard');
+  if (id==='screen-tasbih') setNav('tasbih');
+  if (id==='screen-quran') setNav('quran');
+  if (id==='screen-night') setNav('night');
+  if (id==='screen-dua') setNav('dua');
+  if (id==='screen-hadith') setNav('hadith');
+  if (id==='screen-cal') setNav('cal');
+  if (id==='screen-path') setNav('path');
+  if (id==='screen-library') setNav('library');
+  var guideMap = {
+    'screen-dashboard': 'dashboard',
+    'screen-quran': 'quran',
+    'screen-path': 'path',
+    'screen-library': 'library',
+    'screen-tasbih': 'tasbih',
+    'screen-cal': 'cal',
+    'screen-settings': 'settings'
+  };
+  if (id === 'screen-settings' && typeof renderSettingsArchitecture === 'function') {
+    renderSettingsArchitecture();
+  }
+  if (guideMap[id] && typeof renderScreenGuideSlot === 'function') {
+    renderScreenGuideSlot(guideMap[id]);
+  }
+  window.scrollTo(0,0);
+  saveNavContext();
+}
+function setNav(tab) {
+  document.querySelectorAll('.nav button').forEach(function(b) {
+    var active = b.dataset.tab === tab;
+    b.classList.toggle('active', active);
+    if (active) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+}
+var _activeLibraryTab = 'dua';
+
+function renderLibraryFilterChips(tab) {
+  var chipsEl = document.getElementById('library-filter-chips');
+  if (!chipsEl) return;
+  var curTab = tab || _activeLibraryTab || 'dua';
+  if (curTab === 'dua') {
+    var dCur = (typeof _duaFilter === 'string' && _duaFilter) ? _duaFilter : 'all';
+    var dOpts = [
+      ['all', 'Все'],
+      ['protection', 'Защита и рукья'],
+      ['heart', 'Сердце и покаяние'],
+      ['learned', 'Выученные']
+    ];
+    chipsEl.innerHTML = dOpts.map(function (o) {
+      return '<button type="button" class="filter-chip' + (dCur === o[0] ? ' active' : '') + '" data-lib-filter="' + o[0] + '" data-click=\'[["setDuaFilter","' + o[0] + '"]]\'>' + o[1] + '</button>';
+    }).join('');
+  } else {
+    var hCur = (typeof _hadithFilter === 'string' && _hadithFilter) ? _hadithFilter : 'all';
+    var hOpts = [
+      ['all', 'Все'],
+      ['quran', 'О Коране'],
+      ['adhkar', 'Зикр и дуа'],
+      ['night', 'Перед сном'],
+      ['learned', 'Изученные']
+    ];
+    chipsEl.innerHTML = hOpts.map(function (o) {
+      return '<button type="button" class="filter-chip' + (hCur === o[0] ? ' active' : '') + '" data-lib-filter="' + o[0] + '" data-click=\'[["setHadithFilter","' + o[0] + '"]]\'>' + o[1] + '</button>';
+    }).join('');
+  }
+}
+
+function _syncLibraryControls(tab) {
+  var inp = document.getElementById('library-search');
+  var clr = document.getElementById('library-clear-btn');
+  if (inp) {
+    inp.placeholder = tab === 'hadith' ? 'Поиск по хадисам…' : 'Поиск по дуа…';
+    if (clr) clr.style.display = (inp.value && inp.value.trim()) ? 'flex' : 'none';
+  }
+  renderLibraryFilterChips(tab);
+}
+
+var debouncedRenderLibrary = debounce(function () {
+  var inp = document.getElementById('library-search');
+  var clr = document.getElementById('library-clear-btn');
+  if (clr) clr.style.display = (inp && inp.value && inp.value.trim()) ? 'flex' : 'none';
+  if (_activeLibraryTab === 'hadith') {
+    if (typeof renderHadithList === 'function') renderHadithList();
+  } else {
+    if (typeof renderDuaList === 'function') renderDuaList();
+  }
+}, 180);
+
+function clearLibrarySearch() {
+  var inp = document.getElementById('library-search');
+  var clr = document.getElementById('library-clear-btn');
+  if (inp) inp.value = '';
+  if (clr) clr.style.display = 'none';
+  if (typeof _duaFilter !== 'undefined') _duaFilter = 'all';
+  if (typeof _hadithFilter !== 'undefined') _hadithFilter = 'all';
+  renderLibraryFilterChips(_activeLibraryTab);
+  if (_activeLibraryTab === 'hadith') {
+    if (typeof renderHadithList === 'function') renderHadithList();
+  } else {
+    if (typeof renderDuaList === 'function') renderDuaList();
+  }
+}
+
+function setLibraryTab(tab) {
+  _activeLibraryTab = (tab === 'hadith') ? 'hadith' : 'dua';
+  document.getElementById('lib-tab-dua').classList.toggle('active', _activeLibraryTab === 'dua');
+  document.getElementById('lib-tab-hadith').classList.toggle('active', _activeLibraryTab === 'hadith');
+  document.getElementById('library-dua-list').style.display = _activeLibraryTab === 'dua' ? 'flex' : 'none';
+  document.getElementById('library-hadith-list').style.display = _activeLibraryTab === 'hadith' ? 'flex' : 'none';
+  _syncLibraryControls(_activeLibraryTab);
+  if (_activeLibraryTab === 'dua') renderDuaList();
+  else renderHadithList();
+}
+async function switchTab(tab) {
+  trackEvent('tab/' + tab, 'Вкладка: ' + tab);
+  _appSafeVibrate(10);
+
+  if (tab === 'dashboard') {
+    renderDashboard();
+    showScreen('screen-dashboard');
+  }
+  else if (tab === 'tasbih') {
+    renderTasbih();
+    showScreen('screen-tasbih');
+  }
+  else if (tab === 'quran') {
+    setQuranFilter('all');
+    showScreen('screen-quran');
+  }
+   else if (tab === 'path') {
+    activePathTag = null;
+    pathMode = 'all';
+    pathTypeFilter = 'all';
+    pathShowAll = false;
+    const inp = document.getElementById('path-search');
+    if (inp) inp.value = '';
+    renderPath();
+    showScreen('screen-path');
+  }
+  else if (tab === 'library') {
+    setLibraryTab('dua');
+    showScreen('screen-library');
+  }
+  else if (tab === 'cal') {
+    calDate = new Date();
+    renderProgress();
+    showScreen('screen-cal');
+  }
+}
+
+function saveNavContext() {
+  var activeScreenEl = document.querySelector('.screen.active');
+  var ctx = {
+    screen: activeScreenEl ? activeScreenEl.id : 'screen-dashboard',
+    quranId: activeQuranId || null,
+    duaId: activeDuaId || null,
+    hadithId: activeHadithId || null,
+    tasbihId: activeId || null,
+    nightId: (typeof activeNightId === 'number') ? activeNightId : null,
+    readId: (typeof activeReadId !== 'undefined' && activeReadId) ? activeReadId : null,
+    readOpen: !!(document.getElementById('read-mode') && document.getElementById('read-mode').classList.contains('active')),
+    memOpen: !!(document.getElementById('memorize-mode') && document.getElementById('memorize-mode').classList.contains('active')),
+    memId: memorizeItem ? memorizeItem.id : null,
+    memStep: memorizeStep || 0,
+    memPhase: memorizePhase || 'learn'
+  };
+  state.settings.lastScreen = ctx.screen;
+  state.settings.lastScreenContext = ctx;
+  save();
+}
+
+function restoreNav() {
+  renderDashboard();
+  showScreen('screen-dashboard');
+}
+
+function goHome() { if (activeId) saveNow(); activeId=null; releaseWakeLock(); renderDashboard(); showScreen('screen-dashboard'); }
+/* ---------- DEBUG ---------- */
+function initDebugMode() {
+  try {
+    if (new URLSearchParams(location.search).get('debug') === '1') {
+      var fab = document.getElementById('debug-fab');
+      if (fab) fab.classList.add('visible');
+    }
+  } catch(e) {}
+}
+function showDebugResult(text) {
+  var ov = document.getElementById('debug-overlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'debug-overlay';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-label', 'Диагностика таджвида');
+    var pre = document.createElement('pre');
+    pre.id = 'debug-output';
+    ov.appendChild(pre);
+    var actions = document.createElement('div');
+    actions.id = 'debug-actions';
+    actions.innerHTML = '<button class="btn secondary" onclick="copyDebugOutput()">Скопировать</button>' +
+      '<button class="btn" onclick="runTajweedDiagnostics()">Запустить</button>' +
+      '<button class="btn secondary" onclick="document.getElementById(\'debug-overlay\').classList.remove(\'active\')">Закрыть</button>';
+    ov.appendChild(actions);
+    document.body.appendChild(ov);
+  }
+  var out = document.getElementById('debug-output');
+  if (out) out.textContent = text;
+  ov.classList.add('active');
+}
+function copyDebugOutput() {
+  var out = document.getElementById('debug-output');
+  if (out) copyToClipboard(out.textContent || '');
+}
+async function runTajweedDiagnostics() {
+  showDebugResult('Идёт проверка...\n\nЗапрос к API. Подождите 5–10 секунд.');
+  var out = [];
+  out.push('=== TAJWEED DIAGNOSTICS ===');
+  out.push('Time: ' + new Date().toISOString());
+  out.push('UA: ' + navigator.userAgent);
+  out.push('standalone: ' + window.matchMedia('(display-mode: standalone)').matches);
+  out.push('SW controller: ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'yes' : 'no'));
+  out.push('');
+
+  var url = 'https://api.alquran.cloud/v1/surah/112/quran-tajweed';
+  out.push('--- 1. FETCH ---');
+  out.push('URL: ' + url);
+  var t0 = performance.now();
+  var text = '';
+  try {
+    var res = await fetch(url, { cache: 'no-store' });
+    var t1 = performance.now();
+    out.push('HTTP status: ' + res.status + ' (' + Math.round(t1 - t0) + ' ms)');
+    if (!res.ok) {
+      out.push('ERROR: non-OK response');
+      showDebugResult(out.join('\n'));
+      return;
+    }
+    var json = await res.json();
+    var ayahs = json && json.data && json.data.ayahs;
+    if (!ayahs || !ayahs.length) {
+      out.push('ERROR: no ayahs in response');
+      out.push('Raw (first 300): ' + JSON.stringify(json).slice(0, 300));
+      showDebugResult(out.join('\n'));
+      return;
+    }
+    text = ayahs[0].text || '';
+    out.push('Ayahs received: ' + ayahs.length);
+    out.push('First ayah length: ' + text.length);
+    out.push('First ayah raw (first 300 chars):');
+    out.push(text.slice(0, 300));
+    out.push('');
+  } catch(e) {
+    out.push('FETCH ERROR: ' + (e && e.message ? e.message : String(e)));
+    showDebugResult(out.join('\n'));
+    return;
+  }
+
+  out.push('--- 2. PARSER ---');
+  out.push('Contains [code[ pattern: ' + /\[([a-zA-Z])(?::\d+)?\[/.test(text));
+  out.push('Contains <tajweed pattern: ' + /<tajweed/i.test(text));
+  var result;
+  try {
+    result = renderTajweedHtml(text);
+  } catch(e) {
+    out.push('PARSER ERROR: ' + (e && e.message ? e.message : String(e)));
+    showDebugResult(out.join('\n'));
+    return;
+  }
+  out.push('Parsed HTML length: ' + result.text.length);
+  out.push('Parsed HTML (first 300 chars):');
+  out.push(result.text.slice(0, 300));
+  out.push('Rules HTML present: ' + (result.rules ? 'yes' : 'no'));
+  out.push('');
+
+  out.push('--- 3. DOM/CSS ---');
+  var testDiv = document.createElement('div');
+  testDiv.className = 'read-ayah-ar ar-font';
+  testDiv.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;';
+  testDiv.innerHTML = result.text;
+  document.body.appendChild(testDiv);
+  try {
+    var parentCs = getComputedStyle(testDiv);
+    out.push('Parent color: ' + parentCs.color);
+    out.push('Parent -webkit-text-fill-color: ' + (parentCs.webkitTextFillColor || 'n/a'));
+    out.push('Parent -webkit-background-clip: ' + (parentCs.webkitBackgroundClip || 'n/a'));
+    out.push('Parent background-image: ' + (parentCs.backgroundImage || 'none').slice(0, 80));
+    var spans = testDiv.querySelectorAll('span[class^="tajweed-"]');
+    out.push('Tajweed spans found: ' + spans.length);
+    if (spans.length) {
+      var s = spans[0];
+      var cs = getComputedStyle(s);
+      out.push('First span class: ' + s.className);
+      out.push('First span color: ' + cs.color);
+      out.push('First span -webkit-text-fill-color: ' + (cs.webkitTextFillColor || 'n/a'));
+    } else {
+      out.push('!! NO span[class^="tajweed-"] — парсер не создал теги');
+    }
+  } catch(e) {
+    out.push('DOM ERROR: ' + (e && e.message ? e.message : String(e)));
+  } finally {
+    testDiv.remove();
+  }
+  out.push('');
+  out.push('=== END ===');
+  showDebugResult(out.join('\n'));
+}
+
+async function testScreenTajweed(kind) {
+  try { closeRead(); } catch(e) {}
+  try { closeMemorize(); } catch(e) {}
+  var ov = document.getElementById('debug-overlay');
+  if (ov) ov.classList.add('active');
+
+  var id = 'q112';
+  var item = getQuranById(id);
+  if (!item) { showDebugResult('ERROR: q112 не найден'); return; }
+
+  if (kind === 'read') openRead(id);
+  else openQuran(id);
+
+  for (var i = 1; i <= 60; i++) {
+    await new Promise(function(r){ setTimeout(r, 1000); });
+    var pre = document.getElementById('debug-output');
+    if (pre) {
+      pre.textContent = '=== SCREEN TEST: ' + kind + ' ===\n\n' +
+        'Открыт экран ' + (kind === 'read' ? 'openRead' : 'openQuran') + ' для ' + item.title + '.\n' +
+        'Прошло ' + i + ' сек из 60. Ждём загрузки таджвида (API медленный).\n\n' +
+        'Не закрывайте приложение.';
+    }
+    if (ov) ov.classList.add('active');
+  }
+
+  var container = kind === 'read' ? document.getElementById('read-body') : document.getElementById('quran-detail-content');
+  var out = [];
+  out.push('=== SCREEN TEST: ' + kind + ' ===');
+  out.push('Time: ' + new Date().toISOString());
+  out.push('');
+  if (!container) { out.push('ERROR: container not found'); showDebugResult(out.join('\n')); return; }
+
+  var arEls = container.querySelectorAll('.read-ayah-ar');
+  out.push('read-ayah-ar elements: ' + arEls.length);
+
+  var totalSpans = 0;
+  var withSpans = 0;
+  var firstSpanColor = '';
+  arEls.forEach(function(el) {
+    var spans = el.querySelectorAll('span[class^="tajweed-"]');
+    totalSpans += spans.length;
+    if (spans.length) {
+      withSpans++;
+      if (!firstSpanColor && spans[0]) firstSpanColor = getComputedStyle(spans[0]).color;
+    }
+  });
+  out.push('Total tajweed spans: ' + totalSpans);
+  out.push('Ayahs with spans: ' + withSpans + ' / ' + arEls.length);
+  out.push('First span color: ' + (firstSpanColor || 'n/a'));
+
+  if (arEls[0]) {
+    var el0 = arEls[0];
+    var cs0 = getComputedStyle(el0);
+    out.push('');
+    out.push('First ayah-ar:');
+    out.push('  textLength: ' + (el0.textContent || '').length);
+    out.push('  innerHTML (first 200): ' + el0.innerHTML.slice(0, 200));
+    out.push('  color: ' + cs0.color);
+    out.push('  -webkit-text-fill-color: ' + (cs0.webkitTextFillColor || 'n/a'));
+  }
+  out.push('');
+  out.push('=== END ===');
+  showDebugResult(out.join('\n'));
+}
+
+/* ---------- INIT / BOOT ---------- */
+function initApp() {
+  try {
+    migrateData();
+    applyTheme();
+    setArSize(state.settings.arSize);
+    renderPresets();
+    renderDashboard();
+    restoreNav();
+    scheduleAutoTheme();
+    scheduleReminders();
+  } catch (e) {
+    console.error('Ошибка инициализации:', e);
+  } finally {
+    var splash = document.getElementById('splash-screen');
+    if (splash) { 
+      splash.classList.add('hidden'); 
+      setTimeout(function(){ splash.remove(); }, 400); 
+    }
+  }
+}
+
+async function _boot() {
+  try {
+    await loadAllData();
+    state = load();
+    try {
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('reset') === '1') {
+        state.migrations.onboarded = false;
+        saveNow();
+        history.replaceState(null, '', location.pathname);
+      }
+      if (qs.get('autostart') === '1') {
+        state.migrations.onboarded = true;
+      }
+    } catch (e) {}
+    initDebugMode();
+    initApp();
+    var widgetParam = '';
+    try {
+      const qs2 = new URLSearchParams(location.search);
+      const rawWidget = qs2.get('widget') || '';
+      const allowedWidgets = ['dhikr', 'night', 'stats', 'ayah'];
+      widgetParam = allowedWidgets.indexOf(rawWidget) !== -1 ? rawWidget : '';
+      const qsAction = qs2.get('smart_action') || '';
+      if (widgetParam && typeof renderStandaloneWidgetMode === 'function') {
+        state.migrations.onboarded = true;
+        renderStandaloneWidgetMode(widgetParam);
+      } else if (qsAction && typeof executeSmartAction === 'function') {
+        const parts = qsAction.split(':');
+        const allowedTypes = ['read', 'counter', 'dua', 'hadith', 'night', 'tab'];
+        if (parts.length === 2 && allowedTypes.indexOf(parts[0]) !== -1 && /^[a-zA-Z0-9_-]{1,80}$/.test(parts[1])) {
+          history.replaceState(null, '', location.pathname);
+          setTimeout(function () { executeSmartAction(parts[0], parts[1]); }, 120);
+        }
+      }
+    } catch (e) {}
+    if (!widgetParam) {
+      if (!state.migrations.onboarded) setTimeout(startOnboarding, 200);
+      else setTimeout(checkSmartBrowserNotification, 1200);
+    }
+  } catch (e) {
+    console.error('Ошибка загрузки данных:', e);
+    var splash = document.getElementById('splash-screen');
+    if (splash) { 
+      splash.classList.add('hidden'); 
+      setTimeout(function(){ splash.remove(); }, 400); 
+    }
+    showBootFailure();
+  }
+}
+
+/* ПРАВКА C-1: безопасное сообщение об ошибке загрузки данных.
+   Текст создаётся через createElement и textContent (никакого innerHTML),
+   поэтому вредоносное содержимое из ошибки не может выполниться. */
+function showBootFailure() {
+  if (document.getElementById('boot-failure')) return;
+  var wrap = document.createElement('div');
+  wrap.id = 'boot-failure';
+  wrap.setAttribute('role', 'alert');
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:999998;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg,#F5F5F5);color:var(--text,#000);font-family:sans-serif;';
+  var box = document.createElement('div');
+  box.style.cssText = 'max-width:360px;text-align:center;';
+  var title = document.createElement('div');
+  title.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:10px;color:var(--gold-standard,#B8860B);';
+  title.textContent = 'Не удалось загрузить данные';
+  var hint = document.createElement('div');
+  hint.style.cssText = 'font-size:14px;line-height:1.5;margin-bottom:20px;opacity:.85;';
+  hint.textContent = 'Проверьте соединение и обновите приложение.';
+  var btn = document.createElement('button');
+  btn.className = 'btn';
+  btn.textContent = 'Обновить';
+  btn.onclick = function(){ location.reload(); };
+  box.appendChild(title);
+  box.appendChild(hint);
+  box.appendChild(btn);
+  wrap.appendChild(box);
+  document.body.appendChild(wrap);
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', _boot);
+} else {
+  _boot();
+}
+
+/* ---------- SETTINGS LISTENERS (opt-*) ---------- */
+document.getElementById('opt-autonext').addEventListener('change', e=>{ state.settings.autoNext = e.target.checked; save(); });
+document.getElementById('opt-wake').addEventListener('change', e=>{ state.settings.wakeLock = e.target.checked; save(); });
+document.getElementById('opt-vibrate').addEventListener('change', e=>{ state.settings.vibrate = e.target.checked; save(); });
+document.getElementById('opt-goal-notify').addEventListener('change', e=>{ state.settings.goalNotify = e.target.checked; save(); });
+
+/* ---------- GLOBAL EVENT LISTENERS ---------- */
+window.addEventListener('pagehide', () => {
+  if (activeReadId) {
+    const b = document.getElementById('read-body');
+    if (b && state.settings.readScrolls) state.settings.readScrolls[activeReadId] = b.scrollTop || 0;
+    if (b && state.settings.readAyah) state.settings.readAyah[activeReadId] = currentAyahIdx();
+  }
+  saveNow();
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.settings.theme === 'auto') applyTheme(); });
+document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible' && activeId && state.settings.wakeLock) requestWakeLock(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkReminders();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const searchOv = document.getElementById('search-overlay');
+  if (searchOv && searchOv.classList.contains('active')) { closeSearch(); return; }
+  const modal = document.getElementById('modal-bg');
+  if (modal && modal.classList.contains('active')) { closeModal(); return; }
+  const read = document.getElementById('read-mode');
+  if (read && read.classList.contains('active')) { closeRead(); return; }
+  const mem = document.getElementById('memorize-mode');
+  if (mem && mem.classList.contains('active')) { closeMemorize(); return; }
+});
+
+/* Touch-swipe в режиме чтения */
+(function(){
+  var el=document.getElementById('read-body');
+  if (!el) return;
+  let tx=0, ty=0, on=false;
+  el.addEventListener('touchstart', function(e){ tx=e.touches[0].clientX; ty=e.touches[0].clientY; on=true; }, { passive:true });
+  el.addEventListener('touchend', function(e){
+    if (!on) return; on=false;
+    var dx=e.changedTouches[0].clientX-tx; var dy=e.changedTouches[0].clientY-ty;
+    if (Math.abs(dx)<80 || Math.abs(dy)>Math.abs(dx)) return;
+    if (!activeReadId) return;
+    if (dx<0) readNextSurah(); else if (dx>0) readPrevSurah();
+  }, { passive:true });
+})();
+
+/* ---------- SERVICE WORKER ---------- */
+if ('serviceWorker' in navigator) {
+  var _swRefreshing = false;
+  var _swReg = null;
+  var _wasControlledAtBoot = !!navigator.serviceWorker.controller;
+  var _pendingSwUpgrade = false;
+
+  /* При реальном обновлении SW аккуратно перезагружаем PWA один раз (с защитой от цикла),
+     чтобы установленное приложение сразу получило свежие стили и скрипты. */
+  function swReload() {
+    if (!_wasControlledAtBoot || !_pendingSwUpgrade || _swRefreshing) return;
+    _pendingSwUpgrade = false;
+    _swRefreshing = true;
+    try {
+      var now = Date.now();
+      var prev = Number(sessionStorage.getItem('iqra_sw_reload_ts') || 0);
+      if (!prev || (now - prev) > 15000) {
+        sessionStorage.setItem('iqra_sw_reload_ts', String(now));
+        window.location.reload();
+        return;
+      }
+    } catch (e) {}
+    showMarkToast('Доступно обновление. Перезагрузите приложение.', 5000);
+    setTimeout(function(){ _swRefreshing = false; }, 30000);
+  }
+
+  function activateWaiting(reg) {
+    if (!reg) return;
+    if (reg.waiting) {
+      if (_wasControlledAtBoot) _pendingSwUpgrade = true;
+      try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch(e) {}
+    }
+    if (reg.installing) {
+      reg.installing.addEventListener('statechange', function() {
+        if (this.state === 'installed' && reg.waiting) {
+          if (_wasControlledAtBoot) _pendingSwUpgrade = true;
+          try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch(e) {}
+        }
+      });
+    }
+  }
+
+  function handleUpdate(reg) {
+    _swReg = reg;
+    activateWaiting(reg);
+    reg.addEventListener('updatefound', function() {
+      var nw = reg.installing;
+      if (!nw) return;
+      nw.addEventListener('statechange', function() {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          if (_wasControlledAtBoot) _pendingSwUpgrade = true;
+          try { nw.postMessage({ type: 'SKIP_WAITING' }); } catch(e) {}
+        }
+      });
+    });
+  }
+
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg) {
+      handleUpdate(reg);
+      try { reg.update(); } catch(e) {}
+      setInterval(function() {
+        if (document.visibilityState !== 'visible') return;
+        try { reg.update(); } catch(e) {}
+      }, 5 * 60 * 1000);
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') {
+          try { reg.update(); } catch(e) {}
+        }
+      });
+      window.addEventListener('focus', function() {
+        try { reg.update(); } catch(e) {}
+      });
+    }).catch(function() {});
+  });
+
+  navigator.serviceWorker.addEventListener('controllerchange', function() {
+    if (_wasControlledAtBoot && _pendingSwUpgrade) swReload();
+  });
+
+  navigator.serviceWorker.addEventListener('message', function(e) {
+    if (e.data && e.data.type === 'SW_UPDATED') {
+      if (_wasControlledAtBoot && _pendingSwUpgrade) swReload();
+    } else if (e.data && e.data.type === 'SMART_REMINDER_ACTION' && e.data.action && typeof executeSmartAction === 'function') {
+      var parts = String(e.data.action).split(':');
+      executeSmartAction(parts[0], parts[1]);
+    }
+  });
+}
+
+/* ---------- BACK BUTTON (iOS swipe + Android system back) ---------- */
+(function(){
+  var going = false;
+  var OVERLAY_CLOSERS = {
+    'search-overlay': 'closeSearch',
+    'read-mode':      'closeRead',
+    'memorize-mode':  'closeMemorize',
+    'modal-bg':       'closeModal'
+  };
+  var ALL_OVERLAYS = Object.keys(OVERLAY_CLOSERS);
+
+  function currentScreen() {
+    var el = document.querySelector('.screen.active');
+    return el ? el.id : null;
+  }
+  function closeOverlay(name, opts) {
+    var fn = OVERLAY_CLOSERS[name];
+    if (fn && typeof window[fn] === 'function') {
+      try { window[fn](opts); } catch(e) {}
+    }
+  }
+  function snapshotPathState() {
+    var inp = document.getElementById('path-search');
+    return {
+      mode: typeof pathMode === 'string' ? pathMode : 'all',
+      tag: activePathTag || null,
+      typeFilter: typeof pathTypeFilter === 'string' ? pathTypeFilter : 'all',
+      query: inp ? (inp.value || '') : ''
+    };
+  }
+  function restorePathState(ps) {
+    if (!ps) return;
+    pathMode = ps.mode || 'all';
+    activePathTag = ps.tag || null;
+    pathTypeFilter = ps.typeFilter || 'all';
+    pathShowAll = false;
+    var inp = document.getElementById('path-search');
+    if (inp) inp.value = ps.query || '';
+    if (typeof renderPath === 'function') renderPath();
+  }
+
+  function dismissOverlaysForNavigation(opts) {
+    var o = opts || {};
+    var searchEl = document.getElementById('search-overlay');
+    if (searchEl && searchEl.classList.contains('active')) {
+      closeOverlay('search-overlay', { skipHistoryBack: true });
+    }
+    var memEl = document.getElementById('memorize-mode');
+    if (memEl && memEl.classList.contains('active')) {
+      closeOverlay('memorize-mode', { skipHistoryBack: true });
+    }
+    var modalEl = document.getElementById('modal-bg');
+    if (!o.keepModal && modalEl && modalEl.classList.contains('active') && !_pendingConfirmResolve) {
+      closeOverlay('modal-bg', { skipHistoryBack: true });
+    }
+    var readEl = document.getElementById('read-mode');
+    if (!o.keepRead && readEl && readEl.classList.contains('active')) {
+      closeOverlay('read-mode', { skipHistoryBack: true });
+    }
+  }
+  window.dismissOverlaysForNavigation = dismissOverlaysForNavigation;
+
+  try {
+    var s0 = currentScreen();
+    if (s0) history.replaceState({ screen: s0 }, '');
+  } catch(e) {}
+
+  var _showScreen = window.showScreen;
+  window.showScreen = function(id) {
+    if (!going) {
+      dismissOverlaysForNavigation();
+      var cur = currentScreen();
+      if (cur && cur !== id) {
+        if (cur === 'screen-path') {
+          try {
+            var curSt = Object.assign({}, history.state || { screen: cur });
+            curSt.screen = cur;
+            curSt.pathState = snapshotPathState();
+            history.replaceState(curSt, '');
+          } catch(e) {}
+        }
+        var st = { screen: id, fromScreen: cur };
+        if (activeId) st.tasbihId = activeId;
+        if (activeQuranId) st.quranId = activeQuranId;
+        if (typeof activeQuranAyahIdx === 'number' && activeQuranAyahIdx >= 0) st.ayahIdx = activeQuranAyahIdx;
+        if (activeDuaId) st.duaId = activeDuaId;
+        if (activeHadithId) st.hadithId = activeHadithId;
+        if (typeof activeNightId === 'number') st.nightId = activeNightId;
+        try { history.pushState(st, ''); } catch(e) {}
+      }
+    }
+    return _showScreen.apply(this, arguments);
+  };
+
+  function hookOpener(fnName, ovId) {
+    var orig = window[fnName];
+    if (typeof orig !== 'function') return;
+    window[fnName] = function() {
+      if (!going) {
+        if (ovId === 'read-mode') dismissOverlaysForNavigation({ keepRead: true });
+        else if (ovId === 'search-overlay' || ovId === 'memorize-mode') dismissOverlaysForNavigation({ keepRead: false });
+        else if (ovId === 'modal-bg') dismissOverlaysForNavigation({ keepRead: true, keepModal: true });
+
+        var curSt = history.state || {};
+        var st = { screen: currentScreen(), overlay: ovId };
+        if (curSt.fromScreen) st.fromScreen = curSt.fromScreen;
+        if (curSt.quranId) st.quranId = curSt.quranId;
+        if (curSt.duaId) st.duaId = curSt.duaId;
+        if (curSt.hadithId) st.hadithId = curSt.hadithId;
+        if (curSt.tasbihId) st.tasbihId = curSt.tasbihId;
+        if (typeof curSt.nightId === 'number') st.nightId = curSt.nightId;
+
+        if (ovId === 'read-mode' && arguments[0]) {
+          st.readQuranId = arguments[0];
+          if (typeof arguments[1] === 'number' && arguments[1] >= 0) st.ayahIdx = arguments[1];
+        } else if (ovId === 'memorize-mode' && arguments[0] && arguments[0].id) {
+          st.memId = arguments[0].id;
+        } else if (ovId === 'modal-bg' && arguments[0]) {
+          st.modalKey = arguments[0];
+        }
+        try {
+          if (curSt.overlay === ovId) history.replaceState(st, '');
+          else history.pushState(st, '');
+        } catch(e) {}
+      }
+      return orig.apply(this, arguments);
+    };
+  }
+  hookOpener('openSearch', 'search-overlay');
+  hookOpener('openRead', 'read-mode');
+  hookOpener('openMemorizeFor', 'memorize-mode');
+  hookOpener('openDay', 'modal-bg');
+
+  function hookCloser(fnName, ovId) {
+    var orig = window[fnName];
+    if (typeof orig !== 'function') return;
+    window[fnName] = function(opts) {
+      var st = history.state;
+      if (!going && st && st.overlay === ovId) {
+        if (opts && opts.skipHistoryBack) {
+          try {
+            var nextSt = Object.assign({}, st);
+            delete nextSt.overlay;
+            delete nextSt.readQuranId;
+            delete nextSt.memId;
+            delete nextSt.modalKey;
+            history.replaceState(nextSt, '');
+          } catch(e) {}
+        } else {
+          try { history.back(); } catch(e) {}
+        }
+      }
+      return orig.apply(this, arguments);
+    };
+  }
+  hookCloser('closeSearch', 'search-overlay');
+  hookCloser('closeRead', 'read-mode');
+  hookCloser('closeMemorize', 'memorize-mode');
+  hookCloser('closeModal', 'modal-bg');
+
+  window.addEventListener('popstate', function(e) {
+    var st = e.state || {};
+    going = true;
+    try {
+      var targetOverlay = st.overlay || null;
+      for (var i = 0; i < ALL_OVERLAYS.length; i++) {
+        var ov = ALL_OVERLAYS[i];
+        var el = document.getElementById(ov);
+        if (!el) continue;
+        var isOpen = el.classList.contains('active');
+        var shouldBeOpen = (ov === targetOverlay);
+        if (isOpen && !shouldBeOpen) closeOverlay(ov, { skipHistoryBack: true });
+      }
+      if (st.screen === 'screen-quran-detail' && st.quranId) {
+        if (activeQuranId !== st.quranId || currentScreen() !== 'screen-quran-detail') {
+          openQuran(st.quranId, typeof st.ayahIdx === 'number' ? st.ayahIdx : null);
+        }
+      } else if (st.screen === 'screen-dua-detail' && st.duaId) {
+        if (activeDuaId !== st.duaId || currentScreen() !== 'screen-dua-detail') openDua(st.duaId);
+      } else if (st.screen === 'screen-hadith-detail' && st.hadithId) {
+        if (activeHadithId !== st.hadithId || currentScreen() !== 'screen-hadith-detail') openHadith(st.hadithId);
+      } else if (st.screen === 'screen-night-detail' && typeof st.nightId === 'number') {
+        if (activeNightId !== st.nightId || currentScreen() !== 'screen-night-detail') openNight(st.nightId);
+      } else if (st.screen === 'screen-counter' && st.tasbihId) {
+        if (activeId !== st.tasbihId || currentScreen() !== 'screen-counter') {
+          activeId = st.tasbihId;
+          openCounter(st.tasbihId);
+        }
+      } else if (st.screen && currentScreen() !== st.screen) {
+        try { _showScreen.call(window, st.screen); } catch(err) {}
+        if (st.screen === 'screen-path' && st.pathState) restorePathState(st.pathState);
+        else if (st.screen === 'screen-quran' && typeof renderQuranList === 'function') renderQuranList();
+        else if (st.screen === 'screen-tasbih' && typeof renderTasbih === 'function') renderTasbih();
+        else if (st.screen === 'screen-night' && typeof renderNightList === 'function') renderNightList();
+        else if (st.screen === 'screen-library') {
+          if (typeof renderDuaList === 'function') renderDuaList();
+          if (typeof renderHadithList === 'function') renderHadithList();
+        } else if (st.screen === 'screen-cal' && typeof renderProgress === 'function') renderProgress();
+      }
+      if (targetOverlay) {
+        var ovEl = document.getElementById(targetOverlay);
+        if (ovEl && !ovEl.classList.contains('active')) {
+          if (targetOverlay === 'search-overlay') {
+            openSearch();
+          } else if (targetOverlay === 'read-mode' && st.readQuranId) {
+            openRead(st.readQuranId, typeof st.ayahIdx === 'number' ? st.ayahIdx : null);
+          } else if (targetOverlay === 'memorize-mode' && st.memId) {
+            var memItem = getQuranById(st.memId) || getDuaById(st.memId) || getHadithById(st.memId);
+            if (memItem) openMemorizeFor(memItem);
+          } else if (targetOverlay === 'modal-bg' && st.modalKey) {
+            openDay(st.modalKey);
+          }
+        }
+      }
+    } finally {
+      going = false;
+    }
+  });
+
+  window.goTasbihList = function() {
+    if (activeId) saveNow();
+    activeId = null;
+    releaseWakeLock();
+    if (typeof renderTasbih === 'function') renderTasbih();
+    showScreen('screen-tasbih');
+  };
+
+  window.goDetailBack = function(fallbackFnName) {
+    if (currentScreen() === 'screen-counter') {
+      if (activeId) saveNow();
+      activeId = null;
+      releaseWakeLock();
+    }
+    var st = history.state;
+    if (st && st.fromScreen && st.fromScreen !== currentScreen()) {
+      try { history.back(); return; } catch(e) {}
+    }
+    if (fallbackFnName && typeof window[fallbackFnName] === 'function') {
+      window[fallbackFnName]();
+      return;
+    }
+    if (typeof goHome === 'function') goHome();
+  };
+
+  window.goBack = function() {
+    try { history.back(); } catch(e) {}
+  };
+})();
+
+/* ---------- PWA INSTALL & WIDGET PINNING ---------- */
+function _detectInstallPlatform() {
+  var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return 'desktop';
+}
+function _isStandaloneInstalled() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.standalone === true) return true;
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+  } catch (e) {}
+  return false;
+}
+function _refreshWidgetInstallSurface() {
+  if (typeof refreshWidgetsInstallUI === 'function') {
+    try { refreshWidgetsInstallUI(); } catch (e) {}
+  }
+}
+
+window.IqraInstall = {
+  getState: function () {
+    return {
+      isStandalone: _isStandaloneInstalled(),
+      canNativePrompt: !!deferredPrompt,
+      platform: _detectInstallPlatform()
+    };
+  },
+  promptNative: async function () {
+    if (!deferredPrompt) return { ok: false, outcome: 'unavailable' };
+    var ev = deferredPrompt;
+    try {
+      ev.prompt();
+      var choice = await ev.userChoice;
+      deferredPrompt = null;
+      _refreshWidgetInstallSurface();
+      if (choice && choice.outcome === 'accepted') {
+        trackEvent('pwa_install', 'PWA установлено');
+        if (typeof showMarkToast === 'function') showMarkToast('Iqra добавлена на главный экран');
+        return { ok: true, outcome: 'accepted' };
+      }
+      return { ok: false, outcome: (choice && choice.outcome) || 'dismissed' };
+    } catch (e) {
+      deferredPrompt = null;
+      _refreshWidgetInstallSurface();
+      return { ok: false, outcome: 'error' };
+    }
+  }
+};
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  _refreshWidgetInstallSurface();
+  if (!_appSafeStoreGet('iqra_install_dismissed')) {
+    setTimeout(() => {
+      const b = document.getElementById('install-banner');
+      if (b) b.classList.add('show');
+    }, 3000);
+  }
+});
+(function initIOSInstallBanner() {
+  const isIOS = _detectInstallPlatform() === 'ios';
+  const isStandalone = _isStandaloneInstalled();
+  if (isIOS && !isStandalone && !_appSafeStoreGet('iqra_install_dismissed')) {
+    setTimeout(() => {
+      const b = document.getElementById('install-banner');
+      if (!b) return;
+      const txt = b.querySelector('.ib-text');
+      if (txt) txt.textContent = 'Установить Iqra: «Поделиться» → «На экран Домой»';
+      const ins = b.querySelector('.ib-install');
+      if (ins) ins.textContent = 'Понятно';
+      const later = b.querySelector('.ib-later');
+      if (later) later.textContent = 'Скрыть';
+      b.classList.add('show');
+    }, 5000);
+  }
+})();
+function installPWA() {
+  const b = document.getElementById('install-banner');
+  if (b) b.classList.remove('show');
+  if (!deferredPrompt) {
+    _appSafeStoreSet('iqra_install_dismissed', '1');
+    return Promise.resolve(false);
+  }
+  return window.IqraInstall.promptNative().then(function (res) {
+    return !!(res && res.ok);
+  });
+}
+function dismissInstall() {
+  const b = document.getElementById('install-banner');
+  if (b) b.classList.remove('show');
+  _appSafeStoreSet('iqra_install_dismissed', '1');
+}
+window.addEventListener('appinstalled', () => {
+  const b = document.getElementById('install-banner');
+  if (b) b.classList.remove('show');
+  deferredPrompt = null;
+  _appSafeStoreSet('iqra_install_dismissed', '1');
+  _refreshWidgetInstallSurface();
+});
+
+/* ---------- STRUCTURE / INLINE CHECKS ---------- */
+(function checkStructure(){
+  var expected = ['screen-dashboard','screen-tasbih','screen-quran','screen-night','screen-dua','screen-hadith','screen-cal','screen-path','screen-library','screen-quran-detail','screen-night-detail','screen-dua-detail','screen-hadith-detail','screen-form','screen-counter','screen-settings','read-mode','memorize-mode','search-overlay','nav','modal-bg','onboarding','save-indicator'];
+  var missing = [];
+  expected.forEach(function(id){ if (!document.getElementById(id)) missing.push(id); });
+  if (missing.length) console.error('⚠️ Структура — отсутствуют: ' + missing.join(', '));
+  else console.log('✓ Структура: все ключевые элементы на месте');
+})();
+(function checkInlineHandlers(){
+  var attrs = ['onclick','oninput','onchange','onsubmit'];
+  var problems = [];
+  attrs.forEach(function(a){
+    document.querySelectorAll('[' + a + ']').forEach(function(el){
+      var v = el.getAttribute(a) || '';
+      if (/\s[a-z-]+=\s*$/.test(v)) {
+        problems.push('<' + el.tagName.toLowerCase() + '> ' + a + '=' + JSON.stringify(v));
+      }
+      var opens = (v.match(/\(/g) || []).length;
+      var closes = (v.match(/\)/g) || []).length;
+      if (opens !== closes) problems.push('Скобки (' + opens + '/' + closes + '): ' + a + '=' + JSON.stringify(v));
+    });
+  });
+  if (problems.length) { console.error('⚠️ Inline-обработчики — ' + problems.length + ':'); problems.forEach(function(p){ console.error('  • ' + p); }); }
+  else console.log('✓ Inline-обработчики: парность в порядке');
+})();
+
+/* ---------- FOCUS MODE ---------- */
+(function initFocusMode() {
+  var body = document.getElementById('read-body');
+  if (!body) return;
+  var lastY = 0;
+  function setChromeHidden(hidden) {
+    var rm = document.getElementById('read-mode');
+    if (!rm) return;
+    var header = rm.querySelector('.fs-header');
+    var bnav = rm.querySelector('.fs-bottom-nav');
+    rm.classList.toggle('fs-chrome-hidden', !!hidden);
+    if (header) header.classList.toggle('fs-header-hidden', !!hidden);
+    if (bnav) bnav.classList.toggle('fs-nav-hidden', !!hidden);
+  }
+  body.addEventListener('scroll', function() {
+    var y = body.scrollTop;
+    if (y > 60 && y > lastY) setChromeHidden(true);
+    else if (y < lastY - 8 || y < 60) setChromeHidden(false);
+    lastY = y;
+  }, { passive: true });
+  body.addEventListener('click', function(e) {
+    var rm = document.getElementById('read-mode');
+    if (!rm || !rm.classList.contains('active')) return;
+    if (window.getSelection && String(window.getSelection()).trim().length > 0) return;
+    var t = e.target;
+    if (t && t.closest && t.closest('button, a, input, select, textarea, label, summary, details, .ayah-actions-row, .read-toolbar, .read-audio-bar, .ayah-jumper, .tajweed-legend')) return;
+    var header = rm.querySelector('.fs-header');
+    var isHidden = !!(header && header.classList.contains('fs-header-hidden'));
+    if (body.scrollTop > 60 || isHidden) {
+      setChromeHidden(!isHidden);
+    }
+  });
+})();
+
+/* ---------- HAPTIC ---------- */
+(function initHaptic() {
+  document.addEventListener('click', function(e) {
+    if (!state || !state.settings || !state.settings.vibrate) return;
+    var t = e.target && e.target.closest && e.target.closest(
+      '.btn, .icon-btn, .path-chip, .nav button, .filter-chip, .preset-chip, .target-preset-chip, ' +
+      '.cal-day, .fab, .dash-grid-item, .dash-quick, .content-card, .continue-card, ' +
+      '.ob-option, .ayah-share-btn, .ayah-copy-btn, .ayah-play-btn, .rt-btn, .star-btn, .show-all-btn, .fs-bottom-nav button'
+    );
+    if (t) _appSafeVibrate(8);
+  }, { passive: true });
+})();
+
+/* ---------- GOLD-LINK (hash-tags) ---------- */
+document.addEventListener('click', function(e) {
+  if (e.target && e.target.classList.contains('gold-link')) {
+    const tag = e.target.getAttribute('data-tag');
+    if (tag) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof closeSearch === 'function') closeSearch({ skipHistoryBack: true });
+      if (typeof closeRead === 'function') closeRead({ skipHistoryBack: true });
+      if (typeof openPathFilter === 'function') {
+        openPathFilter(null, tag);
+      } else {
+        switchTab('path');
+        setTimeout(() => setPathTag(tag), 50);
+      }
+    }
+  }
+});
+
+/* ============================================================
+   v413: HERO-БЛИК. Проставляет data-t (копию текста) на hero-элементы,
+   чтобы CSS-оверлей ::after прорисовал блик поверх сплошного текста.
+   Наблюдатель следит только за childList/characterData (без цикла).
+   ============================================================ */
+(function () {
+  var SEL = '.spiritual-card .sc-ar-bismillah, .spiritual-card .sc-ar-alyaq, .dash-quote .dq-ar, .bismillah-card .b-ar';
+  var queued = false;
+  function mark() {
+    queued = false;
+    try {
+      document.querySelectorAll(SEL).forEach(function (el) {
+        var t = el.textContent || '';
+        if (el.getAttribute('data-t') !== t) el.setAttribute('data-t', t);
+      });
+    } catch (e) {}
+  }
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(mark);
+  }
+  function start() {
+    mark();
+    try {
+      new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+
+/* v418: защита от встраивания приложения в чужой iframe (clickjacking).
+   Директива frame-ancestors в meta-CSP не работает, поэтому защита на стороне скрипта.
+   Разрешаем доверенные preview-хосты (localhost / *.run.app) для AI Studio preview. */
+(function () {
+  var host = '';
+  try { host = window.location.hostname || ''; } catch (e) {}
+  var isTrustedPreview = /(^|\.)run\.app$|^(localhost|127\.0\.0\.1)$/i.test(host);
+  if (isTrustedPreview) return;
+  try { if (window.top !== window.self) { document.documentElement.style.display = 'none'; window.top.location = window.self.location; } }
+  catch (e) { document.documentElement.style.display = 'none'; }
+})();
+
