@@ -47,7 +47,7 @@
     }
     document.documentElement.setAttribute('data-theme', theme);
     var tc = theme === 'mono' ? '#0B0B0B' : (theme === 'dark' ? '#050505' : '#F7F5EF');
-    var ios = (theme === 'dark' || theme === 'mono') ? 'black' : 'default';
+    var ios = 'black';
     var mTc = document.querySelector('meta[name="theme-color"]');
     if (mTc) mTc.setAttribute('content', tc);
     var mIos = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
