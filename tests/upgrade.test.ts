@@ -1522,13 +1522,18 @@ test('Storage preserves pre-migration snapshot, recovers from corrupted primary 
   assert.ok(appJs.includes("window.addEventListener('online'"), 'app.js must check for SW updates immediately when network returns online');
 });
 
-test('iOS standalone status bar guard element and CSS rule eliminate top blur cleanly', () => {
+test('iOS standalone status bar guard and top clearance eliminate blur; Path tab omits heart-of-app phrasing', () => {
   const indexHtml = fs.readFileSync(path.join(IQRA_ROOT, 'index.html'), 'utf8');
   const polishCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/polish.css'), 'utf8');
+  const shareJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/components/share.js'), 'utf8');
 
   assert.ok(indexHtml.includes('ios-status-bar-guard'), 'index.html must include .ios-status-bar-guard element');
   assert.ok(polishCss.includes('.ios-status-bar-guard'), 'polish.css must define .ios-status-bar-guard styles');
   assert.ok(polishCss.includes('is-standalone'), 'CSS must target standalone mode for status bar guard');
+  assert.ok(polishCss.includes('padding-top: calc(36px + env(safe-area-inset-top, 0px))'), 'polish.css must clear WebKit 36pt progressive blur in standalone');
+  assert.equal(shareJs.includes('сердце приложения'), false, 'share.js must not describe Path tab as "сердце приложения"');
+  assert.equal(shareJs.includes('(сердце Iqra)'), false, 'share.js must not describe Path tab as "(сердце Iqra)"');
+  assert.ok(shareJs.includes('Вкладка «Путь» (Умная книга): темы, состояния души'), 'share.js must retain informative description of Path tab');
 });
 
 

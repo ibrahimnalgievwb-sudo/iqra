@@ -4808,6 +4808,24 @@ a.sam-poster-domain:active {
   -webkit-transform: none !important;
 }
 
+/* ---------- iOS STANDALONE STATUS BAR GUARD & TOP CLEARANCE (v492) ---------- */
+.ios-status-bar-guard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg) !important;
+  z-index: 999999;
+  pointer-events: none;
+  display: none;
+}
+html.is-standalone .ios-status-bar-guard,
+html.is-ios.is-standalone .ios-status-bar-guard {
+  display: block;
+}
+
+
 /* Режим чтения сохраняет Focus Mode: панель прячется скроллом, но остаётся чёткой и непрозрачной */
 #read-mode > .fs-header {
   position: absolute;
@@ -4822,6 +4840,58 @@ a.sam-poster-domain:active {
   min-height: calc(52px + env(safe-area-inset-top, 0px));
   padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
   padding-bottom: 6px !important;
+}
+
+/* iOS STANDALONE PWA: гарантированное устранение системного размытия WebKit.
+   WebKit на iOS в автономном PWA накладывает системный прогрессивный блюр-фильтр
+   высотой ~36pt под строкой состояния. Смещение кнопок и заголовков на 36px вниз
+   полностью выводит их из зоны блюра, обеспечивая 100% резкость границ, иконок и текста,
+   а сплошной фон var(--bg) без швов заполняет область Dynamic Island / Notch.
+   В браузере Safari (не PWA) действует стандартный отступ без изменений. */
+html.is-ios.is-standalone .header.dash-header,
+html.is-standalone.is-ios .header.dash-header,
+@media (display-mode: standalone) {
+  html.is-ios .header.dash-header {
+    min-height: calc(80px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: calc(36px + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: 6px !important;
+  }
+}
+
+html.is-ios.is-standalone .header,
+html.is-standalone.is-ios .header,
+html.is-ios.is-standalone .fullscreen .fs-header,
+html.is-standalone.is-ios .fullscreen .fs-header,
+@media (display-mode: standalone) {
+  html.is-ios .header,
+  html.is-ios .fullscreen .fs-header {
+    min-height: calc(84px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: calc(36px + env(safe-area-inset-top, 0px)) !important;
+  }
+}
+
+html.is-ios.is-standalone #read-mode > .fs-header,
+html.is-standalone.is-ios #read-mode > .fs-header,
+@media (display-mode: standalone) {
+  html.is-ios #read-mode > .fs-header {
+    padding-top: calc(36px + env(safe-area-inset-top, 0px)) !important;
+  }
+}
+
+html.is-ios.is-standalone #read-mode > .fs-body,
+html.is-standalone.is-ios #read-mode > .fs-body,
+@media (display-mode: standalone) {
+  html.is-ios #read-mode > .fs-body {
+    padding-top: calc(84px + env(safe-area-inset-top, 0px)) !important;
+  }
+}
+
+html.is-ios.is-standalone .top-progress,
+html.is-standalone.is-ios .top-progress,
+@media (display-mode: standalone) {
+  html.is-ios .top-progress {
+    top: calc(36px + env(safe-area-inset-top, 0px)) !important;
+  }
 }
 
 .icon-btn,
@@ -4885,22 +4955,4 @@ a.sam-poster-domain:active {
   transform: none !important;
   -webkit-transform: none !important;
 }
-
-/* ---------- iOS STANDALONE STATUS BAR GUARD (v492) ---------- */
-.ios-status-bar-guard {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: env(safe-area-inset-top, 0px);
-  background: var(--bg) !important;
-  z-index: 999999;
-  pointer-events: none;
-  display: none;
-}
-html.is-standalone .ios-status-bar-guard,
-html.is-ios.is-standalone .ios-status-bar-guard {
-  display: block;
-}
-
 
