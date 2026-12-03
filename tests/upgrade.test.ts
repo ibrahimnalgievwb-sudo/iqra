@@ -1339,8 +1339,8 @@ test('iOS standalone fullscreen eliminates top blur and triple safe-area stackin
   const settingsJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/components/settings.js'), 'utf8');
 
   assert.equal(/padding-top:\s*max\(env\(safe-area-inset-top/i.test(baseCss), false, 'base.css must not stack hardcoded 44px WebKit top floor on body');
-  assert.equal(indexHtml.includes('ios-status-bar-guard'), false, 'index.html must not contain fixed masking #ios-status-bar-guard overlay');
-  assert.equal(/\.ios-status-bar-guard\s*\{/.test(layoutCss), false, 'layout.css must not contain .ios-status-bar-guard masking layer');
+  assert.ok(indexHtml.includes('ios-status-bar-guard'), 'index.html must contain .ios-status-bar-guard solid background guard');
+  assert.ok(/\.ios-status-bar-guard\s*\{/.test(polishCss), 'polish.css must contain .ios-status-bar-guard styles');
   assert.ok(/body\s*\{[^}]*padding-top:\s*0\s*;/s.test(baseCss), 'body must keep padding-top: 0 so headers control top safe-area');
   assert.ok(/\.fullscreen\s*\{[^}]*padding-top:\s*0\s*;/s.test(layoutCss), '.fullscreen must avoid duplicating top safe-area above .fs-header');
   assert.ok(/#read-mode\.fullscreen\s*\{[^}]*padding-top:\s*env\(safe-area-inset-top,\s*0px\)/s.test(layoutCss), '#read-mode must guard top safe-area so scrolled Focus Mode ayahs never pass behind status bar');
@@ -1521,4 +1521,14 @@ test('Storage preserves pre-migration snapshot, recovers from corrupted primary 
   assert.ok(/function swReload\(\)\s*\{[\s\S]*saveNow\(\)/.test(appJs), 'swReload() must flush pending state via saveNow() before reloading');
   assert.ok(appJs.includes("window.addEventListener('online'"), 'app.js must check for SW updates immediately when network returns online');
 });
+
+test('iOS standalone status bar guard element and CSS rule eliminate top blur cleanly', () => {
+  const indexHtml = fs.readFileSync(path.join(IQRA_ROOT, 'index.html'), 'utf8');
+  const polishCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/polish.css'), 'utf8');
+
+  assert.ok(indexHtml.includes('ios-status-bar-guard'), 'index.html must include .ios-status-bar-guard element');
+  assert.ok(polishCss.includes('.ios-status-bar-guard'), 'polish.css must define .ios-status-bar-guard styles');
+  assert.ok(polishCss.includes('is-standalone'), 'CSS must target standalone mode for status bar guard');
+});
+
 

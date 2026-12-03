@@ -4886,3 +4886,21 @@ a.sam-poster-domain:active {
   -webkit-transform: none !important;
 }
 
+/* ---------- iOS STANDALONE STATUS BAR GUARD (v492) ---------- */
+.ios-status-bar-guard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg) !important;
+  z-index: 999999;
+  pointer-events: none;
+  display: none;
+}
+html.is-standalone .ios-status-bar-guard,
+html.is-ios.is-standalone .ios-status-bar-guard {
+  display: block;
+}
+
+
