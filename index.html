@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ru" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://cdn.islamic.network https://everyayah.com https://verses.quran.foundation blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://api.quran.foundation https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self';">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Iqra">
+<meta name="theme-color" content="#F7F5EF">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<meta name="google" content="notranslate">
+<title>Iqra | Читай</title>
+<meta name="description" content="Коран (114 сур, Мединский мусхаф), офлайн-таджвид, Умная книга по Корану и Сунне, тафсиры, хадисы, дуа и тасбих.">
+<meta property="og:title" content="Iqra | Читай">
+<meta property="og:description" content="Коран (114 сур, Мединский мусхаф), офлайн-таджвид, Умная книга по Корану и Сунне, тафсиры, хадисы, дуа и тасбих.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://e-iqra.ru/">
+<link rel="canonical" href="https://e-iqra.ru/">
+<link rel="icon" type="image/png" href="./assets/icons/favicon.png">
+<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="preconnect" href="https://cloud.umami.is" crossorigin>
+<link rel="preconnect" href="https://api.alquran.cloud" crossorigin>
+<link rel="preload" href="./assets/fonts/amiri-quran-full.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="./assets/fonts/amiri-quran-arabic.woff2" as="font" type="font/woff2" crossorigin>
+
+<script>if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');</script>
+
+<script>
+(function(){
+  try {
+    var theme = 'auto';
+    var raw = localStorage.getItem('iqra_data');
+    if (raw) {
+      try {
+        var d = JSON.parse(raw);
+        if (d && d.settings && d.settings.theme) theme = d.settings.theme;
+      } catch(e) {}
+    }
+    if (theme === 'night') theme = 'dark';
+    if (theme === 'auto') {
+      theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+    var tc = theme === 'mono' ? '#0B0B0B' : (theme === 'dark' ? '#050505' : '#F7F5EF');
+    document.documentElement.style.backgroundColor = tc;
+    document.documentElement.style.colorScheme = (theme === 'dark' || theme === 'mono') ? 'dark' : 'light';
+    var mTc = document.querySelector('meta[name="theme-color"]');
+    if (mTc) mTc.setAttribute('content', tc);
+  } catch(e) {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.style.backgroundColor = '#F7F5EF';
+    document.documentElement.style.colorScheme = 'light';
+  }
+})();
+</script>
+
+<script>
+(function(){
+  try {
+    if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+    var enabled = true;
+    var raw = localStorage.getItem('iqra_data');
+    if (raw) {
+      try {
+        var d = JSON.parse(raw);
+        if (d && d.settings && d.settings.analytics === false) enabled = false;
+      } catch(e) {}
+    }
+    if (!enabled) return;
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://cloud.umami.is/script.js';
+    s.setAttribute('data-website-id', 'ccc49755-faf3-4ad6-993c-9f8be18a1746');
+    s.setAttribute('data-domains', 'e-iqra.ru,www.e-iqra.ru,ibrahimnalgievwb-sudo.github.io');
+    s.setAttribute('data-do-not-track', 'true');
+    s.setAttribute('data-exclude-search', 'true');
+    s.setAttribute('data-exclude-hash', 'true');
+    s.setAttribute('data-auto-track', 'false');
+    s.onload = function () {
+      try {
+        if (typeof window.__iqraFlushAnalytics === 'function') window.__iqraFlushAnalytics();
+      } catch (e) {}
+    };
+    document.head.appendChild(s);
+  } catch(e) {}
+})();
+</script>
+
+<script>
+(function () {
+  var toastTimer = null;
+
+  /* Приложение считается запущенным, когда страница разобрана и заставка скрыта или удалена */
+  function started() {
+    if (document.readyState === 'loading') return false;
+    var splash = document.getElementById('splash-screen');
+    return !splash || splash.classList.contains('hidden');
+  }
+
+
+
+  /* До запуска — полноэкранная ошибка (текст ошибки выводится как текст, не как HTML) */
+  function fatal(message) {
+    var splash = document.getElementById('splash-screen');
+    if (splash) splash.style.display = 'none';
+    var errDiv = document.createElement('div');
+    errDiv.style.cssText = 'position:fixed;inset:0;background:#000;color:var(--gold-standard);z-index:999999;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-family:sans-serif;padding:20px;';
+    var title = document.createElement('h2');
+    title.style.marginBottom = '10px';
+    title.textContent = 'Ошибка загрузки';
+    var hint = document.createElement('p');
+    hint.style.cssText = 'font-size:14px;color:#fff;';
+    hint.textContent = 'Обновите приложение (сбросьте кэш).';
+    var detail = document.createElement('p');
+    detail.style.cssText = 'font-size:12px;margin-top:20px;opacity:.5;';
+    detail.textContent = message || 'Syntax Error';
+    errDiv.appendChild(title);
+    errDiv.appendChild(hint);
+    errDiv.appendChild(detail);
+    if (document.body) { document.body.appendChild(errDiv); } else { document.documentElement.appendChild(errDiv); }
+  }
+
+  window.addEventListener('error', function (e) {
+    console.error('Ошибка:', e && e.message);
+    if (!started()) { fatal(e && e.message); }
+  });
+
+  window.addEventListener('unhandledrejection', function (e) {
+    console.error('Необработанная ошибка:', e && e.reason);
+  });
+})();
+</script>
+
+<link rel="stylesheet" href="./css/fonts.css">
+<link rel="stylesheet" href="./css/variables.css">
+<link rel="stylesheet" href="./css/base.css">
+<link rel="stylesheet" href="./css/components.css">
+<link rel="stylesheet" href="./css/layout.css">
+<link rel="stylesheet" href="./css/tajweed.css">
+<link rel="stylesheet" href="./css/polish.css">
+</head>
+<body>
+
+<div id="splash-screen"><img src="./assets/icons/logo.svg" class="splash-logo" alt="Iqra" width="120" height="120"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.5-4.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z"/></symbol>
+  <symbol id="i-star-filled" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z" fill="currentColor"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></symbol>
+  <symbol id="i-misbaha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="7" r="1.4" fill="currentColor" stroke="none"/><circle cx="20" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/><circle cx="6" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="6" cy="7" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h7a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H22z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/><circle cx="17" cy="5" r="1" fill="currentColor" stroke="none"/><circle cx="20" cy="8" r="0.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-dua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0,1.2) scale(0.55,0.9)"><path vector-effect="non-scaling-stroke" d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path vector-effect="non-scaling-stroke" d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path vector-effect="non-scaling-stroke" d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path vector-effect="non-scaling-stroke" d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></g><g transform="translate(24,1.2) scale(-0.55,0.9)"><path vector-effect="non-scaling-stroke" d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path vector-effect="non-scaling-stroke" d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path vector-effect="non-scaling-stroke" d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path vector-effect="non-scaling-stroke" d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></g></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M16 12h2"/><path d="M16 8h2"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/><path d="M6 12h2"/><path d="M6 8h2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M7 20V12"/><path d="M12 20V7"/><path d="M17 20V4"/></symbol>
+  <symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><circle cx="12" cy="8" r="0.9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.09 8.5a3.25 3.25 0 0 1 6.32 1.25c0 2.2-3.41 3.25-3.41 4.75"/><circle cx="12" cy="18" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98"/><path d="M15.41 6.51l-6.82 3.98"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-scroll-to-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+</svg>
+
+<div class="screen active" id="screen-dashboard">
+  <div class="header dash-header">
+    <div class="dash-header-actions">
+      <button type="button" class="icon-btn" data-click='[["toggleScreenGuide","dashboard"]]' aria-label="Справка по главной панели"><svg class="ico"><use href="#i-help"/></svg></button>
+      <button type="button" class="icon-btn" data-click='[["switchTab","cal"]]' aria-label="Статистика"><svg class="ico"><use href="#i-chart"/></svg></button>
+      <button type="button" class="icon-btn" data-click='[["openSettings"]]' aria-label="Настройки"><svg class="ico"><use href="#i-settings"/></svg></button>
+    </div>
+  </div>
+  
+  <div class="list" id="dashboard-list">
+    <div id="guide-slot-dashboard"></div>
+    <div id="dash-spiritual"></div> 
+    <div class="dash-greeting-block">
+      <div class="dash-salam-subtle">Ас-саляму ‘алейкум</div>
+      <div class="dash-hijri-gold" id="dash-hijri-header"></div>
+    </div>
+    <div id="dash-continue-block"></div>
+    <div id="dash-smart-reminder-slot" style="display:none;"></div>
+    <div id="dash-widgets-slot"></div>
+    <button type="button" class="dash-call-card" data-click='[["switchTab","path"]]'>
+      <span class="dcc-title">Что тревожит вашу душу?</span>
+      <span class="dcc-sub">Найдите ответ в Коране и Сунне</span>
+    </button>
+    <div class="dash-quote" id="dash-quote" role="button" tabindex="0" data-click='[["dashQuoteTap"]]'></div>
+    <div class="dash-grid-2x2">
+      <button type="button" class="dash-grid-item" data-click='[["goNightList"]]'>
+        <svg class="ico dgi-icon"><use href="#i-moon"/></svg>
+        <span class="dgi-title">Ночное чтение</span>
+      </button>
+      <button type="button" class="dash-grid-item" data-click='[["switchTab","quran"],["setQuranFilter","ruqyah"]]'>
+        <svg class="ico dgi-icon"><use href="#i-shield"/></svg>
+        <span class="dgi-title">Шариатская рукья</span>
+      </button>
+      <button type="button" class="dash-grid-item" data-click='[["openFavorites"]]'>
+        <svg class="ico dgi-icon"><use href="#i-star"/></svg>
+        <span class="dgi-title">Метки</span>
+      </button>
+      <button type="button" class="dash-grid-item" data-click='[["openDua","dua_anxiety"]]'>
+        <svg class="ico dgi-icon"><use href="#i-dua"/></svg>
+        <span class="dgi-title">Дуа дня</span>
+      </button>
+    </div>
+    <button type="button" class="dash-share-card" id="dash-share-app-btn" data-click='[["openShareAppModal"]]' aria-label="Поделиться приложением Икра">
+      <span class="dsc-emblem" aria-hidden="true"><svg class="ico"><use href="#i-share"/></svg></span>
+      <span class="dsc-body">
+        <span class="dsc-title">Поделиться приложением «Икра»</span>
+        <span class="dsc-sub">Пригласите близких к чтению Корана и ежедневному зикру</span>
+      </span>
+      <span class="dsc-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="#i-chevron-right"/></svg></span>
+    </button>
+  </div>
+</div>
+
+<div class="screen" id="screen-tasbih">
+  <div class="header"><h1>Тасбих</h1><div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","tasbih"]]' aria-label="Справка по тасбиху"><svg class="ico"><use href="#i-help"/></svg></button><button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button><button type="button" class="icon-btn" data-click='[["openSettings"]]' aria-label="Настройки"><svg class="ico"><use href="#i-settings"/></svg></button></div></div>
+  <div class="list" id="home-list">
+    <div id="guide-slot-tasbih"></div>
+    <div class="home-controls">
+      <div class="search-wrap"><input id="search" placeholder="Поиск…" data-input='[["debouncedRenderTasbih"]]'></div>
+      <select class="sort-select" id="sort" data-change='[["renderTasbih"]]'>
+        <option value="manual">Порядок</option>
+        <option value="alpha">А-Я</option>
+        <option value="freq">Частота</option>
+      </select>
+    </div>
+    <div id="daily-goal-slot"></div>
+    <div id="continue-slot"></div>
+    <div id="cards-container"></div>
+  </div>
+  <button class="fab" data-click='[["openForm"]]' aria-label="Новый тасбих"><svg class="ico ico-lg"><use href="#i-plus"/></svg></button>
+</div>
+
+<div class="screen" id="screen-counter">
+  <div class="top-progress"><div id="top-progress-bar"></div></div>
+  <div class="header">
+    <button class="icon-btn ghost" data-click='[["goDetailBack","goTasbihList"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <div style="display:flex;gap:6px">
+      <button class="icon-btn ghost" data-click='[["copyCurrent",{"$":"event"}]]' aria-label="Скопировать"><svg class="ico"><use href="#i-copy"/></svg></button>
+      <button class="icon-btn ghost" data-click='[["shareCurrent",{"$":"event"}]]' aria-label="Поделиться"><svg class="ico"><use href="#i-upload"/></svg></button>
+      <button class="icon-btn ghost" data-click='[["resetCurrent",{"$":"event"}]]' aria-label="Сбросить"><svg class="ico"><use href="#i-rotate-ccw"/></svg></button>
+      <button class="icon-btn ghost" data-click='[["editCurrent",{"$":"event"}]]' aria-label="Редактировать"><svg class="ico"><use href="#i-edit"/></svg></button>
+    </div>
+  </div>
+  <div class="counter" id="counter-area" data-click='[["tap",{"$":"event"}]]'>
+    <div class="ar ar-font" id="c-ar"></div>
+    <div class="tr" id="c-tr"></div>
+    <div class="trn" id="c-trn"></div>
+    <div class="ring-wrap" id="c-ring-wrap">
+      <svg viewBox="0 0 100 100">
+        <circle class="ring-bg" cx="50" cy="50" r="44" fill="none" stroke-width="5"/>
+        <circle class="ring-fg" id="c-ring" cx="50" cy="50" r="44" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/>
+      </svg>
+      <div class="num" id="c-num">0</div>
+    </div>
+    <div class="target-label" id="c-target">из 33</div>
+    <div class="cycles" id="c-cycles">Циклов: 0</div>
+    <div id="c-dalil" class="counter-dalil-slot" data-click='["@stop"]'></div>
+    <div id="counter-ecosystem" class="counter-ecosystem" data-click='["@stop"]'></div>
+    <div class="transcription-note" data-click='["@stop"]'>
+      <svg class="ico ico-sm tn-icon" style="flex-shrink:0;opacity:.75"><use href="#i-info"/></svg>
+      <div>Транскрипция передаёт лишь <b>примерное произношение</b> и не отражает всех тонкостей арабского. Для правильного чтения следует изучить <b>таджвид</b>.</div>
+    </div>
+  </div>
+</div>
+
+<div class="next-toast" id="next-toast">
+  <div><div class="nt-label">Далее</div><div class="nt-name" id="nt-name"></div></div>
+  <div class="nt-ar ar-font" id="nt-ar"></div>
+  <button class="nt-btn" data-click='[["goNext"]]' aria-label="Далее"><svg class="ico"><use href="#i-arrow-right"/></svg></button>
+</div>
+
+<div class="screen" id="screen-form">
+  <div class="header">
+    <button class="icon-btn ghost" data-click='[["cancelForm"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1 id="form-title" style="font-size:18px">Новый Тасбих</h1>
+    <div style="width:42px"></div>
+  </div>
+  <div class="form">
+    <div class="preview-card">
+      <div class="pv-label">Предпросмотр</div>
+      <div class="pv-ar ar-font" id="pv-ar"></div>
+      <div class="pv-tr" id="pv-tr"></div>
+      <div class="pv-trn" id="pv-trn"></div>
+    </div>
+    <div class="field"><label>Готовые</label><div class="presets" id="presets"></div></div>
+    <div class="field"><label>Арабский текст</label><textarea id="f-ar" dir="rtl" class="ar-font" placeholder="سُبْحَانَ اللَّهِ" data-input='[["updatePreview"]]'></textarea></div>
+    <div class="field"><label>Транскрипция</label><input id="f-tr" placeholder="SubhanAllah" data-input='[["updatePreview"]]'></div>
+    <div class="field"><label>Перевод</label><input id="f-trn" placeholder="Слава Аллаху" data-input='[["updatePreview"]]'></div>
+    <div class="field"><label>Цель (сколько раз за цикл)</label>
+      <div class="stepper">
+        <button type="button" data-click='[["stepTarget",-1]]' aria-label="Минус"><svg class="ico"><use href="#i-minus"/></svg></button>
+        <input id="f-target" type="number" inputmode="numeric" value="33" min="1" max="100000">
+        <button type="button" data-click='[["stepTarget",1]]' aria-label="Плюс"><svg class="ico"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="target-presets" role="group" aria-label="Быстрый выбор цели">
+        <button type="button" class="target-preset-chip" data-target-preset="33" data-click='[["setTargetPreset",33]]'>33</button>
+        <button type="button" class="target-preset-chip" data-target-preset="99" data-click='[["setTargetPreset",99]]'>99</button>
+        <button type="button" class="target-preset-chip" data-target-preset="100" data-click='[["setTargetPreset",100]]'>100</button>
+        <button type="button" class="target-preset-chip" data-target-preset="1000" data-click='[["setTargetPreset",1000]]'>1000</button>
+      </div>
+    </div>
+    <button class="btn" data-click='[["saveForm"]]'>Сохранить</button>
+    <button class="btn danger" id="btn-delete" style="display:none" data-click='[["deleteCurrent"]]'>Удалить</button>
+  </div>
+</div>
+
+<div class="screen" id="screen-quran">
+  <div class="header"><h1>Коран</h1><div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","quran"]]' aria-label="Справка по разделу Коран"><svg class="ico"><use href="#i-help"/></svg></button><button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div></div>
+  <div style="padding:0 16px;">
+    <div id="guide-slot-quran"></div>
+  </div>
+  <div style="padding:0 16px 12px;">
+    <div class="search-wrap"><input id="quran-search" placeholder="Поиск по названию или аяту (напр. 2:255)…" data-input='[["debouncedRenderQuranList"]]'></div>
+  </div>
+  <div class="search-filters quran-filters">
+    <button class="filter-chip active" data-q-filter="all" data-click='[["setQuranFilter","all"]]'>Все</button>
+    <button class="filter-chip" data-q-filter="surah" data-click='[["setQuranFilter","surah"]]'>Суры</button>
+    <button class="filter-chip" data-q-filter="juz30" data-click='[["setQuranFilter","juz30"]]'>Джуз Амма (78–114)</button>
+    <button class="filter-chip" data-q-filter="ruqyah" data-click='[["setQuranFilter","ruqyah"]]'>Шариатская рукья</button>
+  </div>
+  <div class="content-list" id="quran-list"></div>
+</div>
+
+<div class="screen" id="screen-quran-detail">
+  <div class="header">
+    <button class="icon-btn ghost" data-click='[["goDetailBack","goQuranList"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1 style="font-size:16px" id="quran-detail-title">Текст</h1>
+    <button class="icon-btn ghost" id="quran-detail-star" data-click='[["detailStarClick"]]' aria-label="Избранное"><svg class="ico"><use href="#i-star"/></svg></button>
+  </div>
+  <div class="detail-body" id="quran-detail-content"></div>
+</div>
+
+<div class="screen" id="screen-night">
+  <div class="header"><h1>Ночное чтение</h1><button class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div>
+  <div class="content-list" id="night-list"></div>
+</div>
+
+<div class="screen" id="screen-night-detail">
+  <div class="header">
+    <button class="icon-btn ghost" data-click='[["goDetailBack","goNightList"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1 style="font-size:16px" id="night-detail-title">Текст</h1>
+    <div style="width:42px"></div>
+  </div>
+  <div class="detail-body" id="night-detail-content"></div>
+</div>
+
+<div class="screen" id="screen-dua">
+  <div class="header"><h1>Дуа</h1><button class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div>
+  <div class="content-list" id="dua-list"></div>
+</div>
+
+<div class="screen" id="screen-dua-detail">
+  <div class="header">
+    <button class="icon-btn ghost" data-click='[["goDetailBack","goDuaList"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1 style="font-size:16px">Дуа</h1>
+    <button class="icon-btn ghost" id="dua-detail-star" data-click='[["detailStarClick"]]' aria-label="Избранное"><svg class="ico"><use href="#i-star"/></svg></button>
+  </div>
+  <div class="detail-body" id="dua-detail-content"></div>
+</div>
+
+<div class="screen" id="screen-hadith">
+  <div class="header"><h1>Хадисы</h1><button class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div>
+  <div class="content-list" id="hadith-list"></div>
+</div>
+
+<div class="screen" id="screen-hadith-detail">
+  <div class="header">
+    <button class="icon-btn ghost" data-click='[["goDetailBack","goHadithList"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1 style="font-size:16px">Хадис</h1>
+    <button class="icon-btn ghost" id="hadith-detail-star" data-click='[["detailStarClick"]]' aria-label="Избранное"><svg class="ico"><use href="#i-star"/></svg></button>
+  </div>
+  <div class="detail-body" id="hadith-detail-content"></div>
+</div>
+
+<div class="screen" id="screen-cal">
+  <div class="header"><h1>Прогресс</h1><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","cal"]]' aria-label="Справка по разделу Прогресс"><svg class="ico"><use href="#i-help"/></svg></button></div>
+  <div class="cal">
+    <div id="guide-slot-cal"></div>
+    <div class="prog-tabs">
+      <button data-pt="overview" class="active" data-click='[["setProgTab","overview"]]'>Обзор</button>
+      <button data-pt="calendar" data-click='[["setProgTab","calendar"]]'>Календарь</button>
+      <button data-pt="learned" data-click='[["setProgTab","learned"]]'>Заучено</button>
+    </div>
+    <div id="prog-body"></div>
+  </div>
+</div>
+
+<div class="screen" id="screen-path">
+  <div class="header">
+    <button class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <div style="text-align:center;">
+      <h1 style="margin:0;">Путь</h1>
+      <div class="path-header-sub">Умная книга · Коран и Сунна</div>
+    </div>
+    <button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","path"]]' aria-label="Справка по Умной книге"><svg class="ico"><use href="#i-help"/></svg></button>
+  </div>
+  <div style="padding: 0 16px;"><div id="guide-slot-path"></div></div>
+  <div class="path-controls">
+    <div class="seg path-mode-seg" role="tablist" aria-label="Режим поиска в Пути">
+      <button type="button" role="tab" data-path-mode="all" class="active" data-click='[["setPathMode","all"]]'>По словам</button>
+      <button type="button" role="tab" data-path-mode="theme" data-click='[["setPathMode","theme"]]'>По темам</button>
+      <button type="button" role="tab" data-path-mode="mood" data-click='[["setPathMode","mood"]]'>Настроение</button>
+      <button type="button" role="tab" data-path-mode="scholar" data-click='[["setPathMode","scholar"]]'>Учёные</button>
+    </div>
+    <div class="search-wrap path-search-wrap">
+      <input id="path-search" placeholder="Поиск по словам, арабскому тексту, теме…" data-input='[["debouncedRenderPath"]]' autocomplete="off">
+      <button type="button" class="path-clear-btn" id="path-clear-btn" aria-label="Очистить поиск" data-click='[["clearPathSearch"]]' style="display:none;"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="path-type-filters" role="group" aria-label="Фильтр по типу источника">
+      <button type="button" class="filter-chip active" data-path-type="all" data-click='[["setPathTypeFilter","all"]]'>Всё</button>
+      <button type="button" class="filter-chip" data-path-type="ayah" data-click='[["setPathTypeFilter","ayah"]]'>Коран</button>
+      <button type="button" class="filter-chip" data-path-type="hadith" data-click='[["setPathTypeFilter","hadith"]]'>Хадисы</button>
+      <button type="button" class="filter-chip" data-path-type="dua" data-click='[["setPathTypeFilter","dua"]]'>Дуа</button>
+      <button type="button" class="filter-chip" data-path-type="tasbih" data-click='[["setPathTypeFilter","tasbih"]]'>Тасбих</button>
+    </div>
+  </div>
+  <div class="path-chips-wrapper" id="path-chips-wrapper">
+    <div class="search-filters" id="path-chips-container"></div>
+  </div>
+  <div id="path-context-banner"></div>
+  <div class="content-list" id="path-results" style="padding-top: 0;"></div>
+</div>
+
+<div class="screen" id="screen-library">
+  <div class="header">
+    <button class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1>Библиотека</h1>
+    <div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","library"]]' aria-label="Справка по библиотеке"><svg class="ico"><use href="#i-help"/></svg></button><button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div>
+  </div>
+  <div style="padding: 0 16px;"><div id="guide-slot-library"></div></div>
+  <div class="library-controls" id="library-controls">
+    <div class="seg" style="width:100%;">
+      <button class="active" id="lib-tab-dua" data-click='[["setLibraryTab","dua"]]'>Дуа</button>
+      <button id="lib-tab-hadith" data-click='[["setLibraryTab","hadith"]]'>Хадисы</button>
+    </div>
+    <div class="search-wrap library-search-wrap">
+      <input id="library-search" type="text" placeholder="Поиск по дуа…" data-input='[["debouncedRenderLibrary"]]' autocomplete="off">
+      <button type="button" class="library-clear-btn" id="library-clear-btn" aria-label="Очистить поиск в библиотеке" data-click='[["clearLibrarySearch"]]' style="display:none;"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="search-filters library-filter-chips" id="library-filter-chips"></div>
+  </div>
+  <div class="content-list" id="library-dua-list" style="display:flex; flex-direction:column; padding-top: 0;"></div>
+  <div class="content-list" id="library-hadith-list" style="display:none; flex-direction:column; padding-top: 0;"></div>
+</div>
+
+<div class="screen" id="screen-settings">
+  <div class="header">
+    <button class="icon-btn ghost" data-click='[["goHome"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1 style="font-size:18px">Настройки</h1>
+    <button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","settings"]]' aria-label="Справка по настройкам"><svg class="ico"><use href="#i-help"/></svg></button>
+  </div>
+  <div class="settings">
+    <div id="guide-slot-settings"></div>
+    <div class="settings-group">
+      <div class="sg-title">Внешний вид</div>
+      <div class="setting-row">
+        <div><div class="lbl">Тема</div></div>
+        <div class="seg" id="theme-seg">
+          <button data-theme-opt="light" data-click='[["setTheme","light"]]'>Светлая</button>
+          <button data-theme-opt="dark" data-click='[["setTheme","dark"]]'>Тёмная</button>
+          <button data-theme-opt="auto" data-click='[["setTheme","auto"]]'>Авто</button>
+          <button data-theme-opt="mono" data-click='[["setTheme","mono"]]'>Моно</button>
+        </div>
+      </div>
+      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
+        <div class="lbl">Размер арабского текста</div>
+        <div class="seg" id="size-seg">
+          <button data-size="0.85" data-click='[["setArSize",0.85]]'>S</button>
+          <button data-size="1" data-click='[["setArSize",1]]'>M</button>
+          <button data-size="1.2" data-click='[["setArSize",1.2]]'>L</button>
+          <button data-size="1.45" data-click='[["setArSize",1.45]]'>XL</button>
+        </div>
+        <div class="ar-size-preview"><span class="ar ar-font" id="ar-preview">سُبْحَانَ اللَّهِ</span></div>
+      </div>
+      <div class="setting-row"><div><div class="lbl">Цвета таджвида</div><div class="sub">Встроены в режим чтения</div></div><span style="color:var(--gold-accent); font-weight:700;">Вкл.</span></div>
+      <div class="setting-row">
+        <div><div class="lbl">Виджеты и экран Домой</div><div class="sub">Карточки на главной и установка виджетов на телефон</div></div>
+        <button type="button" class="btn secondary btn-inline" style="margin:0;width:auto;" data-click='[["openWidgetsModal"]]'>Открыть и установить</button>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Счёт</div>
+      <div class="setting-row">
+        <div><div class="lbl">Дневная цель</div></div>
+        <input id="daily-goal-input" type="number" inputmode="numeric" min="0" max="1000000" style="width:100px; background:var(--card2); border:none; border-radius:10px; padding:10px 12px; text-align:right; font-size:17px; font-weight:700; outline:none; color:var(--text);" data-change='[["setDailyGoal",{"$":"value"}]]'>
+      </div>
+      <div class="setting-row"><div><div class="lbl">Автопереход</div></div><label class="toggle"><input type="checkbox" id="opt-autonext"><span class="slider"></span></label></div>
+      <div class="setting-row"><div><div class="lbl">Не гасить экран</div></div><label class="toggle"><input type="checkbox" id="opt-wake"><span class="slider"></span></label></div>
+      <div class="setting-row"><div><div class="lbl">Уведомление о цели</div><div class="sub">Показать сообщение при достижении дневной цели</div></div><label class="toggle"><input type="checkbox" id="opt-goal-notify"><span class="slider"></span></label></div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Вибрация</div>
+            <div class="setting-row"><div><div class="lbl">Вибрация</div></div><label class="toggle"><input type="checkbox" id="opt-vibrate"><span class="slider"></span></label></div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Умные напоминания</div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Тихая карточка на главной</div>
+          <div class="sub">Азкары, тасбих и хадисы по времени суток и в пятницу</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="opt-smart-enabled" data-change='[["setSmartReminderEnabled",{"$":"checked"}]]'><span class="slider"></span></label>
+      </div>
+      <div id="smart-reminders-controls">
+        <div class="setting-row">
+          <div>
+            <div class="lbl">Уведомления браузера</div>
+            <div class="sub" id="smart-notify-status">Ненавязчивое уведомление браузера (по одному на окно времени).</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="opt-smart-notify" data-change='[["setSmartReminderNotify",{"$":"checked"}]]'><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div><div class="lbl">Утро и вечер (азкары и тасбих)</div><div class="sub">Слова таухида, истигфар и защитные суры</div></div>
+          <label class="toggle"><input type="checkbox" id="opt-smart-cat-adhkar" data-change='[["setSmartReminderCategory","adhkar",{"$":"checked"}]]'><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div><div class="lbl">Ночное чтение перед сном</div><div class="sub">Аят аль-Курси, конец «Аль-Бакары», сура «Аль-Мульк»</div></div>
+          <label class="toggle"><input type="checkbox" id="opt-smart-cat-night" data-change='[["setSmartReminderCategory","night",{"$":"checked"}]]'><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div><div class="lbl">Пятница (сура «Аль-Кахф» и салават)</div><div class="sub">Достоверные хадисы о пятничной Сунне</div></div>
+          <label class="toggle"><input type="checkbox" id="opt-smart-cat-friday" data-change='[["setSmartReminderCategory","friday",{"$":"checked"}]]'><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div><div class="lbl">Хадисы о награде за Коран и зикр</div><div class="sub">Напоминания со словами Пророка (да благословит его Аллах и приветствует) и указанием сборников</div></div>
+          <label class="toggle"><input type="checkbox" id="opt-smart-cat-motivation" data-change='[["setSmartReminderCategory","motivation",{"$":"checked"}]]'><span class="slider"></span></label>
+        </div>
+        <div class="setting-row setting-col">
+          <div>
+            <div class="lbl">Тихие часы (не беспокоить)</div>
+            <div class="sub">В этот интервал карточка и уведомления не показываются</div>
+          </div>
+          <div class="quiet-hours-row">
+            <label class="qh-field"><span>С</span><input type="time" id="smart-quiet-start" value="23:00" data-change='[["setSmartReminderQuiet","start",{"$":"value"}]]'></label>
+            <label class="qh-field"><span>До</span><input type="time" id="smart-quiet-end" value="05:00" data-change='[["setSmartReminderQuiet","end",{"$":"value"}]]'></label>
+          </div>
+        </div>
+        <div class="setting-row" id="smart-unmute-row" style="display:none;">
+          <div><div class="lbl">Напоминание скрыто на сегодня</div><div class="sub">Завтра карточка появится автоматически</div></div>
+          <button type="button" class="btn secondary btn-inline" style="margin:0;width:auto;" data-click='[["unmuteSmartRemindersToday"]]'>Показать сегодня</button>
+        </div>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Напоминания по времени</div>
+      <div id="reminders-list"></div>
+      <div style="padding:12px 16px; border-top:1px solid var(--border);">
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+          <input type="time" id="new-reminder-time" value="08:00" style="flex:1; background:var(--card2); border:none; border-radius:10px; padding:10px 12px; font-size:16px; outline:none; color:var(--text);">
+          <button class="btn secondary" style="width:auto;margin:0;padding:10px 16px;font-size:14px" data-click='[["addReminder"]]'>Добавить</button>
+        </div>
+        <input type="text" id="new-reminder-msg" placeholder="Сообщение (необязательно)" maxlength="200" style="width:100%; background:var(--card2); border:none; border-radius:10px; padding:9px 12px; font-size:14px; outline:none; color:var(--text);">
+        <div class="reminder-preset-chips">
+          <button type="button" class="filter-chip" data-click='[["setReminderPreset","05:30","Утренние азкары и зикр"]]'>Утро · 05:30</button>
+          <button type="button" class="filter-chip" data-click='[["setReminderPreset","16:30","Вечерние азкары"]]'>Вечер · 16:30</button>
+          <button type="button" class="filter-chip" data-click='[["setReminderPreset","21:30","Ночное чтение и тасбих перед сном"]]'>Сон · 21:30</button>
+        </div>
+        <div style="margin-top:8px;">
+          <button type="button" class="btn secondary btn-inline" style="margin:0;width:auto;" data-click='[["testReminderNotification"]]'>Проверить уведомление</button>
+        </div>
+      </div>
+      <div class="setting-row"><div class="sub" style="line-height:1.5">Напоминания срабатывают внутри приложения и при открытии в течение 30 минут после времени (подходит и для офлайна на iOS).</div></div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Время намаза</div>
+      <div class="setting-row setting-col">
+        <label class="lbl" for="prayer-method-select">Метод расчёта времени молитвы</label>
+        <select id="prayer-method-select" class="prayer-select" data-change='[["setPrayerPref","method",{"$":"value"}]]'></select>
+      </div>
+      <div class="setting-row setting-col">
+        <label class="lbl" for="prayer-madhhab-select">Мазхаб для времени Аср</label>
+        <select id="prayer-madhhab-select" class="prayer-select" data-change='[["setPrayerPref","asrMadhhab",{"$":"value"}]]'></select>
+      </div>
+      <div class="setting-row"><div class="sub" style="line-height:1.5">Параметры сохраняются заранее для офлайн-расчёта времени намаза по координатам устройства.</div></div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Обучение и подсказки</div>
+      <div class="setting-row">
+        <div><div class="lbl">Подсказки по разделам</div><div class="sub">Показываются один раз при первом открытии вкладки</div></div>
+        <button type="button" class="btn secondary btn-inline" style="margin:0;width:auto;" data-click='[["resetAllScreenGuides"]]'>Показать снова</button>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Планы и развитие проекта</div>
+      <div id="plans-overview-slot" class="plans-overview"></div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Обезличенная статистика (Umami)</div>
+          <div class="sub">Общие счётчики разделов без cookies, IP-адресов и персональных данных</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="opt-analytics" data-change='[["setAnalyticsPref",{"$":"checked"}]]'><span class="slider"></span></label>
+      </div>
+      <div class="setting-row setting-col plans-legal-meta">
+        <div>
+          <div class="lbl">Открытые источники текстов и защита</div>
+          <div class="sub plans-sources-sub">Арабский текст Корана (Мединский мусхаф / Tanzil Uthmani) и разметка таджвида (Hafs V4), прямой перевод смыслов Э. Кулиева, достоверные сборники хадисов (аль-Бухари, Муслим, ат-Тирмизи, Абу Дауд, ан-Насаи, Ибн Маджа), тафсир Ибн Касира. Весь текст Корана и его прямой перевод защищены ст. 3.1 ФЗ-114.</div>
+        </div>
+        <a class="plans-privacy-link" href="./privacy.html">Политика конфиденциальности</a>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Поделиться приложением</div>
+      <div class="setting-row settings-share-row">
+        <div>
+          <div class="lbl">Пригласить близких</div>
+          <div class="sub">Готовое приглашение с описанием возможностей и ссылкой на e-iqra.ru</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-share-btn" id="settings-share-app-btn" data-click='[["openShareAppModal"]]'><svg class="ico ico-sm"><use href="#i-share"/></svg><span>Поделиться</span></button>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Облачное хранилище (Синхронизация)</div>
+      <div class="cloud-vault-box">
+        <p class="cloud-vault-desc">Бесплатное облачное резервное копирование в дополнение к локальному хранилищу браузера. Сохраните прогресс в облачный сейф, скопируйте код и загрузите его на любом устройстве без регистрации.</p>
+        <div class="cloud-vault-actions">
+          <button type="button" class="btn secondary" id="cloud-vault-save-btn" data-click='[["saveToCloudVault"]]'>Сохранить в облако</button>
+          <button type="button" class="btn secondary" id="cloud-vault-new-btn" data-click='[["createNewCloudVault"]]'>Новый код</button>
+        </div>
+        <div class="cloud-vault-row">
+          <input type="text" id="cloud-vault-code-input" class="cloud-vault-input" aria-label="Код облачного сейфа или sync-код" placeholder="Код сейфа или sync-код" autocomplete="off" spellcheck="false">
+          <div class="cloud-vault-row-btns">
+            <button type="button" class="btn secondary btn-inline cloud-vault-load-btn" id="cloud-vault-load-btn" data-click='[["restoreFromCloudVault"]]'>Загрузить</button>
+            <button type="button" class="btn secondary btn-inline cloud-vault-copy-btn" id="cloud-vault-copy-btn" title="Копировать код" aria-label="Копировать код сейфа" data-click='[["copyCloudVaultCode"]]'><svg class="ico ico-sm"><use href="#i-copy"/></svg></button>
+          </div>
+        </div>
+        <div id="cloud-vault-status" class="cloud-vault-status" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="sg-title">Данные</div>
+      <div style="padding: 12px 16px;">
+        <button class="btn secondary" data-click='[["exportData"]]'><svg class="ico ico-sm" style="display:inline-block;vertical-align:-3px;margin-right:8px"><use href="#i-download"/></svg>Сохранить в файл</button>
+        <button class="btn secondary" data-click='[["exportCSV"]]'><svg class="ico ico-sm" style="display:inline-block;vertical-align:-3px;margin-right:8px"><use href="#i-download"/></svg>Экспорт статистики (CSV)</button>
+        <button class="btn secondary" data-click='[["@click","import-file"]]'><svg class="ico ico-sm" style="display:inline-block;vertical-align:-3px;margin-right:8px"><use href="#i-upload"/></svg>Загрузить из файла</button>
+        <input type="file" id="import-file" accept="application/json" style="display:none" data-change='[["importData",{"$":"event"}]]'>
+        <button class="btn danger" data-click='[["resetAll"]]'>Сбросить всё</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="fullscreen" id="read-mode">
+  <div class="fs-header">
+    <button class="icon-btn ghost" data-click='[["closeRead"]]' aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button>
+    <h2 id="read-title"></h2>
+    <div class="header-actions">
+      <button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","read-mode"]]' aria-label="Справка по режиму чтения"><svg class="ico"><use href="#i-help"/></svg></button>
+      <button class="icon-btn ghost" data-click='[["addBookmarkFromRead"]]' aria-label="Добавить метку"><svg class="ico"><use href="#i-bookmark"/></svg></button>
+    </div>
+  </div>
+  <div class="fs-body" id="read-body"></div>
+  <div id="read-audio-bar" class="read-audio-bar" hidden></div>
+  <button class="fs-scroll-top" id="btn-scroll-top" data-click='[["scrollToTopRead"]]' aria-label="Наверх"><svg class="ico"><use href="#i-scroll-to-top"/></svg></button>
+  <div class="fs-bottom-nav">
+    <button data-click='[["readPrevSurah"]]' aria-label="Предыдущая сура" id="btn-prev-surah"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <button data-click='[["addBookmarkFromRead"]]' aria-label="Добавить метку"><svg class="ico"><use href="#i-bookmark"/></svg></button>
+    <button data-click='[["readNextSurah"]]' aria-label="Следующая сура" id="btn-next-surah"><svg class="ico" style="transform:rotate(180deg)"><use href="#i-arrow-left"/></svg></button>
+  </div>
+</div>
+
+<div class="fullscreen" id="memorize-mode">
+  <div class="fs-header">
+    <button class="icon-btn ghost" data-click='[["closeMemorize"]]' aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button>
+    <h2 id="mem-title">Заучивание</h2>
+    <div style="width:42px"></div>
+  </div>
+  <div style="padding:12px 20px 0;"><div class="mem-progress"><div id="mem-progress-bar"></div></div></div>
+  <div class="fs-body" id="mem-body"></div>
+  <div class="fs-nav">
+    <button class="btn secondary" id="mem-prev" data-click='[["memPrev"]]'><svg class="ico ico-sm"><use href="#i-arrow-left"/></svg>Назад</button>
+    <button class="btn" id="mem-next" data-click='[["memNext"]]'>Далее<svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>
+  </div>
+</div>
+
+<div class="nav" id="nav">
+  <button class="active" data-tab="dashboard" data-click='[["switchTab","dashboard"]]' aria-label="Главная">
+    <svg class="ico"><use href="#i-home"/></svg>
+    <div class="nav-label">Главная</div>
+  </button>
+  <button data-tab="quran" data-click='[["switchTab","quran"]]' aria-label="Коран">
+    <svg class="ico"><use href="#i-book"/></svg>
+    <div class="nav-label">Коран</div>
+  </button>
+  <button data-tab="path" data-click='[["switchTab","path"]]' aria-label="Путь">
+    <svg class="ico"><use href="#i-compass"/></svg>
+    <div class="nav-label">Путь</div>
+  </button>
+  <button data-tab="library" data-click='[["switchTab","library"]]' aria-label="Библиотека">
+    <svg class="ico"><use href="#i-library"/></svg>
+    <div class="nav-label">Библиотека</div>
+  </button>
+  <button data-tab="tasbih" data-click='[["switchTab","tasbih"]]' aria-label="Тасбих">
+    <svg class="ico"><use href="#i-misbaha"/></svg>
+    <div class="nav-label">Тасбих</div>
+  </button>
+</div>
+
+<div class="save-indicator" id="save-indicator" aria-hidden="true"></div>
+
+<div class="fullscreen" id="search-overlay">
+  <div class="fs-header">
+    <button class="icon-btn ghost" data-click='[["closeSearch"]]' aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button>
+    <input id="global-search-input" placeholder="Поиск по приложению…" data-input='[["debouncedRenderGlobalSearch"]]' autocomplete="off">
+    <div style="width:42px"></div>
+  </div>
+  <div class="search-filters" id="search-filters">
+    <div class="filter-group" data-filter="type">
+      <button class="filter-chip active" data-value="all" data-click='[["setSearchFilter","type","all"]]'>Все</button>
+      <button class="filter-chip" data-value="tasbih" data-click='[["setSearchFilter","type","tasbih"]]'>Тасбихи</button>
+      <button class="filter-chip" data-value="quran" data-click='[["setSearchFilter","type","quran"]]'>Коран</button>
+      <button class="filter-chip" data-value="dua" data-click='[["setSearchFilter","type","dua"]]'>Дуа</button>
+      <button class="filter-chip" data-value="hadith" data-click='[["setSearchFilter","type","hadith"]]'>Хадисы</button>
+    </div>
+    <div class="filter-group" data-filter="status">
+      <button class="filter-chip active" data-value="all" data-click='[["setSearchFilter","status","all"]]'>Все</button>
+      <button class="filter-chip" data-value="learned" data-click='[["setSearchFilter","status","learned"]]'><svg class="ico ico-sm"><use href="#i-check"/></svg>Выучено</button>
+      <button class="filter-chip" data-value="unlearned" data-click='[["setSearchFilter","status","unlearned"]]'>Не выучено</button>
+    </div>
+    <div class="filter-group" data-filter="favorite">
+      <button class="filter-chip active" data-value="all" data-click='[["setSearchFilter","favorite","all"]]'>Все</button>
+      <button class="filter-chip" data-value="only" data-click='[["setSearchFilter","favorite","only"]]'><svg class="ico ico-sm" style="display:inline-block;vertical-align:-3px;margin-right:4px"><use href="#i-star"/></svg>Избранное</button>
+    </div>
+  </div>
+  <div class="fs-body" id="search-results"></div>
+</div>
+
+<div class="modal-bg" id="modal-bg" data-click='["@self",["closeModal"]]'>
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<div id="onboarding" role="dialog" aria-label="Знакомство с приложением">
+  <button class="ob-skip" data-click='[["finishOnboarding"]]'>Пропустить</button>
+  <div class="ob-body">
+    <div class="ob-slide active" data-slide="0">
+      <img src="./assets/icons/logo.svg" alt="Iqra" style="width:112px;height:112px;border-radius:24px;margin-bottom:24px;display:block;margin-left:auto;margin-right:auto;">
+      <h1 class="ob-title">Ас-саляму ‘алейкум!</h1>
+      <p class="ob-text">Это <b>Iqra</b> — ваше приложение для Корана, зикра и заучивания.</p>
+    </div>
+    <div class="ob-slide" data-slide="1">
+      <div class="ob-icon"><svg class="ico ico-xl" style="color:var(--gold-standard)"><use href="#i-book"/></svg></div>
+      <h1 class="ob-title">Всё под рукой</h1>
+      <p class="ob-text">Читайте Коран, считайте тасбих, заучивайте дуа и хадисы.<br>Всё работает <b>полностью офлайн</b>.</p>
+    </div>
+    <div class="ob-slide" data-slide="2">
+      <div class="ob-icon"><svg class="ico ico-xl" style="color:var(--gold-standard)"><use href="#i-star"/></svg></div>
+      <h1 class="ob-title">Выберите тему</h1>
+      <p class="ob-text">Можно изменить в любой момент в настройках.</p>
+      <div class="ob-options">
+        <button class="ob-option" data-ob-theme="light" data-click='[["setOnboardingTheme","light"]]'>Светлая</button>
+        <button class="ob-option" data-ob-theme="dark" data-click='[["setOnboardingTheme","dark"]]'>Тёмная</button>
+        <button class="ob-option" data-ob-theme="auto" data-click='[["setOnboardingTheme","auto"]]'>Авто</button>
+        <button class="ob-option" data-ob-theme="mono" data-click='[["setOnboardingTheme","mono"]]'>Моно</button>
+      </div>
+    </div>
+    <div class="ob-slide" data-slide="3">
+      <div class="ob-icon"><svg class="ico ico-xl" style="color:var(--gold-standard)"><use href="#i-book"/></svg></div>
+      <h1 class="ob-title">Размер арабского текста</h1>
+      <p class="ob-text">Настройте удобный размер для чтения.</p>
+      <div class="ob-options">
+        <button class="ob-option" data-ob-size="0.85" data-click='[["setOnboardingSize",0.85]]'>S</button>
+        <button class="ob-option" data-ob-size="1" data-click='[["setOnboardingSize",1]]'>M</button>
+        <button class="ob-option" data-ob-size="1.2" data-click='[["setOnboardingSize",1.2]]'>L</button>
+        <button class="ob-option" data-ob-size="1.45" data-click='[["setOnboardingSize",1.45]]'>XL</button>
+      </div>
+      <div class="ob-ar-preview ar-font" id="ob-ar-preview">سُبْحَانَ اللَّهِ</div>
+    </div>
+  </div>
+  <div class="ob-dots" id="ob-dots">
+    <div class="ob-dot active"></div>
+    <div class="ob-dot"></div>
+    <div class="ob-dot"></div>
+    <div class="ob-dot"></div>
+  </div>
+  <div class="ob-nav">
+    <button class="btn secondary" id="ob-prev" data-click='[["prevOnboarding"]]' style="display:none"><svg class="ico ico-sm"><use href="#i-arrow-left"/></svg>Назад</button>
+    <button class="btn" id="ob-next" data-click='[["nextOnboarding"]]'>Далее<svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>
+  </div>
+</div>
+
+<div class="install-banner" id="install-banner">
+  <div class="ib-text">Установить Iqra на главный экран?</div>
+  <button class="ib-install" data-click='[["installPWA"]]'>Установить</button>
+  <button class="ib-later" data-click='[["dismissInstall"]]'>Позже</button>
+</div>
+
+<button id="debug-fab" data-click='[["runTajweedDiagnostics"]]' aria-label="Диагностика таджвида"><svg class="ico ico-sm"><use href="#i-search"/></svg></button>
+<div id="debug-overlay" role="dialog" aria-label="Диагностика таджвида">
+  <pre id="debug-output">Нажмите «Запустить» для проверки.</pre>
+  <div id="debug-actions" style="flex-wrap:wrap;">
+    <button class="btn secondary" data-click='[["copyDebugOutput"]]'>Скопировать</button>
+    <button class="btn" data-click='[["runTajweedDiagnostics"]]'>API-тест</button>
+    <button class="btn secondary" data-click='[["testScreenTajweed","read"]]'>Тест openRead (112)</button>
+    <button class="btn secondary" data-click='[["testScreenTajweed","quran"]]'>Тест openQuran (112)</button>
+    <button class="btn secondary" data-click='[["@removeClass","debug-overlay","active"]]'>Закрыть</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./js/core/platform.js"></script>
+<script src="./js/core/feature-flags.js"></script>
+<script src="./js/core/storage-snapshot.js"></script>
+<script src="./js/architecture.js"></script>
+<script src="./js/smart-reminders.js"></script>
+<script src="./js/scholars.js"></script>
+<script src="./js/dalil.js"></script>
+<script src="./js/api.js"></script>
+<script src="./js/storage.js"></script>
+<script src="./js/components/guide.js"></script>
+<script src="./js/components/tafsir.js"></script>
+<script src="./js/components/audio.js"></script>
+<script src="./js/components/quran.js"></script>
+<script src="./js/components/reader.js"></script>
+<script src="./js/components/tasbih.js"></script>
+<script src="./js/components/dashboard.js"></script>
+<script src="./js/components/dua.js"></script>
+<script src="./js/components/hadith.js"></script>
+<script src="./js/components/night.js"></script>
+<script src="./js/components/memorize.js"></script>
+<script src="./js/components/progress.js"></script>
+<script src="./js/components/settings.js"></script>
+<script src="./js/graph-engine.js"></script>
+<script src="./js/components/path.js"></script>
+<script src="./js/components/search.js"></script>
+<script src="./js/components/scholar-modal.js"></script> <!-- НОВЫЙ ФАЙЛ -->
+<script src="./js/components/share.js"></script>
+<script src="./js/components/widgets.js"></script>
+<script src="./js/components/onboarding.js"></script>
+<script src="./js/deprecated.js"></script>
+<script src="./js/actions.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

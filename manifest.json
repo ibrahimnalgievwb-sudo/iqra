@@ -1,0 +1,73 @@
+{
+  "id": "./",
+  "name": "Iqra | Читай",
+  "short_name": "Iqra",
+  "description": "Коран, дуа, хадисы, тасбих и заучивание — офлайн.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#050505",
+  "categories": ["books", "education", "lifestyle"],
+  "shortcuts": [
+    {
+      "name": "Ночное чтение",
+      "short_name": "Ночь",
+      "description": "Суры, дуа и тасбих перед сном",
+      "url": "./?widget=night&autostart=1",
+      "icons": [
+        { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "Быстрый тасбих",
+      "short_name": "Тасбих",
+      "description": "Счётчик зикра в один тап",
+      "url": "./?widget=dhikr&autostart=1",
+      "icons": [
+        { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "Дневная цель",
+      "short_name": "Цель",
+      "description": "Сводка сегодняшнего зикра",
+      "url": "./?widget=stats&autostart=1",
+      "icons": [
+        { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "Аят и тафсир",
+      "short_name": "Коран",
+      "description": "Сура для размышления и тафсир",
+      "url": "./?widget=ayah&autostart=1",
+      "icons": [
+        { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }
+      ]
+    }
+  ],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
