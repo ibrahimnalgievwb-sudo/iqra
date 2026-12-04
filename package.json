@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 3000 --host 0.0.0.0",
-    "build": "vite build",
+    "build": "node scripts/sync-build-version.mjs && vite build",
+    "verify:version": "node scripts/sync-build-version.mjs --check",
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts"
   },

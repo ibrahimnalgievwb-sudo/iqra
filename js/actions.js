@@ -42,7 +42,8 @@
     'renderStandaloneWidgetMode', 'exitStandaloneWidgetMode',
     'saveToCloudVault', 'createNewCloudVault', 'restoreFromCloudVault', 'copyCloudVaultCode',
     'openShareAppModal', 'shareAppInvite', 'copyAppInviteText', 'copyAppLinkOnly',
-    'shareAppPosterCard', 'downloadSharePosterCard'
+    'shareAppPosterCard', 'downloadSharePosterCard',
+    'runPwaDiagnostics', 'exportCorruptedBackup', 'dismissCorruptedBackupNotice', 'renderCorruptedRecoveryBanner'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

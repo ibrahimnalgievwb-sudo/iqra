@@ -21,6 +21,7 @@ function openSettings() {
   renderSmartReminderSettings();
   renderReminders();
   if (typeof _syncCloudVaultUI === 'function') _syncCloudVaultUI();
+  if (typeof renderCorruptedRecoveryBanner === 'function') renderCorruptedRecoveryBanner();
   showScreen('screen-settings');
 }
 
@@ -457,6 +458,29 @@ function scheduleAutoTheme() {
   }, 300000);
 }
 
+function renderCorruptedRecoveryBanner() {
+  var slot = document.getElementById('settings-corrupted-recovery-slot');
+  if (!slot) return;
+  var hasRaw = false;
+  try {
+    var store = (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeStorage) ? IqraPlatform.safeStorage : localStorage;
+    hasRaw = !!store.getItem('iqra_corrupted_backup');
+  } catch (e) {}
+  if (!hasRaw) {
+    slot.innerHTML = '';
+    return;
+  }
+  slot.innerHTML =
+    '<div class="recovery-notice-card" role="region" aria-label="Резервная копия после сбоя">' +
+      '<div class="recovery-notice-title">Сохранена повреждённая копия данных</div>' +
+      '<div class="recovery-notice-sub">При запуске исходные данные не удалось прочитать целиком, поэтому мы сохранили их исходный текст отдельно и не удаляли. Вы можете скачать копию в файл.</div>' +
+      '<div class="recovery-notice-actions">' +
+        '<button type="button" class="btn secondary btn-inline" data-click=\'[["exportCorruptedBackup"]]\'>Скачать сохранённую копию</button>' +
+        '<button type="button" class="btn secondary btn-inline" data-click=\'[["dismissCorruptedBackupNotice"],["renderCorruptedRecoveryBanner"]]\'>Скрыть</button>' +
+      '</div>' +
+    '</div>';
+}
+
 /* ---------- DATA: EXPORT / IMPORT / RESET ---------- */
 function _csvSafeCell(val) {
   var s = String(val == null ? '' : val);
@@ -658,7 +682,7 @@ function validateImport(rawInput) {
   if (typeof IqraSnapshot !== 'undefined' && typeof IqraSnapshot.unwrapEnvelope === 'function') {
     unwrapped = IqraSnapshot.unwrapEnvelope(rawInput);
     if (!unwrapped) return null;
-  } else if (rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) && typeof rawInput.schemaVersion === 'number') {
+  } else if (rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) && (Object.prototype.hasOwnProperty.call(rawInput, 'payload') || (typeof rawInput.schemaVersion === 'number' && !Array.isArray(rawInput.tasbihs)))) {
     if (rawInput.schemaVersion !== 1 || !rawInput.payload || typeof rawInput.payload !== 'object' || Array.isArray(rawInput.payload)) return null;
     unwrapped = rawInput.payload;
   }

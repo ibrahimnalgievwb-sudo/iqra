@@ -9,6 +9,12 @@
 
 const STORAGE_KEY = 'iqra_data';
 const PRE_MIGRATION_BACKUP_KEY = 'iqra_data_pre_migration';
+const CORRUPTED_BACKUP_KEY = 'iqra_corrupted_backup';
+const CORRUPTED_BACKUP_TS_KEY = 'iqra_corrupted_backup_ts';
+const DATA_SCHEMA_VERSION = 2;
+if (typeof window !== 'undefined') window.DATA_SCHEMA_VERSION = DATA_SCHEMA_VERSION;
+const ROLLING_BACKUP_PREFIX = 'iqra_backup_v';
+const ROLLING_BACKUP_MAX = 3;
 function getAppShareUrl() {
   if (typeof getIqraBaseUrl === 'function') {
     var b = getIqraBaseUrl();
@@ -127,6 +133,7 @@ function serializeCompactState(appState) {
   }
   var mergedProgress = Object.assign({}, mapFromProg, mapFromQuran);
   var out = {
+    schemaVersion: (typeof st.schemaVersion === 'number' && isFinite(st.schemaVersion)) ? st.schemaVersion : DATA_SCHEMA_VERSION,
     tasbihs: Array.isArray(st.tasbihs) ? st.tasbihs : [],
     history: st.history || {},
     settings: st.settings || defaultSettings(),
@@ -174,31 +181,135 @@ function _safeStore() {
   };
 }
 
+function _saveRollingSnapshot(store, schemaVer, rawPayload) {
+  if (!store || !rawPayload) return;
+  try { store.setItem(PRE_MIGRATION_BACKUP_KEY, rawPayload); } catch (e) {}
+  try {
+    var key = ROLLING_BACKUP_PREFIX + String(schemaVer || 0) + '_' + String(Date.now());
+    store.setItem(key, rawPayload);
+    var allBackupKeys = store.keys()
+      .filter(function (k) { return k && k.indexOf(ROLLING_BACKUP_PREFIX) === 0; })
+      .sort();
+    if (allBackupKeys.length > ROLLING_BACKUP_MAX) {
+      var removeCount = allBackupKeys.length - ROLLING_BACKUP_MAX;
+      for (var i = 0; i < removeCount; i++) {
+        store.removeItem(allBackupKeys[i]);
+      }
+    }
+  } catch (e) {}
+}
+
+function runOrderedMigrations(s, rawBefore, store) {
+  if (!s || typeof s !== 'object') return s;
+  var startVer = (typeof s.schemaVersion === 'number' && isFinite(s.schemaVersion)) ? Math.floor(s.schemaVersion) : 0;
+  if (startVer > DATA_SCHEMA_VERSION) return s;
+
+  if (startVer < DATA_SCHEMA_VERSION && rawBefore && store) {
+    _saveRollingSnapshot(store, startVer, rawBefore);
+  }
+
+  // Step 0 -> 1: ensure containers + boolean migration tracking exist safely
+  if (startVer < 1) {
+    if (!s.migrations || typeof s.migrations !== 'object') s.migrations = {};
+    if (!Array.isArray(s.favorites)) s.favorites = [];
+    if (!Array.isArray(s.bookmarks)) s.bookmarks = [];
+    if (!s.quranProgress || typeof s.quranProgress !== 'object' || Array.isArray(s.quranProgress)) {
+      s.quranProgress = {};
+    }
+    s.schemaVersion = 1;
+  }
+
+  // Step 1 -> 2: compact quranProgress + schemaVersion v2 normalization (idempotent)
+  if ((s.schemaVersion || 0) < 2) {
+    s.schemaVersion = 2;
+  }
+
+  return s;
+}
+
+function exportCorruptedBackup() {
+  var store = _safeStore();
+  var raw = store.getItem(CORRUPTED_BACKUP_KEY);
+  if (!raw) return false;
+  try {
+    var blob = new Blob([raw], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'iqra_corrupted_recovery_' + todayKey() + '.txt';
+    a.click();
+    setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 1500);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function dismissCorruptedBackupNotice() {
+  var store = _safeStore();
+  store.removeItem(CORRUPTED_BACKUP_KEY);
+  store.removeItem(CORRUPTED_BACKUP_TS_KEY);
+  if (typeof window !== 'undefined') window.__iqraCorruptedRecovery = null;
+}
+
 function load() {
   let s = null;
   var store = _safeStore();
   var maxBytes = (typeof IqraSnapshot !== 'undefined' && IqraSnapshot.MAX_SNAPSHOT_BYTES) ? IqraSnapshot.MAX_SNAPSHOT_BYTES : (5 * 1024 * 1024);
+  var rawPrimaryForSnapshot = null;
   try {
     const raw = store.getItem(STORAGE_KEY);
     if (raw && raw.length <= maxBytes) {
+      rawPrimaryForSnapshot = raw;
       const parsedMain = (typeof safeJsonParseGuarded === 'function') ? safeJsonParseGuarded(raw) : JSON.parse(raw);
-      s = _stripProtoKeys(parsedMain, 0);
-      if (s && typeof s === 'object') {
-        const needsMigrationSnapshot = raw.indexOf('"quran":[') !== -1 || !s.migrations || !s.migrations.compactQuran_v1 || !s.migrations.sanitizeIds_v1;
+      var cleanMain = _stripProtoKeys(parsedMain, 0);
+      if (cleanMain && typeof cleanMain === 'object' && !Array.isArray(cleanMain)) {
+        s = cleanMain;
+        const needsMigrationSnapshot = raw.indexOf('"quran":[') !== -1 ||
+          !s.migrations || !s.migrations.compactQuran_v1 || !s.migrations.sanitizeIds_v1 ||
+          (typeof s.schemaVersion !== 'number' || s.schemaVersion < DATA_SCHEMA_VERSION);
         if (needsMigrationSnapshot) {
-          try { store.setItem(PRE_MIGRATION_BACKUP_KEY, raw); } catch (e) {}
+          _saveRollingSnapshot(store, typeof s.schemaVersion === 'number' ? s.schemaVersion : 0, raw);
         }
+      } else if (raw) {
+        try {
+          if (!store.getItem(CORRUPTED_BACKUP_KEY)) {
+            store.setItem(CORRUPTED_BACKUP_KEY, raw);
+            store.setItem(CORRUPTED_BACKUP_TS_KEY, String(Date.now()));
+          }
+          if (typeof window !== 'undefined') window.__iqraCorruptedRecovery = { ts: Date.now(), len: raw.length };
+        } catch (err) {}
       }
     }
-  } catch (e) { s = null; }
+  } catch (e) {
+    s = null;
+    try {
+      var badRaw = store.getItem(STORAGE_KEY);
+      if (badRaw && badRaw.length <= maxBytes) {
+        if (!store.getItem(CORRUPTED_BACKUP_KEY)) {
+          store.setItem(CORRUPTED_BACKUP_KEY, badRaw);
+          store.setItem(CORRUPTED_BACKUP_TS_KEY, String(Date.now()));
+        }
+        if (typeof window !== 'undefined') window.__iqraCorruptedRecovery = { ts: Date.now(), len: badRaw.length };
+      }
+    } catch (err) {}
+  }
   if (!s) {
     try {
-      const rawBackup = store.getItem(PRE_MIGRATION_BACKUP_KEY);
-      if (rawBackup && rawBackup.length <= maxBytes) {
-        const parsedBackup = (typeof safeJsonParseGuarded === 'function') ? safeJsonParseGuarded(rawBackup) : JSON.parse(rawBackup);
-        const cleanBackup = _stripProtoKeys(parsedBackup, 0);
-        if (cleanBackup && typeof cleanBackup === 'object') {
-          s = cleanBackup;
+      var candidateKeys = [PRE_MIGRATION_BACKUP_KEY];
+      var rollingKeys = store.keys()
+        .filter(function (k) { return k && k.indexOf(ROLLING_BACKUP_PREFIX) === 0; })
+        .sort()
+        .reverse();
+      candidateKeys = candidateKeys.concat(rollingKeys);
+      for (var bi = 0; bi < candidateKeys.length; bi++) {
+        var rawBackup = store.getItem(candidateKeys[bi]);
+        if (rawBackup && rawBackup.length <= maxBytes) {
+          var parsedBackup = (typeof safeJsonParseGuarded === 'function') ? safeJsonParseGuarded(rawBackup) : JSON.parse(rawBackup);
+          var cleanBackup = _stripProtoKeys(parsedBackup, 0);
+          if (cleanBackup && typeof cleanBackup === 'object' && !Array.isArray(cleanBackup) && Array.isArray(cleanBackup.tasbihs)) {
+            s = cleanBackup;
+            break;
+          }
         }
       }
     } catch (e) {}
@@ -211,8 +322,8 @@ function load() {
         if (raw && raw.length <= maxBytes) {
           const parsedRaw = (typeof safeJsonParseGuarded === 'function') ? safeJsonParseGuarded(raw) : JSON.parse(raw);
           const parsed = _stripProtoKeys(parsedRaw, 0);
-          if (parsed && typeof parsed === 'object') {
-            try { store.setItem(PRE_MIGRATION_BACKUP_KEY, raw); } catch (e) {}
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            _saveRollingSnapshot(store, 0, raw);
             s = parsed;
             break;
           }
@@ -222,6 +333,7 @@ function load() {
   }
   if (!s) {
     s = {
+      schemaVersion: DATA_SCHEMA_VERSION,
       tasbihs: cloneData(DEFAULT_TASBIHS),
       history: {},
       settings: defaultSettings(),
@@ -234,6 +346,7 @@ function load() {
       migrations: {}
     };
   }
+  runOrderedMigrations(s, rawPrimaryForSnapshot, store);
 
   var defSet = defaultSettings();
   s.settings = Object.assign(defSet, s.settings || {});
@@ -397,6 +510,12 @@ function saveNow() {
       store.setItem(STORAGE_KEY, payload);
     } else {
       localStorage.setItem(STORAGE_KEY, payload);
+    }
+    if (typeof IqraIdbMirror !== 'undefined' && IqraIdbMirror && typeof IqraIdbMirror.saveMirror === 'function') {
+      IqraIdbMirror.saveMirror(payload);
+      if (typeof IqraIdbMirror.requestPersistentStorage === 'function') {
+        IqraIdbMirror.requestPersistentStorage();
+      }
     }
   } catch (e) {
     if (e && (e.name === 'QuotaExceededError' || e.code === 22)) {

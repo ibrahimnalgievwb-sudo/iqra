@@ -1,4 +1,5 @@
-const SW_VERSION   = 'iqra-v493'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ */
+const SW_VERSION   = 'iqra-v494'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
+const BUILD_HASH   = 'a7459fc8fdc2';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -22,6 +23,7 @@ const PRECACHE_STATIC = [
   './css/tajweed.css',
   './css/polish.css',
   './js/core/platform.js',
+  './js/core/idb-mirror.js',
   './js/core/feature-flags.js',
   './js/core/storage-snapshot.js',
   './js/architecture.js',
@@ -159,6 +161,16 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.hostname === 'cloud.umami.is' || url.hostname === 'gateway.umami.is' || url.hostname === 'api-gateway.umami.dev' || url.hostname === 'analytics.umami.is') {
+    return;
+  }
+
+  /* Манифест свежести версии всегда идёт в обход HTTP и SW-кэша */
+  if (isSameOrigin && url.pathname.endsWith('/version.json')) {
+    event.respondWith(
+      fetch(req, { cache: 'no-store' }).catch(() =>
+        new Response('{"version":""}', { headers: { 'Content-Type': 'application/json' }, status: 503 })
+      )
+    );
     return;
   }
 

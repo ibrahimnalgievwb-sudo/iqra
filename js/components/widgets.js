@@ -111,25 +111,25 @@ function _getWidgetLiveBadge(id) {
 function _buildOsInstallStepsHtml(os, canNativePrompt) {
   if (os === 'ios') {
     return '<ol class="wm-steps">' +
-      '<li>Откройте нужный виджет ниже кнопкой <b>«Открыть и закрепить»</b> (или нажмите <b>«Добавить на экран Домой»</b> выше).</li>' +
+      '<li>Откройте нужный раздел ниже кнопкой <b>«Открыть и закрепить»</b> (или нажмите <b>«Добавить на экран Домой»</b> выше).</li>' +
       '<li>В нижней/верхней панели Safari нажмите кнопку <b>«Поделиться»</b> <svg class="ico ico-sm wm-inline-ico"><use href="#i-upload"/></svg>.</li>' +
-      '<li>Выберите <b>«На экран Домой»</b> → <b>«Добавить»</b> — на рабочем столе появится отдельная иконка виджета.</li>' +
+      '<li>Выберите <b>«На экран Домой»</b> → <b>«Добавить»</b> — на рабочем столе появится отдельный ярлык быстрого запуска.</li>' +
     '</ol>';
   }
   if (os === 'android') {
     return '<ol class="wm-steps">' +
       (canNativePrompt
-        ? '<li>Нажмите кнопку <b>«Установить Iqra и виджеты на экран «Домой»»</b> выше для мгновенной установки.</li>'
+        ? '<li>Нажмите кнопку <b>«Установить Iqra и ярлыки на экран «Домой»»</b> выше для мгновенной установки.</li>'
         : '<li>Нажмите меню браузера <b>«⋮»</b> → <b>«Добавить на гл. экран»</b> (или <b>«Установить приложение»</b>).</li>') +
-      '<li><b>Отдельный виджет-ярлык:</b> нажмите у карточки ниже <b>«Открыть и закрепить»</b>, а затем в меню браузера выберите <b>«Добавить на гл. экран»</b> → <b>«Создать ярлык»</b>.</li>' +
+      '<li><b>Отдельный быстрый ярлык:</b> нажмите у карточки ниже <b>«Открыть и закрепить»</b>, а затем в меню браузера выберите <b>«Добавить на гл. экран»</b> → <b>«Создать ярлык»</b>.</li>' +
       '<li><b>Быстрые ярлыки на иконке:</b> удерживайте палец на иконке <b>Iqra</b> на экране телефона, чтобы сразу открыть Тасбих, Ночь, Цель или Коран.</li>' +
     '</ol>';
   }
   return '<ol class="wm-steps">' +
     (canNativePrompt
-      ? '<li>Нажмите кнопку <b>«Установить Iqra и виджеты на экран «Домой»»</b> выше.</li>'
+      ? '<li>Нажмите кнопку <b>«Установить Iqra и ярлыки на экран «Домой»»</b> выше.</li>'
       : '<li>Нажмите значок установки приложения в адресной строке Chrome / Edge (или меню <b>«Поделиться → Добавить в Dock»</b> в Safari).</li>') +
-    '<li>Чтобы закрепить конкретный виджет отдельным окном или ярлыком, нажмите <b>«Открыть и закрепить»</b> у нужной карточки ниже.</li>' +
+    '<li>Чтобы закрепить конкретный раздел отдельным окном или ярлыком, нажмите <b>«Открыть и закрепить»</b> у нужной карточки ниже.</li>' +
   '</ol>';
 }
 
@@ -146,12 +146,12 @@ function _buildInstallCardHtml() {
   if (!env.isStandalone && env.canNativePrompt) {
     ctaBtnHtml =
       '<button type="button" class="btn wm-install-cta" id="wm-native-install-btn" onclick="installWidgetOrApp()">' +
-        '<svg class="ico ico-sm"><use href="#i-download"/></svg>Установить Iqra и виджеты на экран «Домой»' +
+        '<svg class="ico ico-sm"><use href="#i-download"/></svg>Установить Iqra и ярлыки на экран «Домой»' +
       '</button>';
   } else if (!env.isStandalone) {
     var guidedLabel = (activeOs === 'ios')
       ? 'Установить на экран «Домой» (iOS)'
-      : 'Установить приложение и виджеты';
+      : 'Установить приложение и ярлыки';
     ctaBtnHtml =
       '<button type="button" class="btn wm-install-cta" id="wm-native-install-btn" onclick="installWidgetOrApp()">' +
         '<svg class="ico ico-sm"><use href="#i-download"/></svg>' + guidedLabel +
@@ -162,10 +162,10 @@ function _buildInstallCardHtml() {
       '</div>';
   } else {
     ctaBtnHtml =
-      '<div class="wm-installed-note">Приложение установлено. Чтобы вывести отдельный ярлык виджета на экран телефона, откройте его в браузере (Safari / Chrome) и выберите <b>«На экран Домой»</b>, либо удерживайте иконку <b>Iqra</b> на рабочем столе.</div>' +
+      '<div class="wm-installed-note">Приложение установлено. Чтобы вывести отдельный ярлык быстрого запуска на экран телефона, откройте его в браузере (Safari / Chrome) и выберите <b>«На экран Домой»</b>, либо удерживайте иконку <b>Iqra</b> на рабочем столе.</div>' +
       '<div class="wm-cta-row">' +
         '<button type="button" class="btn wm-install-cta" id="wm-native-install-btn" onclick="shareWidgetForPin(\'dhikr\')">' +
-          '<svg class="ico ico-sm"><use href="#i-share"/></svg>Вывести ярлык виджета' +
+          '<svg class="ico ico-sm"><use href="#i-share"/></svg>Вывести ярлык на экран' +
         '</button>' +
         '<a class="btn secondary sw-browser-btn" href="' + escAttr(_resolveWidgetFullUrl('./?widget=dhikr&autostart=1')) + '" target="_blank" rel="noopener noreferrer">Открыть в Safari / браузере</a>' +
       '</div>';
@@ -173,9 +173,9 @@ function _buildInstallCardHtml() {
 
   var honestNoteHtml =
     '<div class="wm-honest-note">' +
-      '<div class="wm-honest-title">Как работают виджеты в Iqra</div>' +
+      '<div class="wm-honest-title">Как работают карточки и ярлыки в Iqra</div>' +
       '<ul class="wm-honest-list">' +
-        '<li><b>1. Карточки в приложении</b> — живые мини-виджеты на главной вкладке без ограничений.</li>' +
+        '<li><b>1. Карточки в приложении</b> — живые мини-блоки прогресса на главной вкладке без ограничений.</li>' +
         '<li><b>2. Ярлыки экрана «Домой»</b> — открываются как быстрые PWA-окна (?widget=...) или через удержание иконки <b>Iqra</b>.</li>' +
         '<li><b>3. Живые системные виджеты ОС (WidgetKit / AppWidget)</b> — системное ограничение iOS и Android: браузерный PWA технически не может размещать нативные системные виджеты рабочего стола без нативного приложения.</li>' +
       '</ul>' +
@@ -506,8 +506,8 @@ function renderDashboardWidgets() {
 
   slot.innerHTML =
     '<div class="widgets-head-bar">' +
-      '<span class="whb-title">Быстрые виджеты</span>' +
-      '<button type="button" class="whb-btn" onclick="openWidgetsModal()">Настроить и установить</button>' +
+      '<span class="whb-title">Быстрые карточки</span>' +
+      '<button type="button" class="whb-btn" onclick="openWidgetsModal()">Настроить и закрепить</button>' +
     '</div>' +
     '<div class="dash-widgets-grid">' + cards + '</div>';
 }
@@ -555,12 +555,12 @@ function openWidgetsModal() {
       '<button type="button" class="sm-close" aria-label="Закрыть" onclick="closeModal()"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
     '</div>' +
     '<div class="wm-head">' +
-      '<h2 class="wm-title">Виджеты и экран «Домой»</h2>' +
-      '<div class="wm-sub">Установите Iqra на главный экран телефона или откройте отдельный виджет и закрепите его ярлыком</div>' +
+      '<h2 class="wm-title">Карточки и ярлыки на экран «Домой»</h2>' +
+      '<div class="wm-sub">Установите Iqra на главный экран телефона или закрепите отдельный ярлык быстрого запуска</div>' +
     '</div>' +
     '<div class="wm-scroll">' +
       '<div id="wm-install-slot">' + _buildInstallCardHtml() + '</div>' +
-      '<div class="wm-sec-label">Отдельные виджеты (ярлык на экран телефона)</div>' +
+      '<div class="wm-sec-label">Отдельные быстрые ярлыки (на экран телефона)</div>' +
       '<div class="wm-shortcuts">' + standaloneHtml + '</div>' +
       '<div class="wm-sec-label wm-sec-gap">Карточки на главном экране в приложении</div>' +
       '<div class="wm-toggles">' + togglesHtml + '</div>' +

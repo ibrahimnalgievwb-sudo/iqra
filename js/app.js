@@ -47,15 +47,17 @@ function _appSafeStoreSet(key, val) {
   if (isIOS) document.documentElement.classList.add('is-ios');
 })();
 
-/* ---------- VIEWPORT RESIZE HELPER ---------- */
+/* ---------- VIEWPORT RESIZE & GEOMETRY HELPER ---------- */
 (function fixViewportHeight(){
   var supportsDvh = false;
   try {
     supportsDvh = (typeof CSS !== 'undefined' && typeof CSS.supports === 'function') && CSS.supports('height', '100dvh');
   } catch(e) {}
-  if (supportsDvh) return;
   function syncHeight(){
-    if (!document.body) return;
+    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.applyViewportGeometry === 'function') {
+      IqraPlatform.applyViewportGeometry();
+    }
+    if (supportsDvh || !document.body) return;
     if (window.visualViewport) {
       document.body.style.height = window.visualViewport.height + 'px';
     } else {
@@ -708,6 +710,55 @@ async function runTajweedDiagnostics() {
   showDebugResult(out.join('\n'));
 }
 
+function runPwaDiagnostics() {
+  var geo = (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.applyViewportGeometry === 'function')
+    ? IqraPlatform.applyViewportGeometry()
+    : { mode: 'unknown', envTop: 0, systemGap: 0, safeTop: '0px', resolvedSafeTopPx: 0, isStandalone: _isStandaloneInstalled(), insets: { top: 0, right: 0, bottom: 0, left: 0 } };
+  var vv = window.visualViewport ? {
+    width: Math.round(window.visualViewport.width),
+    height: Math.round(window.visualViewport.height),
+    offsetTop: Math.round(window.visualViewport.offsetTop || 0),
+    scale: window.visualViewport.scale || 1
+  } : null;
+  var metaTc = document.querySelector('meta[name="theme-color"]');
+  var activeHeader = document.querySelector('#read-mode.active > .fs-header, .screen.active > .header');
+  var bodyRect = document.body ? document.body.getBoundingClientRect() : null;
+  var headerRect = activeHeader ? activeHeader.getBoundingClientRect() : null;
+  var headerCs = activeHeader ? getComputedStyle(activeHeader) : null;
+  var htmlCs = getComputedStyle(document.documentElement);
+  var bodyCs = document.body ? getComputedStyle(document.body) : null;
+  var displayMode = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    ? 'standalone'
+    : ((window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ? 'fullscreen' : 'browser');
+  var persistStatus = (typeof IqraIdbMirror !== 'undefined' && typeof IqraIdbMirror.getPersistStatus === 'function')
+    ? IqraIdbMirror.getPersistStatus()
+    : 'n/a';
+  var hasCorrupted = false;
+  try { hasCorrupted = !!_appSafeStoreGet('iqra_corrupted_backup'); } catch (e) {}
+
+  var lines = [
+    '=== IQRA PWA DIAGNOSTICS ===',
+    'Time: ' + new Date().toISOString(),
+    'Version: ' + (window.IQRA_VERSION || 'unknown') + ' (hash: ' + (window.IQRA_BUILD_HASH || 'n/a') + ')',
+    'SchemaVersion: ' + (typeof state !== 'undefined' && state ? state.schemaVersion : 'n/a'),
+    'Platform: ' + _detectInstallPlatform() + ' | display-mode: ' + displayMode + ' | navigator.standalone: ' + !!(navigator && navigator.standalone === true),
+    'Geometry: data-geometry=' + geo.mode + ' | --safe-top=' + geo.safeTop + ' (' + geo.resolvedSafeTopPx + 'px) | systemGap=' + geo.systemGap + 'px',
+    'env(safe-area-inset): T=' + Math.round(geo.insets.top) + ' R=' + Math.round(geo.insets.right) + ' B=' + Math.round(geo.insets.bottom) + ' L=' + Math.round(geo.insets.left),
+    'Window inner: ' + window.innerWidth + 'x' + window.innerHeight + ' | Screen: ' + screen.width + 'x' + screen.height,
+    'visualViewport: ' + (vv ? (vv.width + 'x' + vv.height + ' offsetTop=' + vv.offsetTop + ' scale=' + vv.scale) : 'n/a'),
+    'Theme: data-theme=' + (document.documentElement.getAttribute('data-theme') || 'none') + ' | theme-color=' + (metaTc ? metaTc.getAttribute('content') : 'none'),
+    'Computed BG: html=' + htmlCs.backgroundColor + ' | body=' + (bodyCs ? bodyCs.backgroundColor : 'n/a'),
+    'Body rect: ' + (bodyRect ? ('top=' + Math.round(bodyRect.top) + ' h=' + Math.round(bodyRect.height)) : 'n/a'),
+    'Active Header: ' + (headerRect ? ('top=' + Math.round(headerRect.top) + ' h=' + Math.round(headerRect.height) + ' padTop=' + headerCs.paddingTop + ' bg=' + headerCs.backgroundColor + ' blur=' + (headerCs.backdropFilter || headerCs.webkitBackdropFilter || 'none')) : 'none'),
+    'SW controller: ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'yes' : 'no'),
+    'Storage persist: ' + persistStatus + ' | Corrupted backup: ' + (hasCorrupted ? 'present' : 'none'),
+    '=== END ==='
+  ];
+  showDebugResult(lines.join('\n'));
+  return lines.join('\n');
+}
+window.runPwaDiagnostics = runPwaDiagnostics;
+
 async function testScreenTajweed(kind) {
   try { closeRead(); } catch(e) {}
   try { closeMemorize(); } catch(e) {}
@@ -795,9 +846,109 @@ function initApp() {
   }
 }
 
+function applyPublicHashRoute(rawHash) {
+  try {
+    var raw = String(rawHash || (typeof location !== 'undefined' ? location.hash : '') || '').trim();
+    if (!raw || raw.indexOf('#/') !== 0) return false;
+    var qIdx = raw.indexOf('?');
+    var routePart = qIdx >= 0 ? raw.slice(2, qIdx) : raw.slice(2);
+    var queryPart = qIdx >= 0 ? raw.slice(qIdx + 1) : '';
+    var segs = routePart.split('/').map(function (s) { return decodeURIComponent(s).trim(); }).filter(Boolean);
+    var head = segs[0] || 'home';
+    var arg = segs[1] || '';
+    var refSource = '';
+    if (queryPart) {
+      try { refSource = new URLSearchParams(queryPart).get('ref') || ''; } catch (e) {}
+    }
+    if (refSource && /^[a-zA-Z0-9_-]{1,24}$/.test(refSource) && typeof trackUmamiEvent === 'function') {
+      trackUmamiEvent('opened_via_share', { ref: refSource, route: head });
+    }
+    if (head === 'home' || head === 'dashboard') { switchTab('dashboard'); return true; }
+    if (head === 'path') { switchTab('path'); return true; }
+    if (head === 'library') { switchTab('library'); return true; }
+    if (head === 'tasbih') { switchTab('tasbih'); return true; }
+    if (head === 'night') { if (typeof goNightList === 'function') goNightList(); return true; }
+    if (head === 'progress') { switchTab('cal'); return true; }
+    if (head === 'settings') { if (typeof openSettings === 'function') openSettings(); return true; }
+    if (head === 'quran') {
+      if (arg && /^[a-zA-Z0-9_-]{1,80}$/.test(arg)) {
+        var qId = /^\d+$/.test(arg) ? ('q' + arg) : arg;
+        if (typeof getQuranById === 'function' && getQuranById(qId) && typeof openQuran === 'function') {
+          openQuran(qId);
+          return true;
+        }
+      }
+      switchTab('quran');
+      return true;
+    }
+    if (head === 'dua' && arg && /^[a-zA-Z0-9_-]{1,80}$/.test(arg) && typeof openDua === 'function') {
+      openDua(arg);
+      return true;
+    }
+    if (head === 'hadith' && arg && /^[a-zA-Z0-9_-]{1,80}$/.test(arg) && typeof openHadith === 'function') {
+      openHadith(arg);
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+window.applyPublicHashRoute = applyPublicHashRoute;
+
+function _promptCorruptedRecoveryIfNeeded() {
+  if (!window.__iqraCorruptedRecovery) return;
+  if (typeof showMarkToast === 'function') {
+    showMarkToast('Исходная копия данных сохранена в Настройках → Данные', 4500);
+  }
+  var modal = document.getElementById('modal-content');
+  var bg = document.getElementById('modal-bg');
+  if (!modal || !bg || bg.classList.contains('active')) return;
+  if (typeof _resetModalShell === 'function') _resetModalShell();
+  modal.innerHTML =
+    '<h2>Восстановление данных</h2>' +
+    '<div style="font-size:14px;color:var(--muted);margin-bottom:16px;line-height:1.5">' +
+      'При запуске локальную запись не удалось прочитать целиком. Мы сохранили исходный текст копии без удаления и восстановили доступный резерв.' +
+    '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:8px;">' +
+      '<button type="button" class="btn" data-click=\'[["exportCorruptedBackup"],["closeModal"]]\'>Скачать сохранённую копию</button>' +
+      '<button type="button" class="btn secondary" data-click=\'[["closeModal"]]\'>Продолжить</button>' +
+    '</div>';
+  bg.classList.add('active');
+}
+
 async function _boot() {
   try {
     await loadAllData();
+    var primaryRaw = _appSafeStoreGet('iqra_data');
+    var primaryValid = false;
+    if (primaryRaw && typeof primaryRaw === 'string') {
+      try {
+        var parsedPrimary = (typeof safeJsonParseGuarded === 'function') ? safeJsonParseGuarded(primaryRaw) : JSON.parse(primaryRaw);
+        primaryValid = !!(parsedPrimary && typeof parsedPrimary === 'object' && !Array.isArray(parsedPrimary));
+      } catch (e) {
+        primaryValid = false;
+      }
+      if (!primaryValid) {
+        try {
+          if (!_appSafeStoreGet('iqra_corrupted_backup')) {
+            _appSafeStoreSet('iqra_corrupted_backup', primaryRaw);
+            _appSafeStoreSet('iqra_corrupted_backup_ts', String(Date.now()));
+          }
+          window.__iqraCorruptedRecovery = { ts: Date.now(), len: primaryRaw.length };
+        } catch (e) {}
+      }
+    }
+    if ((!primaryRaw || !primaryValid) && typeof IqraIdbMirror !== 'undefined' && typeof IqraIdbMirror.loadMirror === 'function') {
+      try {
+        var mirrorRaw = await IqraIdbMirror.loadMirror();
+        if (mirrorRaw && typeof mirrorRaw === 'string') {
+          var parsedMirror = (typeof safeJsonParseGuarded === 'function') ? safeJsonParseGuarded(mirrorRaw) : JSON.parse(mirrorRaw);
+          if (parsedMirror && typeof parsedMirror === 'object' && !Array.isArray(parsedMirror)) {
+            _appSafeStoreSet('iqra_data', mirrorRaw);
+            window.__iqraMirrorRestored = true;
+          }
+        }
+      } catch (e) {}
+    }
     state = load();
     try {
       const qs = new URLSearchParams(location.search);
@@ -811,14 +962,21 @@ async function _boot() {
       }
     } catch (e) {}
     initDebugMode();
+    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.applyViewportGeometry === 'function') {
+      IqraPlatform.applyViewportGeometry();
+    }
     initApp();
+    if (window.__iqraMirrorRestored && typeof showMarkToast === 'function') {
+      showMarkToast('Данные восстановлены из резервного слоя', 3200);
+    }
     var widgetParam = '';
+    var qsAction = '';
     try {
       const qs2 = new URLSearchParams(location.search);
       const rawWidget = qs2.get('widget') || '';
       const allowedWidgets = ['dhikr', 'night', 'stats', 'ayah'];
       widgetParam = allowedWidgets.indexOf(rawWidget) !== -1 ? rawWidget : '';
-      const qsAction = qs2.get('smart_action') || '';
+      qsAction = qs2.get('smart_action') || '';
       if (widgetParam && typeof renderStandaloneWidgetMode === 'function') {
         state.migrations.onboarded = true;
         renderStandaloneWidgetMode(widgetParam);
@@ -831,9 +989,17 @@ async function _boot() {
         }
       }
     } catch (e) {}
+    if (!widgetParam && !qsAction && location.hash && location.hash.indexOf('#/') === 0) {
+      applyPublicHashRoute(location.hash);
+    }
     if (!widgetParam) {
-      if (!state.migrations.onboarded) setTimeout(startOnboarding, 200);
-      else setTimeout(checkSmartBrowserNotification, 1200);
+      if (window.__iqraCorruptedRecovery) {
+        setTimeout(_promptCorruptedRecoveryIfNeeded, 350);
+      } else if (!state.migrations.onboarded) {
+        setTimeout(startOnboarding, 200);
+      } else {
+        setTimeout(checkSmartBrowserNotification, 1200);
+      }
     }
   } catch (e) {
     console.error('Ошибка загрузки данных:', e);
@@ -887,14 +1053,19 @@ document.getElementById('opt-goal-notify').addEventListener('change', e=>{ state
 
 /* ---------- GLOBAL EVENT LISTENERS ---------- */
 window.addEventListener('pagehide', () => {
+  var hadDirty = (typeof _saveTimer !== 'undefined' && _saveTimer !== null) || !!activeId || !!activeReadId;
   if (activeReadId) {
     const b = document.getElementById('read-body');
     if (b && state.settings.readScrolls) state.settings.readScrolls[activeReadId] = b.scrollTop || 0;
     if (b && state.settings.readAyah) state.settings.readAyah[activeReadId] = currentAyahIdx();
   }
-  saveNow();
+  if (hadDirty && typeof saveNow === 'function' && state) saveNow();
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && typeof _saveTimer !== 'undefined' && _saveTimer !== null && typeof saveNow === 'function' && state) {
+    saveNow();
+  }
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.settings.theme === 'auto') applyTheme(); });
 document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible' && activeId && state.settings.wakeLock) requestWakeLock(); });
 document.addEventListener('visibilitychange', () => {
@@ -931,16 +1102,42 @@ document.addEventListener('keydown', (e) => {
 })();
 
 /* ---------- SERVICE WORKER ---------- */
+var _lastUserInputTs = 0;
+if (typeof document !== 'undefined') {
+  ['input', 'keydown', 'pointerdown'].forEach(function (evName) {
+    document.addEventListener(evName, function () { _lastUserInputTs = Date.now(); }, { passive: true });
+  });
+}
+
+function _isSafeToAutoReload() {
+  try {
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) {
+      return false;
+    }
+    if (_lastUserInputTs && (Date.now() - _lastUserInputTs) < 2500) {
+      return false;
+    }
+  } catch (e) {}
+  return true;
+}
+
 if ('serviceWorker' in navigator) {
   var _swRefreshing = false;
   var _swReg = null;
   var _wasControlledAtBoot = !!navigator.serviceWorker.controller;
   var _pendingSwUpgrade = false;
+  var _swReloadRetries = 0;
 
-  /* При реальном обновлении SW аккуратно перезагружаем PWA один раз (с защитой от цикла),
-     чтобы установленное приложение сразу получило свежие стили и скрипты. */
+  /* При реальном обновлении SW аккуратно перезагружаем PWA в безопасный момент (после saveNow(),
+     не посреди ввода или счёта тасбиха), чтобы пользователь получил новую версию без потери данных. */
   function swReload() {
     if (!_wasControlledAtBoot || !_pendingSwUpgrade || _swRefreshing) return;
+    if (!_isSafeToAutoReload() && _swReloadRetries < 6) {
+      _swReloadRetries++;
+      setTimeout(swReload, 2500);
+      return;
+    }
     _pendingSwUpgrade = false;
     _swRefreshing = true;
     try {
@@ -958,6 +1155,24 @@ if ('serviceWorker' in navigator) {
     showMarkToast('Доступно обновление. Перезагрузите приложение.', 5000);
     setTimeout(function(){ _swRefreshing = false; }, 30000);
   }
+
+  async function checkVersionManifest() {
+    try {
+      var vUrl = (typeof iqraResolveUrl === 'function') ? iqraResolveUrl('./version.json') : './version.json';
+      var res = await fetch(vUrl + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!res || !res.ok) return false;
+      var manifest = await res.json();
+      var localHash = window.IQRA_BUILD_HASH || '';
+      if (manifest && manifest.buildHash && localHash && localHash !== 'pending' && manifest.buildHash !== localHash) {
+        if (_swReg && typeof _swReg.update === 'function') {
+          try { await _swReg.update(); } catch (e) {}
+        }
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  window.checkVersionManifest = checkVersionManifest;
 
   function activateWaiting(reg) {
     if (!reg) return;
@@ -994,20 +1209,28 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg) {
       handleUpdate(reg);
       try { reg.update(); } catch(e) {}
+      checkVersionManifest();
       setInterval(function() {
         if (document.visibilityState !== 'visible') return;
         try { reg.update(); } catch(e) {}
+        checkVersionManifest();
       }, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', function() {
         if (document.visibilityState === 'visible') {
+          if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.applyViewportGeometry === 'function') {
+            IqraPlatform.applyViewportGeometry();
+          }
           try { reg.update(); } catch(e) {}
+          checkVersionManifest();
         }
       });
       window.addEventListener('focus', function() {
         try { reg.update(); } catch(e) {}
+        checkVersionManifest();
       });
       window.addEventListener('online', function() {
         try { reg.update(); } catch(e) {}
+        checkVersionManifest();
       });
     }).catch(function() {});
   });
@@ -1099,6 +1322,33 @@ if ('serviceWorker' in navigator) {
     if (s0) history.replaceState({ screen: s0 }, '');
   } catch(e) {}
 
+  function _publicHashForState(st) {
+    if (!st || !st.screen) return '#/home';
+    var map = {
+      'screen-dashboard': '#/home',
+      'screen-quran': '#/quran',
+      'screen-path': '#/path',
+      'screen-library': '#/library',
+      'screen-tasbih': '#/tasbih',
+      'screen-night': '#/night',
+      'screen-cal': '#/progress',
+      'screen-settings': '#/settings'
+    };
+    if (st.screen === 'screen-quran-detail' && st.quranId) return '#/quran/' + encodeURIComponent(st.quranId);
+    if (st.screen === 'screen-dua-detail' && st.duaId) return '#/dua/' + encodeURIComponent(st.duaId);
+    if (st.screen === 'screen-hadith-detail' && st.hadithId) return '#/hadith/' + encodeURIComponent(st.hadithId);
+    return map[st.screen] || '#/home';
+  }
+
+  function _historyUrlForHash(hashStr) {
+    try {
+      if (typeof location !== 'undefined' && location && location.pathname) {
+        return location.pathname + (location.search || '') + hashStr;
+      }
+    } catch (e) {}
+    return hashStr;
+  }
+
   var _showScreen = window.showScreen;
   window.showScreen = function(id) {
     if (!going) {
@@ -1120,7 +1370,10 @@ if ('serviceWorker' in navigator) {
         if (activeDuaId) st.duaId = activeDuaId;
         if (activeHadithId) st.hadithId = activeHadithId;
         if (typeof activeNightId === 'number') st.nightId = activeNightId;
-        try { history.pushState(st, ''); } catch(e) {}
+        try {
+          var nextHash = _publicHashForState(st);
+          history.pushState(st, '', _historyUrlForHash(nextHash));
+        } catch(e) {}
       }
     }
     return _showScreen.apply(this, arguments);
@@ -1279,6 +1532,13 @@ if ('serviceWorker' in navigator) {
   window.goBack = function() {
     try { history.back(); } catch(e) {}
   };
+
+  window.addEventListener('hashchange', function () {
+    if (going) return;
+    if (location.hash && location.hash.indexOf('#/') === 0) {
+      applyPublicHashRoute(location.hash);
+    }
+  });
 })();
 
 /* ---------- PWA INSTALL & WIDGET PINNING ---------- */

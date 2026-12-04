@@ -26,6 +26,14 @@ function _shareAppUrl() {
   return '';
 }
 
+function _buildDeepShareUrl(routePath) {
+  var base = getCanonicalShareAppUrl().replace(/#.*$/, '');
+  if (base && base.charAt(base.length - 1) !== '/') base += '/';
+  if (!routePath) return base || 'https://e-iqra.ru/';
+  var clean = routePath.charAt(0) === '/' ? routePath : ('/' + routePath);
+  return (base || 'https://e-iqra.ru/') + '#' + clean;
+}
+
 function buildShareText(item) {
   var parts = [];
   if (item.title) parts.push(item.title);
@@ -143,8 +151,9 @@ function shareAyah(itemId, ayahIdx) {
   if (!item) return;
   var text = buildShareTextAyah(item, ayahIdx);
   var title = item.title;
+  var shareUrl = _buildDeepShareUrl('/quran/' + itemId);
   if (navigator.share) {
-    navigator.share({ title: title, text: text })
+    navigator.share({ title: title, text: text, url: shareUrl })
       .then(function() {
         trackEvent('share_ayah/' + itemId + '/' + ayahIdx, 'Репост аята: ' + title);
         if (typeof trackUmamiEvent === 'function') trackUmamiEvent('share_clicked', { target: 'ayah', method: 'native', itemId: itemId });
@@ -167,8 +176,11 @@ function shareItem(type, id) {
   var title = item.title || item.transcription || 'Iqra | Читай';
   var safeShareId = (type === 'tasbih' && item.custom) ? 'custom' : id;
   var safeShareTitle = (type === 'tasbih' && item.custom) ? 'пользовательский зикр' : title;
+  var shareUrl = (type === 'quran' || type === 'dua' || type === 'hadith')
+    ? _buildDeepShareUrl('/' + type + '/' + id)
+    : (type === 'tasbih' ? _buildDeepShareUrl('/tasbih') : getCanonicalShareAppUrl());
   if (navigator.share) {
-    navigator.share({ title: title, text: text }).then(function() {
+    navigator.share({ title: title, text: text, url: shareUrl }).then(function() {
       trackEvent('share/' + type + '/' + safeShareId, 'Репост: ' + safeShareTitle);
       if (typeof trackUmamiEvent === 'function') trackUmamiEvent('share_clicked', { target: type, method: 'native', itemId: safeShareId });
     }).catch(function() {});
@@ -348,7 +360,7 @@ function _generateSharePosterBlob(url) {
 
     // 8. Architectural feature rows
     var rows = [
-      ['Вкладка «Путь» (Умная книга)', 'Сердце Iqra: темы, состояния души и граф знаний'],
+      ['Вкладка «Путь» (Умная книга)', 'Темы, состояния души и живые связи знаний'],
       ['Все 114 сур и аудио Корана', 'Мединский мусхаф, таджвид, тафсир Ибн Касира и чтец аль-Афаси'],
       ['Заучивание, азкары, дуа и тасбих', 'Работает офлайн с сохранением истории и резервным сейфом']
     ];

@@ -1345,8 +1345,9 @@ test('iOS standalone fullscreen eliminates top blur and triple safe-area stackin
   assert.ok(/\.fullscreen\s*\{[^}]*padding-top:\s*0\s*;/s.test(layoutCss), '.fullscreen must avoid duplicating top safe-area above .fs-header');
   assert.ok(/#read-mode\.fullscreen\s*\{[^}]*padding-top:\s*env\(safe-area-inset-top,\s*0px\)/s.test(layoutCss), '#read-mode must guard top safe-area so scrolled Focus Mode ayahs never pass behind status bar');
   assert.ok(/\.header\s*\{[^}]*padding:\s*calc\(10px \+ env\(safe-area-inset-top,\s*0px\)\)/s.test(layoutCss), '.header must keep exact single safe-area top padding');
-  assert.ok(/\.header\.dash-header\s*\{[^}]*padding-top:\s*calc\(8px \+ env\(safe-area-inset-top,\s*0px\)\)/s.test(polishCss), '.header.dash-header must keep exact single safe-area top padding');
+  assert.ok(/\.header\.dash-header\s*\{[^}]*padding-top:\s*calc\(8px \+ var\(--safe-top,\s*0px\)\)/s.test(polishCss), '.header.dash-header must use single adaptive --safe-top token');
   assert.equal(/setAttribute\(\s*['"]content['"]\s*,\s*['"]black['"]/.test(settingsJs), false, 'settings.js must never flip apple-mobile-web-app-status-bar-style dynamically');
+  assert.equal(/apple-mobile-web-app-status-bar-style/i.test(indexHtml), false, 'index.html must omit deprecated apple-mobile-web-app-status-bar-style meta');
   assert.ok(indexHtml.includes('document.documentElement.style.backgroundColor'), 'Boot theme script must sync root backgroundColor cleanly');
 });
 
@@ -1522,7 +1523,7 @@ test('Storage preserves pre-migration snapshot, recovers from corrupted primary 
   assert.ok(appJs.includes("window.addEventListener('online'"), 'app.js must check for SW updates immediately when network returns online');
 });
 
-test('iOS standalone status bar guard, blur suppressor, valid CSS and 40px top clearance eliminate blur; Path tab omits heart-of-app phrasing', () => {
+test('Adaptive top safe-area (--safe-top), blur suppressor, valid CSS, and Path copy without heart-of-app phrasing', () => {
   const indexHtml = fs.readFileSync(path.join(IQRA_ROOT, 'index.html'), 'utf8');
   const polishCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/polish.css'), 'utf8');
   const settingsJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/components/settings.js'), 'utf8');
@@ -1531,6 +1532,7 @@ test('iOS standalone status bar guard, blur suppressor, valid CSS and 40px top c
   assert.ok(indexHtml.includes('ios-status-bar-guard'), 'index.html must include .ios-status-bar-guard element');
   assert.ok(indexHtml.includes('ios-blur-suppressor'), 'index.html must include .ios-blur-suppressor element');
   assert.ok(indexHtml.includes('navigator.standalone===true'), 'index.html must detect navigator.standalone for iOS PWA');
+  assert.equal(/apple-mobile-web-app-status-bar-style/i.test(indexHtml), false, 'index.html must not keep deprecated apple-mobile-web-app-status-bar-style');
   assert.ok(polishCss.includes('.ios-status-bar-guard'), 'polish.css must define .ios-status-bar-guard styles');
   assert.ok(polishCss.includes('.ios-blur-suppressor'), 'polish.css must define .ios-blur-suppressor styles');
   assert.ok(polishCss.includes('-webkit-background-clip: text'), '.ios-blur-suppressor must expose opaque background-color via background-clip: text');
@@ -1548,13 +1550,210 @@ test('iOS standalone status bar guard, blur suppressor, valid CSS and 40px top c
   }
   assert.equal(depth, 0, 'polish.css must have balanced curly braces');
 
-  assert.ok(polishCss.includes('padding-top: calc(40px + env(safe-area-inset-top, 0px))'), 'polish.css must clear WebKit top progressive blur in standalone');
-  assert.ok(/#read-mode\s*>\s*\.fs-body\s*\{\s*padding-top:\s*108px\s*!important;/.test(polishCss), '#read-mode > .fs-body must not double-stack env(safe-area-inset-top)');
+  assert.equal(polishCss.includes('calc(40px + env(safe-area-inset-top'), false, 'polish.css must NOT hardcode fixed 40px top clearance hacks');
+  assert.ok(/#read-mode\.fullscreen\s*\{[^}]*padding-top:\s*var\(--safe-top,\s*0px\)/s.test(polishCss), '#read-mode.fullscreen must use --safe-top');
+  assert.ok(/html\[data-geometry="system"\]\s*\.ios-status-bar-guard[\s\S]*height:\s*0\s*;/s.test(polishCss), 'system/double geometry must collapse .ios-status-bar-guard height to 0');
+  assert.ok(/#read-mode\s*>\s*\.fs-body\s*\{\s*padding-top:\s*72px\s*!important;/.test(polishCss), '#read-mode > .fs-body must avoid double-stacking top clearance');
   assert.ok(/\.fullscreen\s*>\s*\.fs-header:not\(\.fs-header-hidden\)/.test(polishCss), 'Focus Mode .fs-header-hidden opacity must not be overridden');
   assert.ok(settingsJs.includes("querySelector('.ios-blur-suppressor')"), 'settings.js setMetaTheme must sync .ios-blur-suppressor color');
   assert.ok(settingsJs.includes("querySelector('.ios-status-bar-guard')"), 'settings.js setMetaTheme must sync .ios-status-bar-guard color');
   assert.equal(shareJs.includes('сердце приложения'), false, 'share.js must not describe Path tab as "сердце приложения"');
   assert.equal(shareJs.includes('(сердце Iqra)'), false, 'share.js must not describe Path tab as "(сердце Iqra)"');
+  assert.equal(shareJs.includes('Сердце Iqra'), false, 'share.js must not describe Path tab as "Сердце Iqra"');
   assert.ok(shareJs.includes('Вкладка «Путь» (Умная книга): темы, состояния души'), 'share.js must retain informative description of Path tab');
 });
+
+test('Adaptive viewport geometry classifies edge, system, and double iOS PWA modes accurately', () => {
+  const { sandbox } = createDomSandbox();
+  const rootEl = {
+    attrs: {} as Record<string, string>,
+    props: {} as Record<string, string>,
+    setAttribute(k: string, v: string) { this.attrs[k] = String(v); },
+    style: { setProperty(k: string, v: string) { rootEl.props[k] = String(v); } },
+  };
+  sandbox.document.documentElement = rootEl;
+  loadScript('js/core/platform.js', sandbox);
+
+  const edge = sandbox.IqraPlatform.detectViewportGeometry({
+    isStandalone: true,
+    insets: { top: 47, right: 0, bottom: 34, left: 0 },
+    innerHeight: 844,
+    screenHeight: 844,
+  });
+  assert.equal(edge.mode, 'edge');
+  assert.equal(edge.resolvedSafeTopPx, 47);
+  assert.equal(edge.safeTop, 'env(safe-area-inset-top, 0px)');
+
+  const system = sandbox.IqraPlatform.detectViewportGeometry({
+    isStandalone: true,
+    insets: { top: 0, right: 0, bottom: 20, left: 0 },
+    innerHeight: 790,
+    screenHeight: 844,
+  });
+  assert.equal(system.mode, 'system');
+  assert.equal(system.resolvedSafeTopPx, 0);
+  assert.equal(system.safeTop, '0px');
+
+  const dbl = sandbox.IqraPlatform.detectViewportGeometry({
+    isStandalone: true,
+    insets: { top: 47, right: 0, bottom: 34, left: 0 },
+    innerHeight: 740,
+    screenHeight: 844,
+  });
+  assert.equal(dbl.mode, 'double');
+  assert.equal(dbl.resolvedSafeTopPx, 0);
+  assert.equal(dbl.safeTop, '0px');
+
+  sandbox.IqraPlatform.applyViewportGeometry();
+  assert.ok(['edge', 'system', 'double'].includes(rootEl.attrs['data-geometry']), 'applyViewportGeometry must set valid data-geometry attribute');
+  assert.ok('--safe-top' in rootEl.props, 'applyViewportGeometry must set --safe-top CSS property');
+});
+
+test('Schema migrations, rolling backup limit (max 3), non-destructive corrupted backup, and IDB mirror contract', async () => {
+  const { sandbox } = createDomSandbox();
+  const storeMap: Record<string, string> = {};
+  sandbox.localStorage = {
+    getItem: (k: string) => (k in storeMap ? storeMap[k] : null),
+    setItem: (k: string, v: string) => { storeMap[k] = String(v); },
+    removeItem: (k: string) => { delete storeMap[k]; },
+    key: (i: number) => Object.keys(storeMap)[i] || null,
+    get length() { return Object.keys(storeMap).length; },
+  };
+  sandbox.TAWHID_TASBIH = null;
+  sandbox.ISTIGHFAR_TASBIH = null;
+  sandbox.DEFAULT_TASBIHS = [{ id: 't1', arabic: 'سُبْحَانَ اللَّهِ', transcription: 'Субханаллах', target: 33, current: 0, cycles: 0 }];
+  sandbox.DEFAULT_DUAS = [];
+  sandbox.DEFAULT_HADITHS = [];
+  sandbox.DEFAULT_QURAN = [{ id: 'q1', type: 'surah', number: 1, title: 'Аль-Фатиха' }];
+
+  loadScript('js/smart-reminders.js', sandbox);
+  loadScript('js/core/idb-mirror.js', sandbox);
+  loadScript('js/storage.js', sandbox);
+
+  // Legacy schemaVersion=0 migration
+  storeMap.iqra_data = JSON.stringify({
+    tasbihs: [{ id: 't1', target: 33, current: 14, cycles: 2 }],
+    history: { '2026-12-01': { total: 14, byId: { t1: 14 } } },
+    quran: [{ id: 'q1', learned: true }],
+    settings: { theme: 'dark', dailyGoal: 90 },
+  });
+  const upgraded = sandbox.load();
+  assert.equal(upgraded.schemaVersion, sandbox.DATA_SCHEMA_VERSION, 'Migrated state must stamp DATA_SCHEMA_VERSION');
+  assert.equal(upgraded.quranProgress.q1.learned, true, 'Migration must preserve quranProgress');
+  assert.equal(upgraded.history['2026-12-01'].total, 14, 'Migration must preserve history');
+
+  // Corrupt primary JSON: must preserve raw string in iqra_corrupted_backup without ever overwriting it
+  const rawCorrupt = '{broken_payload_123';
+  storeMap.iqra_data = rawCorrupt;
+  const recovered = sandbox.load();
+  assert.equal(storeMap.iqra_corrupted_backup, rawCorrupt, 'Raw corrupted JSON must be preserved intact in iqra_corrupted_backup');
+  assert.equal(recovered.history['2026-12-01'].total, 14, 'Corrupted load must recover state from latest valid backup');
+
+  storeMap.iqra_data = '{second_broken_payload_456';
+  sandbox.load();
+  assert.equal(storeMap.iqra_corrupted_backup, rawCorrupt, 'Subsequent loads must never overwrite existing iqra_corrupted_backup');
+
+  sandbox.dismissCorruptedBackupNotice();
+  assert.equal(storeMap.iqra_corrupted_backup, undefined, 'dismissCorruptedBackupNotice must clear backup notice state');
+
+  // Rolling snapshot cap (max 3)
+  const storeObj = sandbox._safeStore();
+  for (let i = 0; i < 5; i++) {
+    sandbox._saveRollingSnapshot(storeObj, i, '{"tasbihs":[],"n":' + i + '}');
+  }
+  const rollingKeys = Object.keys(storeMap).filter((k) => k.startsWith('iqra_backup_v'));
+  assert.ok(rollingKeys.length >= 1 && rollingKeys.length <= 3, 'Rolling snapshots must prune old entries beyond max 3');
+
+  // IDB mirror safe no-op contract when indexedDB is unavailable
+  const emptyMirror = await sandbox.IqraIdbMirror.loadMirror();
+  assert.equal(emptyMirror, null, 'IqraIdbMirror.loadMirror must return null safely without indexedDB');
+  const savedOk = await sandbox.IqraIdbMirror.saveMirror({ schemaVersion: 2 });
+  assert.equal(savedOk, false, 'IqraIdbMirror.saveMirror must resolve false safely without throwing');
+});
+
+test('PRECACHE_STATIC covers all shell scripts/styles in index.html, SW bypasses version.json cache, and diagnostics/safe-reload exist', () => {
+  const indexHtml = fs.readFileSync(path.join(IQRA_ROOT, 'index.html'), 'utf8');
+  const swJs = fs.readFileSync(path.join(IQRA_ROOT, 'sw.js'), 'utf8');
+  const appJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/app.js'), 'utf8');
+  const actionsJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/actions.js'), 'utf8');
+
+  const preMatch = swJs.match(/const\s+PRECACHE_STATIC\s*=\s*\[([\s\S]*?)\];/);
+  assert.ok(preMatch, 'sw.js must define PRECACHE_STATIC');
+  const precache = Array.from(preMatch[1].matchAll(/['"]([^'"]+)['"]/g)).map((m) => m[1]);
+  assert.equal(precache.includes('./version.json'), false, 'PRECACHE_STATIC must never cache version.json');
+
+  const localRefs = [
+    ...Array.from(indexHtml.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["'](\.\/[^"'?#]+)["']/gi)).map((m) => m[1]),
+    ...Array.from(indexHtml.matchAll(/<script\b[^>]*src=["'](\.\/[^"'?#]+)["']/gi)).map((m) => m[1]),
+  ];
+  for (const ref of localRefs) {
+    assert.ok(precache.includes(ref), `index.html shell asset ${ref} must be precached in sw.js`);
+    const diskPath = path.join(IQRA_ROOT, ref.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(diskPath), `Precached asset must exist on disk: ${ref}`);
+  }
+
+  assert.ok(swJs.includes("url.pathname.endsWith('/version.json')") && swJs.includes("cache: 'no-store'"), 'sw.js must fetch version.json with cache: no-store');
+  assert.ok(appJs.includes('function _isSafeToAutoReload()'), 'app.js must guard swReload against active typing/tasbih bursts');
+  assert.ok(appJs.includes('function runPwaDiagnostics()'), 'app.js must expose runPwaDiagnostics()');
+  assert.ok(actionsJs.includes('runPwaDiagnostics'), 'actions.js allowlist must include runPwaDiagnostics');
+});
+
+test('OG card PNG & meta tags, share deep links, honest widgets copy, public hash router, and Umami version metadata', () => {
+  const indexHtml = fs.readFileSync(path.join(IQRA_ROOT, 'index.html'), 'utf8');
+  const ogPngPath = path.join(IQRA_ROOT, 'assets/icons/og-card.png');
+  assert.ok(fs.existsSync(ogPngPath), 'Static 1200x630 og-card.png must exist');
+  assert.ok(fs.statSync(ogPngPath).size > 10000, 'og-card.png must be a real rendered image');
+  assert.ok(indexHtml.includes('https://e-iqra.ru/assets/icons/og-card.png'), 'index.html OG tags must reference static og-card.png');
+  assert.ok(indexHtml.includes('twitter:card') && indexHtml.includes('summary_large_image'), 'index.html must configure summary_large_image');
+
+  const widgetsJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/components/widgets.js'), 'utf8');
+  assert.equal(widgetsJs.includes('и виджеты на экран «Домой»'), false, 'widgets.js must not promise installing OS widgets to Home Screen');
+  assert.equal(indexHtml.includes('установка виджетов на телефон'), false, 'index.html settings must clarify cards and shortcuts instead of OS widgets');
+
+  const { sandbox } = createDomSandbox();
+  sandbox.location = { hostname: 'e-iqra.ru', href: 'https://e-iqra.ru/' };
+  sandbox.APP_URL = 'https://e-iqra.ru/';
+  sandbox.navigator = {
+    doNotTrack: '0',
+    sharedCalls: [] as any[],
+    share(payload: any) {
+      this.sharedCalls.push(payload);
+      return Promise.resolve();
+    },
+  };
+  sandbox.window.matchMedia = () => ({ matches: true });
+  sandbox.state = { settings: { analytics: true } };
+  sandbox.parseAyahs = () => [{ num: 255, ar: 'اللَّهُ', tr: 'Аллаху', trn: 'Аллах' }];
+  sandbox.getQuranById = () => ({ id: 'q2', type: 'surah', number: 2, title: 'Аль-Бакара', _ayahs: [{ num: 255 }] });
+
+  loadScript('js/api.js', sandbox);
+  loadScript('js/components/share.js', sandbox);
+
+  sandbox.shareAyah('q2', 0);
+  sandbox.shareItem('quran', 'q2');
+  assert.equal(sandbox.navigator.sharedCalls.length, 2);
+  assert.ok(sandbox.navigator.sharedCalls[0].url.includes('#/quran/q2'), 'shareAyah must pass canonical deep link url');
+  assert.ok(sandbox.navigator.sharedCalls[1].url.includes('#/quran/q2'), 'shareItem must pass canonical deep link url');
+
+  const captured: any[] = [];
+  sandbox.umami = {
+    track(a: any, b: any) {
+      captured.push({ a, b });
+    },
+  };
+  const versionManifest = JSON.parse(fs.readFileSync(path.join(IQRA_ROOT, 'version.json'), 'utf8'));
+  sandbox.trackScreenView('screen-path');
+  assert.equal(captured[1].b.appVersion, versionManifest.version, 'Umami telemetry must include current appVersion');
+  assert.equal(captured[1].b.launchMode, 'standalone', 'Umami telemetry must include standalone launchMode');
+
+  const appJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/app.js'), 'utf8');
+  assert.ok(appJs.includes('function applyPublicHashRoute('), 'app.js must implement read-only public hash routing');
+  assert.ok(appJs.includes("window.addEventListener('hashchange'"), 'app.js must listen for hashchange navigation');
+  const corruptSavePos = appJs.indexOf("iqra_corrupted_backup");
+  const mirrorLoadPos = appJs.indexOf("IqraIdbMirror.loadMirror");
+  assert.ok(corruptSavePos > 0 && mirrorLoadPos > corruptSavePos, '_boot must preserve iqra_corrupted_backup BEFORE loading IqraIdbMirror');
+  assert.ok(appJs.includes('if (window.__iqraCorruptedRecovery) {\n        setTimeout(_promptCorruptedRecoveryIfNeeded, 350);\n      } else if (!state.migrations.onboarded)'), '_boot must defer onboarding behind corrupted backup recovery dialog');
+});
+
+
 

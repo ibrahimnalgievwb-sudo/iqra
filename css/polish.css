@@ -262,7 +262,7 @@
 .spiritual-card .sc-trn-bismillah { margin-bottom: 14px; }
 .spiritual-card .sc-divider { margin: 0 auto 14px; }
 .spiritual-card .sc-trn-alyaq { margin-bottom: 4px; }
-.header.dash-header { justify-content: flex-end; min-height: calc(52px + env(safe-area-inset-top, 0px)); padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 4px; }
+.header.dash-header { justify-content: flex-end; min-height: calc(52px + var(--safe-top, 0px)); padding-top: calc(8px + var(--safe-top, 0px)); padding-bottom: 4px; }
 .dash-greeting-block { margin: 2px 0 12px; }
 .dash-quote, .dash-call-card, .continue-card, .dash-quick { margin-bottom: var(--space-2); }
 .dash-quote .dq-title { margin-bottom: 6px; }
@@ -4815,14 +4815,14 @@ a.sam-poster-domain:active {
   -webkit-transform: none !important;
 }
 
-/* ---------- iOS STANDALONE STATUS BAR GUARD, BLUR SUPPRESSOR & TOP CLEARANCE (v493) ---------- */
+/* ---------- iOS STANDALONE STATUS BAR GUARD, BLUR SUPPRESSOR & ADAPTIVE TOP SAFE-AREA (v494) ---------- */
 .ios-status-bar-guard {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   width: 100%;
-  height: env(safe-area-inset-top, 0px);
+  height: var(--safe-top, 0px);
   background-color: var(--bg) !important;
   z-index: 10040;
   pointer-events: none;
@@ -4855,101 +4855,61 @@ html.is-ios.is-standalone .ios-blur-suppressor {
 }
 
 /* Режим чтения сохраняет Focus Mode: панель прячется скроллом, но остаётся чёткой и непрозрачной */
+#read-mode.fullscreen {
+  padding-top: var(--safe-top, 0px);
+}
+
 #read-mode > .fs-header {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: 30;
+  padding-top: calc(var(--space-2) + var(--safe-top, 0px));
+}
+
+.screen > .header,
+.header {
+  min-height: calc(56px + var(--safe-top, 0px));
+  padding-top: calc(10px + var(--safe-top, 0px));
+}
+
+.fullscreen .fs-header {
+  padding-top: calc(var(--space-2) + var(--safe-top, 0px));
+}
+
+.top-progress {
+  top: var(--safe-top, 0px);
+}
+
+.inapp-reminder-banner {
+  top: calc(12px + var(--safe-top, 0px));
+}
+
+#onboarding {
+  padding-top: var(--safe-top, 0px);
+}
+
+#onboarding .ob-skip {
+  top: calc(12px + var(--safe-top, 0px));
 }
 
 .header.dash-header {
   justify-content: flex-end;
-  min-height: calc(52px + env(safe-area-inset-top, 0px));
-  padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+  min-height: calc(52px + var(--safe-top, 0px));
+  padding-top: calc(8px + var(--safe-top, 0px)) !important;
   padding-bottom: 6px !important;
 }
 
-/* iOS STANDALONE PWA: двойная защита от системного размытия WebKit (iOS 26/27).
-   1) .ios-blur-suppressor (fixed, 12px > 10px, background-clip: text, z-index max)
-      активирует WebKit FixedColorExtensionView и отключает системный scrollPocket-блюр,
-      а .ios-status-bar-guard закрывает safe-area-inset-top сплошным фоном var(--bg).
-   2) Даже на ранних сборках iOS 26 с нескрываемым 36pt-блюром смещение шапок на
-      calc(40px + env(safe-area-inset-top, 0px)) физически выводит кнопки, границы
-      и заголовки за пределы зоны 98pt с сохранением компактного нижнего ритма.
-   В браузере Safari (не standalone PWA) отступы остаются стандартными. */
-html.is-ios.is-standalone .header.dash-header {
-  min-height: calc(84px + env(safe-area-inset-top, 0px)) !important;
-  padding-top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-  padding-bottom: 4px !important;
-}
-
-html.is-ios.is-standalone .header,
-html.is-ios.is-standalone .fullscreen .fs-header {
-  min-height: calc(88px + env(safe-area-inset-top, 0px)) !important;
-  padding-top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-}
-
-html.is-ios.is-standalone #read-mode > .fs-header {
-  padding-top: calc(40px + env(safe-area-inset-top, 0px)) !important;
+/* Когда система сама рисует зону статус-бара (iOS 26+ system/double geometry),
+   --safe-top автоматически равен 0px без пустой полосы и двойных отступов. */
+html[data-geometry="system"] .ios-status-bar-guard,
+html[data-geometry="double"] .ios-status-bar-guard {
+  height: 0;
 }
 
 html.is-ios.is-standalone #read-mode > .fs-body {
-  padding-top: 108px !important;
-}
-
-html.is-ios.is-standalone .top-progress {
-  top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-}
-
-html.is-ios.is-standalone .inapp-reminder-banner {
-  top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-}
-
-html.is-ios.is-standalone #onboarding {
-  padding-top: calc(32px + env(safe-area-inset-top, 0px)) !important;
-}
-
-html.is-ios.is-standalone #onboarding .ob-skip {
-  top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-}
-
-@media (display-mode: standalone) {
-  html.is-ios .header.dash-header {
-    min-height: calc(84px + env(safe-area-inset-top, 0px)) !important;
-    padding-top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-    padding-bottom: 4px !important;
-  }
-
-  html.is-ios .header,
-  html.is-ios .fullscreen .fs-header {
-    min-height: calc(88px + env(safe-area-inset-top, 0px)) !important;
-    padding-top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-  }
-
-  html.is-ios #read-mode > .fs-header {
-    padding-top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-  }
-
-  html.is-ios #read-mode > .fs-body {
-    padding-top: 108px !important;
-  }
-
-  html.is-ios .top-progress {
-    top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-  }
-
-  html.is-ios .inapp-reminder-banner {
-    top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-  }
-
-  html.is-ios #onboarding {
-    padding-top: calc(32px + env(safe-area-inset-top, 0px)) !important;
-  }
-
-  html.is-ios #onboarding .ob-skip {
-    top: calc(40px + env(safe-area-inset-top, 0px)) !important;
-  }
+  padding-top: 72px !important;
 }
 
 .icon-btn,
@@ -5013,4 +4973,38 @@ html.is-ios.is-standalone #onboarding .ob-skip {
   transform: none !important;
   -webkit-transform: none !important;
 }
+
+.recovery-notice-card {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--nav-active-surface);
+  border: 1px solid var(--nav-active-border);
+}
+.recovery-notice-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-text-light);
+  margin-bottom: 4px;
+}
+[data-theme="dark"] .recovery-notice-title,
+[data-theme="mono"] .recovery-notice-title {
+  color: var(--gold-text-dark);
+}
+.recovery-notice-sub {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.recovery-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.recovery-notice-actions .btn {
+  margin: 0;
+  flex: 1 1 auto;
+}
+
 

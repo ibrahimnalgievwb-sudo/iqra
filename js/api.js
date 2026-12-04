@@ -95,23 +95,42 @@ function _sanitizeAnalyticsData(data) {
   return out;
 }
 
+function _getAnalyticsRuntimeMeta() {
+  var ver = (typeof window !== 'undefined' && window.IQRA_VERSION) ? String(window.IQRA_VERSION).slice(0, 40) : 'v494';
+  var standalone = false;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.standalone === true) standalone = true;
+    else if (typeof window !== 'undefined' && window.matchMedia &&
+      (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) {
+      standalone = true;
+    }
+  } catch (e) {}
+  return {
+    appVersion: ver,
+    launchMode: standalone ? 'standalone' : 'browser'
+  };
+}
+
 function _dispatchUmamiEntry(entry) {
   if (!entry || !_isAnalyticsAllowed()) return false;
   if (typeof window === 'undefined' || !window.umami || typeof window.umami.track !== 'function') return false;
+  var meta = _getAnalyticsRuntimeMeta();
   try {
     if (entry.type === 'pageview') {
       window.umami.track(function (props) {
         var base = (props && typeof props === 'object') ? props : {};
-        return Object.assign({}, base, { url: entry.url, title: entry.title });
+        return Object.assign({}, base, {
+          url: entry.url,
+          title: entry.title,
+          appVersion: meta.appVersion,
+          launchMode: meta.launchMode
+        });
       });
       return true;
     }
     if (entry.type === 'event') {
-      if (entry.data && Object.keys(entry.data).length) {
-        window.umami.track(entry.name, entry.data);
-      } else {
-        window.umami.track(entry.name);
-      }
+      var payload = Object.assign({}, entry.data || {}, meta);
+      window.umami.track(entry.name, payload);
       return true;
     }
   } catch (e) {}
@@ -159,11 +178,12 @@ function trackScreenView(screenId, customTitle) {
     if (_lastScreenTrack.path === mapped.path && (now - _lastScreenTrack.ts) < 500) return;
     _lastScreenTrack = { path: mapped.path, ts: now };
     var finalTitle = customTitle ? String(customTitle).slice(0, 120) : mapped.title;
+    var meta = _getAnalyticsRuntimeMeta();
     _enqueueOrDispatchUmami({ type: 'pageview', url: mapped.path, title: finalTitle });
     _enqueueOrDispatchUmami({
       type: 'event',
       name: 'screen_view',
-      data: { screen: mapped.screen, path: mapped.path }
+      data: Object.assign({ screen: mapped.screen, path: mapped.path }, meta)
     });
   } catch (e) {}
 }
@@ -173,7 +193,7 @@ function trackUmamiEvent(name, data) {
     if (!_isAnalyticsAllowed()) return;
     var safeName = String(name || '').trim().slice(0, 100);
     if (!safeName) return;
-    var safeData = _sanitizeAnalyticsData(data);
+    var safeData = Object.assign(_sanitizeAnalyticsData(data), _getAnalyticsRuntimeMeta());
     _enqueueOrDispatchUmami({ type: 'event', name: safeName, data: safeData });
   } catch (e) {}
 }
@@ -182,7 +202,7 @@ function trackEvent(name, title) {
   try {
     if (!_isAnalyticsAllowed()) return;
     var safeName = String(name).slice(0, 100);
-    var safePayload = { title: String(title || name).slice(0, 200) };
+    var safePayload = Object.assign({ title: String(title || name).slice(0, 200) }, _getAnalyticsRuntimeMeta());
     _enqueueOrDispatchUmami({ type: 'event', name: safeName, data: safePayload });
   } catch (e) {}
 }

@@ -78,10 +78,13 @@
   function unwrapEnvelope(rawInput) {
     var clean = stripProtoKeys(rawInput, 0);
     if (!clean || typeof clean !== 'object' || Array.isArray(clean)) return null;
-    if (typeof clean.schemaVersion === 'number') {
-      if (clean.schemaVersion !== SCHEMA_VERSION) return null;
+    if (Object.prototype.hasOwnProperty.call(clean, 'payload')) {
+      if (typeof clean.schemaVersion === 'number' && clean.schemaVersion !== SCHEMA_VERSION) return null;
       if (!clean.payload || typeof clean.payload !== 'object' || Array.isArray(clean.payload)) return null;
       return clean.payload;
+    }
+    if (typeof clean.schemaVersion === 'number' && !Array.isArray(clean.tasbihs)) {
+      return null;
     }
     return clean;
   }

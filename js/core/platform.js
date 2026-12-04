@@ -191,9 +191,91 @@
     }
   };
 
+  function measureSafeAreaInsets() {
+    var zero = { top: 0, right: 0, bottom: 0, left: 0 };
+    try {
+      if (typeof document === 'undefined' || !document.documentElement || typeof getComputedStyle !== 'function') return zero;
+      var probe = document.createElement('div');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+        'padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);' +
+        'padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);';
+      var parent = document.body || document.documentElement;
+      parent.appendChild(probe);
+      var cs = getComputedStyle(probe);
+      var res = {
+        top: parseFloat(cs.paddingTop) || 0,
+        right: parseFloat(cs.paddingRight) || 0,
+        bottom: parseFloat(cs.paddingBottom) || 0,
+        left: parseFloat(cs.paddingLeft) || 0
+      };
+      probe.remove();
+      return res;
+    } catch (e) {
+      return zero;
+    }
+  }
+
+  function detectViewportGeometry(opts) {
+    var o = opts || {};
+    var insets = o.insets || measureSafeAreaInsets();
+    var winH = (typeof o.innerHeight === 'number') ? o.innerHeight : ((typeof window !== 'undefined' && window.innerHeight) || 0);
+    var scrH = (typeof o.screenHeight === 'number') ? o.screenHeight : ((typeof screen !== 'undefined' && screen.height) || 0);
+    var isStandalone = (typeof o.isStandalone === 'boolean') ? o.isStandalone : false;
+    if (typeof o.isStandalone !== 'boolean') {
+      try {
+        isStandalone = !!(typeof navigator !== 'undefined' && navigator.standalone === true) ||
+          !!(typeof window !== 'undefined' && window.matchMedia &&
+            (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches));
+      } catch (e) {}
+    }
+
+    var systemGap = (isStandalone && scrH > 0 && winH > 0) ? Math.max(0, Math.round(scrH - winH)) : 0;
+    var envTop = Math.max(0, Math.round(insets.top || 0));
+    var mode = 'edge';
+    var resolvedSafeTopPx = envTop;
+
+    if (isStandalone && systemGap >= 20) {
+      if (envTop > 0 && systemGap >= envTop + 16) {
+        mode = 'double';
+        resolvedSafeTopPx = 0;
+      } else if (envTop === 0) {
+        mode = 'system';
+        resolvedSafeTopPx = 0;
+      }
+    }
+
+    return {
+      mode: mode,
+      isStandalone: isStandalone,
+      insets: insets,
+      envTop: envTop,
+      systemGap: systemGap,
+      innerHeight: winH,
+      screenHeight: scrH,
+      safeTop: resolvedSafeTopPx > 0 ? 'env(safe-area-inset-top, 0px)' : '0px',
+      resolvedSafeTopPx: resolvedSafeTopPx
+    };
+  }
+
+  function applyViewportGeometry() {
+    var info = detectViewportGeometry();
+    try {
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.setAttribute('data-geometry', info.mode);
+        document.documentElement.style.setProperty('--safe-top', info.safeTop);
+        document.documentElement.style.setProperty('--safe-top-px', info.resolvedSafeTopPx + 'px');
+      }
+    } catch (e) {}
+    return info;
+  }
+
   return {
     features: features,
     probeFeatures: _probeFeatures,
+    measureSafeAreaInsets: measureSafeAreaInsets,
+    detectViewportGeometry: detectViewportGeometry,
+    applyViewportGeometry: applyViewportGeometry,
     safeVibrate: safeVibrate,
     safeIdleCallback: safeIdleCallback,
     cancelSafeIdleCallback: cancelSafeIdleCallback,
