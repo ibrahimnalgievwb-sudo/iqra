@@ -122,6 +122,8 @@ function renderTasbih() {
 
     const ar = document.createElement('div');
     ar.className = 'ar ar-font';
+    ar.setAttribute('dir', 'rtl');
+    ar.setAttribute('lang', 'ar');
     ar.textContent = t.arabic || '';
     
     const tr = document.createElement('div');

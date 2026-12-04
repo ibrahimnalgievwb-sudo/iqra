@@ -1,5 +1,5 @@
-const SW_VERSION   = 'iqra-v494'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = 'a7459fc8fdc2';
+const SW_VERSION   = 'iqra-v495'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
+const BUILD_HASH   = '4f1a9dae369c';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -59,6 +59,15 @@ const PRECACHE_STATIC = [
   './assets/fonts/uthmanic-hafs-v18.woff2',
   './assets/fonts/amiri-quran-arabic.woff2',
   './assets/fonts/amiri-quran-latin.woff2',
+  './assets/fonts/noto-naskh-arabic-v44-arabic_latin-regular.woff2',
+  './assets/fonts/noto-naskh-arabic-v44-arabic_latin-500.woff2',
+  './assets/fonts/noto-naskh-arabic-v44-arabic_latin-700.woff2',
+  './assets/fonts/inter-v20-cyrillic_cyrillic-ext_latin_latin-ext-300.woff2',
+  './assets/fonts/inter-v20-cyrillic_cyrillic-ext_latin_latin-ext-regular.woff2',
+  './assets/fonts/inter-v20-cyrillic_cyrillic-ext_latin_latin-ext-500.woff2',
+  './assets/fonts/inter-v20-cyrillic_cyrillic-ext_latin_latin-ext-600.woff2',
+  './assets/fonts/inter-v20-cyrillic_cyrillic-ext_latin_latin-ext-700.woff2',
+  './assets/fonts/inter-v20-cyrillic_cyrillic-ext_latin_latin-ext-800.woff2',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable-512.png',

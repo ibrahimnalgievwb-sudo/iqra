@@ -5007,4 +5007,8 @@ html.is-ios.is-standalone #read-mode > .fs-body {
   flex: 1 1 auto;
 }
 
+html:not(.is-debug) .is-dev-debug-only {
+  display: none !important;
+}
+
 

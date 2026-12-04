@@ -736,7 +736,7 @@ async function openRead(id, targetAyahIdx, dir) {
 
   var bismillahHtml = '';
   if (item.bismillah) {
-    bismillahHtml = '<div class="bismillah-card"><div class="b-ar ar-font">' + esc(item.bismillah.arabic) + '</div><div class="b-tr">' + esc(item.bismillah.transcription) + '</div><div class="b-trn">' + esc(item.bismillah.translation) + '</div></div>';
+    bismillahHtml = '<div class="bismillah-card"><div class="b-ar ar-font" dir="rtl" lang="ar">' + esc(item.bismillah.arabic) + '</div><div class="b-tr">' + esc(item.bismillah.transcription) + '</div><div class="b-trn">' + esc(item.bismillah.translation) + '</div></div>';
   }
   var legendHtml = tajweedLegendHtml();
   var jumpHtml = '';

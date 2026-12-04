@@ -50,14 +50,14 @@
   --gold-text-lit:  #F5C542;
   --gold-text-base:  #E5C158;
   --gold-text-shade: #C9A227;
-  --gold-text-deep:  #8B6508;
+  --gold-text-deep:  #6D4E06;
 
   --gold-soft: rgba(197,160,89,.15);
   --gold-star: var(--gold-standard);
   --danger: #C96A5A;
 
   /* === ЗОЛОТО — ТЕКСТ (сплошной, без градиента) === */
-  --gold-text-light: #B8860B;
+  --gold-text-light: #7D5A0B;
   --gold-text-dark:  #F5C542;
 
   /* === ЗОЛОТО — ЗАЛИВКА === */
@@ -159,7 +159,7 @@
   --card2: #1D1C19;
   --text: #F7F4EC;
   --muted: #B8B1A3;
-  --border: #353229;
+  --border: #676050;
   --shadow: rgba(0, 0, 0, 0.68);
   --accent-rgb: 247, 244, 236;
   --ripple: rgba(247, 244, 236, 0.16);
@@ -184,7 +184,7 @@
   --card2: #242424;
   --text: #F2F2F2;
   --muted: #BDBDBD;
-  --border: #414141;
+  --border: #686868;
   --shadow: rgba(0, 0, 0, 0.68);
   --accent-rgb: 242, 242, 242;
   --ripple: rgba(242, 242, 242, 0.17);

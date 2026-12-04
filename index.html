@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://cdn.islamic.network https://everyayah.com https://verses.quran.foundation blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://api.quran.foundation https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://cdn.islamic.network blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self';">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -35,13 +35,12 @@
 <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
 <link rel="preconnect" href="https://cloud.umami.is" crossorigin>
-<link rel="preconnect" href="https://api.alquran.cloud" crossorigin>
 <link rel="preload" href="./assets/fonts/amiri-quran-full.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./assets/fonts/amiri-quran-arabic.woff2" as="font" type="font/woff2" crossorigin>
 
 <script>
-  window.IQRA_VERSION = 'v494';
-  window.IQRA_BUILD_HASH = 'a7459fc8fdc2';
+  window.IQRA_VERSION = 'v495';
+  window.IQRA_BUILD_HASH = '4f1a9dae369c';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -292,7 +291,7 @@
     </div>
   </div>
   <div class="counter" id="counter-area" data-click='[["tap",{"$":"event"}]]'>
-    <div class="ar ar-font" id="c-ar"></div>
+    <div class="ar ar-font" id="c-ar" dir="rtl" lang="ar"></div>
     <div class="tr" id="c-tr"></div>
     <div class="trn" id="c-trn"></div>
     <div class="ring-wrap" id="c-ring-wrap">
@@ -315,7 +314,7 @@
 
 <div class="next-toast" id="next-toast">
   <div><div class="nt-label">Далее</div><div class="nt-name" id="nt-name"></div></div>
-  <div class="nt-ar ar-font" id="nt-ar"></div>
+  <div class="nt-ar ar-font" id="nt-ar" dir="rtl" lang="ar"></div>
   <button class="nt-btn" data-click='[["goNext"]]' aria-label="Далее"><svg class="ico"><use href="#i-arrow-right"/></svg></button>
 </div>
 
@@ -328,7 +327,7 @@
   <div class="form">
     <div class="preview-card">
       <div class="pv-label">Предпросмотр</div>
-      <div class="pv-ar ar-font" id="pv-ar"></div>
+      <div class="pv-ar ar-font" id="pv-ar" dir="rtl" lang="ar"></div>
       <div class="pv-tr" id="pv-tr"></div>
       <div class="pv-trn" id="pv-trn"></div>
     </div>
@@ -520,7 +519,7 @@
           <button data-size="1.2" data-click='[["setArSize",1.2]]'>L</button>
           <button data-size="1.45" data-click='[["setArSize",1.45]]'>XL</button>
         </div>
-        <div class="ar-size-preview"><span class="ar ar-font" id="ar-preview">سُبْحَانَ اللَّهِ</span></div>
+        <div class="ar-size-preview"><span class="ar ar-font" id="ar-preview" dir="rtl" lang="ar">سُبْحَانَ اللَّهِ</span></div>
       </div>
       <div class="setting-row"><div><div class="lbl">Цвета таджвида</div><div class="sub">Встроены в режим чтения</div></div><span style="color:var(--gold-accent); font-weight:700;">Вкл.</span></div>
       <div class="setting-row">
@@ -665,10 +664,11 @@
     <div class="settings-group">
       <div class="sg-title">Облачное хранилище (Синхронизация)</div>
       <div class="cloud-vault-box">
-        <p class="cloud-vault-desc">Бесплатное облачное резервное копирование в дополнение к локальному хранилищу браузера. Сохраните прогресс в облачный сейф, скопируйте код и загрузите его на любом устройстве без регистрации.</p>
+        <p class="cloud-vault-desc">Добровольное резервное копирование. Снимок прогресса (тасбих, закладки, настройки) передается по запросу на внешний сервис textdb.dev под случайным ключом без дополнительного шифрования. Требуется подтверждение.</p>
         <div class="cloud-vault-actions">
           <button type="button" class="btn secondary" id="cloud-vault-save-btn" data-click='[["saveToCloudVault"]]'>Сохранить в облако</button>
           <button type="button" class="btn secondary" id="cloud-vault-new-btn" data-click='[["createNewCloudVault"]]'>Новый код</button>
+          <button type="button" class="btn secondary" id="cloud-vault-clear-btn" data-click='[["clearCloudVaultCode"]]'>Отвязать код</button>
         </div>
         <div class="cloud-vault-row">
           <input type="text" id="cloud-vault-code-input" class="cloud-vault-input" aria-label="Код облачного сейфа или sync-код" placeholder="Код сейфа или sync-код" autocomplete="off" spellcheck="false">
@@ -817,7 +817,7 @@
         <button class="ob-option" data-ob-size="1.2" data-click='[["setOnboardingSize",1.2]]'>L</button>
         <button class="ob-option" data-ob-size="1.45" data-click='[["setOnboardingSize",1.45]]'>XL</button>
       </div>
-      <div class="ob-ar-preview ar-font" id="ob-ar-preview">سُبْحَانَ اللَّهِ</div>
+      <div class="ob-ar-preview ar-font" id="ob-ar-preview" dir="rtl" lang="ar">سُبْحَانَ اللَّهِ</div>
     </div>
   </div>
   <div class="ob-dots" id="ob-dots">

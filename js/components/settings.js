@@ -598,7 +598,8 @@ function sanitizeSettings(raw) {
     autoBackupHint: bool(sp.autoBackupHint, false),
     lastLocalSyncAt: Math.floor(num(sp.lastLocalSyncAt, 0, 9999999999999, 0)),
     cloudCode: safeCloudCode,
-    lastCloudSyncAt: Math.floor(num(sp.lastCloudSyncAt, 0, 9999999999999, 0))
+    lastCloudSyncAt: Math.floor(num(sp.lastCloudSyncAt, 0, 9999999999999, 0)),
+    cloudConsent: bool(sp.cloudConsent, false)
   };
   if (typeof IqraSmartReminders !== 'undefined') {
     out.smartReminders = IqraSmartReminders.sanitizePrefs(src.smartReminders);
@@ -989,6 +990,19 @@ async function _fetchWithCloudTimeout(url, init, timeoutMs) {
 }
 
 async function saveToCloudVault(forceNew) {
+  if (!state || !state.settings) return;
+  if (!state.settings.syncPrefs) state.settings.syncPrefs = {};
+  if (!state.settings.syncPrefs.cloudConsent && typeof confirmAsync === 'function') {
+    var consentOk = await confirmAsync(
+      'Облачный сейф и приватность',
+      'Снимок прогресса (тасбих, закладки, настройки) будет отправлен без дополнительного шифрования на внешний сервис textdb.dev под случайным ключом. Любой, у кого есть код сейфа, сможет прочитать или перезаписать снимок. Вы также можете использовать локальный файл или автономный sync-код.',
+      'Подтвердить и сохранить',
+      'Отмена'
+    );
+    if (!consentOk) return;
+    state.settings.syncPrefs.cloudConsent = true;
+    saveNow();
+  }
   const payload = _buildCloudPayload();
   if (!payload) {
     _setCloudVaultStatus('Не удалось подготовить снимок прогресса.', 'error');
@@ -1050,6 +1064,38 @@ async function saveToCloudVault(forceNew) {
 function createNewCloudVault() {
   return saveToCloudVault(true);
 }
+
+async function clearCloudVaultCode() {
+  if (typeof confirmAsync === 'function') {
+    var ok = await confirmAsync(
+      'Отвязать облачный сейф?',
+      'Локальный код будет сброшен. При желании вы сможете отправить данные заново или использовать локальный файл.',
+      'Отвязать',
+      'Отмена'
+    );
+    if (!ok) return;
+  }
+  var sp = (state && state.settings && state.settings.syncPrefs) || {};
+  var oldCode = typeof sp.cloudCode === 'string' ? sp.cloudCode.trim() : '';
+  if (_isValidRemoteCloudKey(oldCode)) {
+    try {
+      await _fetchWithCloudTimeout(CLOUD_VAULT_ENDPOINT + encodeURIComponent(oldCode), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cleared: true, updatedAt: Date.now() })
+      }, 5000);
+    } catch (e) {}
+  }
+  if (!state.settings.syncPrefs) state.settings.syncPrefs = {};
+  state.settings.syncPrefs.cloudCode = '';
+  state.settings.syncPrefs.lastCloudSyncAt = 0;
+  state.settings.syncPrefs.cloudConsent = false;
+  saveNow();
+  _syncCloudVaultUI();
+  _setCloudVaultStatus('Код отвязан. Облачный сейф сброшен.', 'success');
+  if (typeof showMarkToast === 'function') showMarkToast('Код успешно отвязан', 3000);
+}
+window.clearCloudVaultCode = clearCloudVaultCode;
 
 async function restoreFromCloudVault(codeArg) {
   const inputEl = document.getElementById('cloud-vault-code-input');

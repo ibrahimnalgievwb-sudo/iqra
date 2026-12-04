@@ -40,10 +40,11 @@
     'installWidgetOrApp', 'openStandaloneWidgetForInstall', 'selectWidgetInstallOs', 'toggleStandalonePinGuide',
     'shareWidgetForPin', '_widgetToggleNightItem', '_widgetTapMiniTasbih', '_toggleWidgetPref',
     'renderStandaloneWidgetMode', 'exitStandaloneWidgetMode',
-    'saveToCloudVault', 'createNewCloudVault', 'restoreFromCloudVault', 'copyCloudVaultCode',
+    'saveToCloudVault', 'createNewCloudVault', 'restoreFromCloudVault', 'copyCloudVaultCode', 'clearCloudVaultCode',
     'openShareAppModal', 'shareAppInvite', 'copyAppInviteText', 'copyAppLinkOnly',
     'shareAppPosterCard', 'downloadSharePosterCard',
-    'runPwaDiagnostics', 'exportCorruptedBackup', 'dismissCorruptedBackupNotice', 'renderCorruptedRecoveryBanner'
+    'runPwaDiagnostics', 'exportCorruptedBackup', 'dismissCorruptedBackupNotice', 'renderCorruptedRecoveryBanner',
+    'unlockDebugModeTap', 'openSourcesTransparencyModal', 'openTextErrorReport', 'copyTextErrorReport', 'sharePathFocus'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

@@ -582,14 +582,34 @@ function restoreNav() {
 
 function goHome() { if (activeId) saveNow(); activeId=null; releaseWakeLock(); renderDashboard(); showScreen('screen-dashboard'); }
 /* ---------- DEBUG ---------- */
+var _debugTapCount = 0;
+var _debugTapTimer = null;
 function initDebugMode() {
   try {
-    if (new URLSearchParams(location.search).get('debug') === '1') {
+    var qs = new URLSearchParams(location.search);
+    if (qs.get('debug') === '1' || localStorage.getItem('iqra_debug') === '1') {
+      document.documentElement.classList.add('is-debug');
       var fab = document.getElementById('debug-fab');
       if (fab) fab.classList.add('visible');
     }
   } catch(e) {}
 }
+function unlockDebugModeTap() {
+  _debugTapCount++;
+  if (_debugTapTimer) clearTimeout(_debugTapTimer);
+  _debugTapTimer = setTimeout(function () { _debugTapCount = 0; }, 3000);
+  if (_debugTapCount >= 5) {
+    _debugTapCount = 0;
+    try { localStorage.setItem('iqra_debug', '1'); } catch (e) {}
+    document.documentElement.classList.add('is-debug');
+    var fab = document.getElementById('debug-fab');
+    if (fab) fab.classList.add('visible');
+    if (typeof showMarkToast === 'function') showMarkToast('Режим разработчика активирован!', 3000);
+  } else if (_debugTapCount >= 3) {
+    if (typeof showMarkToast === 'function') showMarkToast('Ещё ' + (5 - _debugTapCount) + ' тапа до режима разработчика', 1500);
+  }
+}
+window.unlockDebugModeTap = unlockDebugModeTap;
 function showDebugResult(text) {
   var ov = document.getElementById('debug-overlay');
   if (!ov) {
