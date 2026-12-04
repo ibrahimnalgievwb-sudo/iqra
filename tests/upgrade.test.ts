@@ -1514,7 +1514,7 @@ test('Storage preserves pre-migration snapshot, recovers from corrupted primary 
   assert.equal(recovered.history['2026-12-01'].total, 42, 'load() must recover history from pre-migration backup');
 
   const swJs = fs.readFileSync(path.join(IQRA_ROOT, 'sw.js'), 'utf8');
-  assert.equal(swJs.includes("const SW_VERSION   = 'iqra-v491'"), true);
+  assert.ok(/const SW_VERSION\s*=\s*'iqra-v49[3-9]'/.test(swJs), 'sw.js must bump SW_VERSION to v493 or newer');
   assert.ok(swJs.includes('_isCriticalShellAsset'), 'sw.js must separate fail-closed critical HTML/CSS/JS shell assets');
   assert.ok(swJs.includes("cache: 'reload'"), 'Critical shell precache must bypass HTTP cache and fail closed on error');
   const appJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/app.js'), 'utf8');
@@ -1522,18 +1522,39 @@ test('Storage preserves pre-migration snapshot, recovers from corrupted primary 
   assert.ok(appJs.includes("window.addEventListener('online'"), 'app.js must check for SW updates immediately when network returns online');
 });
 
-test('iOS standalone status bar guard and top clearance eliminate blur; Path tab omits heart-of-app phrasing', () => {
+test('iOS standalone status bar guard, blur suppressor, valid CSS and 40px top clearance eliminate blur; Path tab omits heart-of-app phrasing', () => {
   const indexHtml = fs.readFileSync(path.join(IQRA_ROOT, 'index.html'), 'utf8');
   const polishCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/polish.css'), 'utf8');
+  const settingsJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/components/settings.js'), 'utf8');
   const shareJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/components/share.js'), 'utf8');
 
   assert.ok(indexHtml.includes('ios-status-bar-guard'), 'index.html must include .ios-status-bar-guard element');
+  assert.ok(indexHtml.includes('ios-blur-suppressor'), 'index.html must include .ios-blur-suppressor element');
+  assert.ok(indexHtml.includes('navigator.standalone===true'), 'index.html must detect navigator.standalone for iOS PWA');
   assert.ok(polishCss.includes('.ios-status-bar-guard'), 'polish.css must define .ios-status-bar-guard styles');
-  assert.ok(polishCss.includes('is-standalone'), 'CSS must target standalone mode for status bar guard');
-  assert.ok(polishCss.includes('padding-top: calc(36px + env(safe-area-inset-top, 0px))'), 'polish.css must clear WebKit 36pt progressive blur in standalone');
+  assert.ok(polishCss.includes('.ios-blur-suppressor'), 'polish.css must define .ios-blur-suppressor styles');
+  assert.ok(polishCss.includes('-webkit-background-clip: text'), '.ios-blur-suppressor must expose opaque background-color via background-clip: text');
+  assert.equal(/,\s*@media\b/.test(polishCss), false, 'polish.css must not mix selectors with @media via comma syntax');
+
+  // Verify balanced braces in polish.css (strip CSS comments/strings first)
+  const strippedCss = polishCss
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g, '""');
+  let depth = 0;
+  for (let i = 0; i < strippedCss.length; i++) {
+    if (strippedCss[i] === '{') depth++;
+    else if (strippedCss[i] === '}') depth--;
+    assert.ok(depth >= 0, 'polish.css must not have unmatched closing brace');
+  }
+  assert.equal(depth, 0, 'polish.css must have balanced curly braces');
+
+  assert.ok(polishCss.includes('padding-top: calc(40px + env(safe-area-inset-top, 0px))'), 'polish.css must clear WebKit top progressive blur in standalone');
+  assert.ok(/#read-mode\s*>\s*\.fs-body\s*\{\s*padding-top:\s*108px\s*!important;/.test(polishCss), '#read-mode > .fs-body must not double-stack env(safe-area-inset-top)');
+  assert.ok(/\.fullscreen\s*>\s*\.fs-header:not\(\.fs-header-hidden\)/.test(polishCss), 'Focus Mode .fs-header-hidden opacity must not be overridden');
+  assert.ok(settingsJs.includes("querySelector('.ios-blur-suppressor')"), 'settings.js setMetaTheme must sync .ios-blur-suppressor color');
+  assert.ok(settingsJs.includes("querySelector('.ios-status-bar-guard')"), 'settings.js setMetaTheme must sync .ios-status-bar-guard color');
   assert.equal(shareJs.includes('сердце приложения'), false, 'share.js must not describe Path tab as "сердце приложения"');
   assert.equal(shareJs.includes('(сердце Iqra)'), false, 'share.js must not describe Path tab as "(сердце Iqra)"');
   assert.ok(shareJs.includes('Вкладка «Путь» (Умная книга): темы, состояния души'), 'share.js must retain informative description of Path tab');
 });
-
 

@@ -30,7 +30,7 @@
 
 <script>
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
-  if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||(navigator&&navigator.standalone===true))document.documentElement.classList.add('is-standalone');
+  if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
 
 <script>
@@ -149,6 +149,7 @@
 </head>
 <body>
 <div class="ios-status-bar-guard" aria-hidden="true"></div>
+<div class="ios-blur-suppressor" aria-hidden="true"></div>
 
 <div id="splash-screen"><img src="./assets/icons/logo.svg" class="splash-logo" alt="Iqra" width="120" height="120"></div>
 

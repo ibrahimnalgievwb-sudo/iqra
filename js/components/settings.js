@@ -414,6 +414,10 @@ function applyTheme() {
       document.documentElement.style.backgroundColor = color;
       document.documentElement.style.colorScheme = scheme;
       if (document.body) document.body.style.backgroundColor = color;
+      var guard = document.querySelector('.ios-status-bar-guard');
+      if (guard) guard.style.backgroundColor = color;
+      var sup = document.querySelector('.ios-blur-suppressor');
+      if (sup) sup.style.backgroundColor = color;
     } catch (e) {}
   }
   if (t === 'mono') {
