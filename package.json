@@ -8,7 +8,7 @@
     "build": "node scripts/sync-build-version.mjs && vite build",
     "verify:version": "node scripts/sync-build-version.mjs --check",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "node scripts/verify_tafsir_pipeline.mjs && tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@types/node": "^26.6.11",

@@ -154,18 +154,39 @@ function getSmartTafsirHtml(item, ayahNum) {
 
   var isPlaceholder = tafsir.status === 'placeholder' || !tafsir.tafsir_text ||
     String(tafsir.tafsir_text).indexOf('Ин ша Аллах, здесь скоро появится тафсир') !== -1;
-  if (isPlaceholder) return '';
+  if (isPlaceholder) {
+    return '<details class="tafsir-card tafsir-placeholder">' +
+      '<summary class="tafsir-summary" aria-expanded="false" onclick="toggleTafsirDisclosure(this,event)">' +
+        '<span class="tafsir-arrow" aria-hidden="true"></span>' +
+        '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg>' +
+        '<span class="tafsir-summary-label">Тафсир</span>' +
+        '<span class="tafsir-badge placeholder">В подготовке</span>' +
+        '<span class="tafsir-state-hint" aria-hidden="true"></span>' +
+      '</summary>' +
+      '<div class="tafsir-body">' +
+        '<div class="tafsir-placeholder-box">' +
+          '<div class="tafsir-placeholder-title">Ин ша Аллах, здесь скоро появится тафсир</div>' +
+          '<div class="tafsir-placeholder-desc">Материал готовится по проверенным источникам. В соответствии с Законом № 0 проекта, публикация непроверенных или сгенерированных ИИ толкований категорически запрещена.</div>' +
+        '</div>' +
+      '</div>' +
+    '</details>';
+  }
+
+  var badgeHtml = (tafsir.status === 'text_verified' || tafsir.verification_label)
+    ? '<span class="tafsir-badge verified">' + esc(tafsir.verification_label || 'Сверено с независимыми источниками') + '</span>'
+    : '';
 
   var summaryHtml =
     '<summary class="tafsir-summary" aria-expanded="false" onclick="toggleTafsirDisclosure(this,event)">' +
       '<span class="tafsir-arrow" aria-hidden="true"></span>' +
       '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg>' +
       '<span class="tafsir-summary-label">Тафсир</span>' +
+      badgeHtml +
       '<span class="tafsir-state-hint" aria-hidden="true"></span>' +
     '</summary>';
 
-  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Ибн Касир';
-  var scholarId = (tafsir.source && tafsir.source.scholar_id) ? tafsir.source.scholar_id : 'ibn_kathir';
+  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Аль-Мунтахаб';
+  var scholarId = (tafsir.source && tafsir.source.scholar_id) ? tafsir.source.scholar_id : 'muntahab';
   var book = (tafsir.source && tafsir.source.book) ? tafsir.source.book : '';
   var volume = (tafsir.source && tafsir.source.volume) ? ('т. ' + tafsir.source.volume) : '';
   var page = (tafsir.source && tafsir.source.page) ? tafsir.source.page : '';
@@ -190,10 +211,26 @@ function getSmartTafsirHtml(item, ayahNum) {
       '</div>';
   }
 
+  var arOriginalHtml = '';
+  if (tafsir.arabic_original && tafsir.arabic_original.text) {
+    var arScholar = tafsir.arabic_original.scholar || 'Ибн Касир';
+    var arBook = tafsir.arabic_original.book || 'Тафсир аль-Куран аль-Азим';
+    arOriginalHtml = '<div class="tafsir-original-section">' +
+      '<div class="tafsir-original-head">' +
+        '<span class="tafsir-original-badge">Оригинал (арабский)</span>' +
+        '<span class="tafsir-original-source">' + esc(arScholar) + ' · «' + esc(arBook) + '»</span>' +
+      '</div>' +
+      '<div class="tafsir-original-text ar-font" dir="rtl" lang="ar">' +
+        _linkifyTafsirSafeHtml(tafsir.arabic_original.text) +
+      '</div>' +
+    '</div>';
+  }
+
   return '<details class="tafsir-card tafsir-full">' +
     summaryHtml +
     '<div class="tafsir-body">' +
       formattedText +
+      arOriginalHtml +
       themesHtml +
       hadithsHtml +
       israiliyatHtml +
@@ -238,7 +275,7 @@ function _buildTafsirCopyText(surah, ayah) {
     if (parsed[aNum - 1]) ayahInfo = parsed[aNum - 1];
   }
 
-  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Ибн Касир';
+  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Аль-Мунтахаб';
   var book = (tafsir.source && tafsir.source.book) ? tafsir.source.book : '';
   var volume = (tafsir.source && tafsir.source.volume) ? ('т. ' + tafsir.source.volume) : '';
   var page = (tafsir.source && tafsir.source.page) ? tafsir.source.page : '';
@@ -328,8 +365,8 @@ function openTafsirReader(surah, ayah) {
     if (parsed[aNum - 1]) ayahInfo = parsed[aNum - 1];
   }
 
-  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Ибн Касир';
-  var scholarId = (tafsir.source && tafsir.source.scholar_id) ? tafsir.source.scholar_id : 'ibn_kathir';
+  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Аль-Мунтахаб';
+  var scholarId = (tafsir.source && tafsir.source.scholar_id) ? tafsir.source.scholar_id : 'muntahab';
   var book = (tafsir.source && tafsir.source.book) ? tafsir.source.book : '';
   var volume = (tafsir.source && tafsir.source.volume) ? ('т. ' + tafsir.source.volume) : '';
   var page = (tafsir.source && tafsir.source.page) ? tafsir.source.page : '';
@@ -341,6 +378,25 @@ function openTafsirReader(surah, ayah) {
   var hadithsHtml = _buildTafsirHadithsHtml(tafsir);
   var israiliyatHtml = (tafsir.israiliyat_note && tafsir.israiliyat_note.present)
     ? '<div class="tafsir-israiliyat"><b>Памятка об исраилят:</b> ' + _linkifyTafsirSafeHtml(esc(tafsir.israiliyat_note.text)) + '</div>'
+    : '';
+
+  var arOriginalHtml = '';
+  if (tafsir.arabic_original && tafsir.arabic_original.text) {
+    var arScholar = tafsir.arabic_original.scholar || 'Ибн Касир';
+    var arBook = tafsir.arabic_original.book || 'Тафсир аль-Куран аль-Азим';
+    arOriginalHtml = '<div class="tafsir-original-section">' +
+      '<div class="tafsir-original-head">' +
+        '<span class="tafsir-original-badge">Оригинал (арабский)</span>' +
+        '<span class="tafsir-original-source">' + esc(arScholar) + ' · «' + esc(arBook) + '»</span>' +
+      '</div>' +
+      '<div class="tafsir-original-text ar-font" dir="rtl" lang="ar">' +
+        _linkifyTafsirSafeHtml(tafsir.arabic_original.text) +
+      '</div>' +
+    '</div>';
+  }
+
+  var badgeHtml = (tafsir.status === 'text_verified' || tafsir.verification_label)
+    ? '<div class="tr-badge-row"><span class="tafsir-badge verified">' + esc(tafsir.verification_label || 'Сверено с независимыми источниками') + '</span></div>'
     : '';
 
   var neighbors = _findTafsirNeighbors(sNum, aNum);
@@ -363,6 +419,7 @@ function openTafsirReader(surah, ayah) {
       '<div class="tr-head-title">' +
         '<div class="tr-kicker">' + esc(kickerText) + '</div>' +
         '<h2 class="tr-title">' + esc(surahTitle) + '</h2>' +
+        badgeHtml +
       '</div>' +
       '<div class="tr-head-controls">' +
         '<div class="tr-scale-seg" role="group" aria-label="Размер шрифта тафсира">' +
@@ -381,13 +438,14 @@ function openTafsirReader(surah, ayah) {
         '</div>'
       ) : '') +
       '<div class="tr-body">' + formatTafsirText(tafsir.tafsir_text) + '</div>' +
+      arOriginalHtml +
       themesHtml +
       hadithsHtml +
       israiliyatHtml +
       '<div class="tr-source-box">' +
         '<div class="tr-source-line">' + _linkifyTafsirSafeHtml(esc(sourceLine)) + '</div>' +
         '<div class="tr-source-actions">' +
-          '<button type="button" class="btn secondary btn-inline tr-scholar-btn" onclick="openScholarInfo(\'' + escAttr(scholarId) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка о толкователе</button>' +
+          '<button type="button" class="btn secondary btn-inline tr-scholar-btn" onclick="openScholarInfo(\'' + escAttr(scholarId) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка об издании</button>' +
           '<button type="button" class="btn secondary btn-inline tr-copy-btn" onclick="copyTafsirReader(' + sNum + ',' + aNum + ')"><svg class="ico ico-sm"><use href="#i-copy"/></svg> Скопировать тафсир</button>' +
         '</div>' +
       '</div>' +

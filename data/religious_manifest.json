@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "pipeline": "TZ-3 v2.0 (Autonomous Exegesis Verification)",
+  "governance": "PROMPT.md Law #0, Religious Content Policy",
+  "last_verified": "2026-12-05T12:08:32.640Z",
+  "files": {
+    "data/quran.json": {
+      "sha256": "2c71b7be2db5207e1a9937132785bdb16defe542d4727357d5dca837f35bfe33",
+      "bytes": 4054392,
+      "updated_at": "2026-12-05T12:08:32.624Z"
+    },
+    "data/tafsirs.json": {
+      "sha256": "a54ecbe98c1a4964203827b83e848ecf1aa363d16bab4f9f0d0602a4a17589fc",
+      "bytes": 728359,
+      "updated_at": "2026-12-05T12:08:32.627Z"
+    },
+    "data/tafsirs_fatiha.json": {
+      "sha256": "06939e0461aa35c81e80c524c6bbdba2b3c99d54979c0015c028bdf18d01143e",
+      "bytes": 132511,
+      "updated_at": "2026-12-05T12:08:32.627Z"
+    },
+    "data/hadiths.json": {
+      "sha256": "3717d585020e02cff98faf33e3e1a16e1d97e6944361aa5767edaa4b71bc8861",
+      "bytes": 24472,
+      "updated_at": "2026-12-05T12:08:32.627Z"
+    },
+    "data/duas.json": {
+      "sha256": "f76293b0735cc82b1f3700129a9e210c68089931fb349a837015cd82eaf8423e",
+      "bytes": 18929,
+      "updated_at": "2026-12-05T12:08:32.628Z"
+    },
+    "data/tasbihs.json": {
+      "sha256": "bae07cf15ced61f3bb32bb44976694edc214a1a569cf520dca9ed889ef763c68",
+      "bytes": 9932,
+      "updated_at": "2026-12-05T12:08:32.628Z"
+    },
+    "data/raw_sources/ru.muntahab.tanzil.txt": {
+      "sha256": "8bcc33a5761f9385848073b6db8bedcfa37d28ccd48cf1bb32e3ddc47012d178",
+      "bytes": 3150577,
+      "updated_at": "2026-12-05T12:08:32.634Z"
+    },
+    "data/raw_sources/ru.muntahab.qtranslate.txt": {
+      "sha256": "38e780d150c09e8065717d9e238c518b6f91e3325786fc422433e24ce08574a2",
+      "bytes": 3150577,
+      "updated_at": "2026-12-05T12:08:32.640Z"
+    },
+    "data/raw_sources/ibn_kathir_2_255_arabic.json": {
+      "sha256": "56f76c795ab64128f21c8d46c252afb25292b6df03aa9dac9a6414b84d22cf57",
+      "bytes": 46666,
+      "updated_at": "2026-12-05T12:08:32.640Z"
+    }
+  }
+}

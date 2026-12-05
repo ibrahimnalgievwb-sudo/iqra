@@ -198,7 +198,7 @@ test('Placeholder tafsirs are never resolved by resolveTafsirForAyah, while veri
   assert.equal(IqraGraph.resolveTafsirForAyah(placeholderMock, 999, 1), null);
 
   const verified112 = IqraGraph.resolveTafsirForAyah(fullContext.tafsirs, 112, 1);
-  assert.ok(verified112 && verified112.status === 'verified' && verified112.tafsir_text.length > 20, 'Verified tafsir for 112:1 should resolve');
+  assert.ok(verified112 && (verified112.status === 'verified' || verified112.status === 'text_verified') && verified112.tafsir_text.length > 20, 'Verified tafsir for 112:1 should resolve');
 
   const res = IqraGraph.queryPathItems({ query: 'скоро появится тафсир' }, fullContext);
   assert.equal(res.items.length, 0, 'Placeholder tafsir text must never pollute Smart Book search');
@@ -224,7 +224,8 @@ test('Bidirectional relations work symmetrically from scholar, hadith, dua, and 
   const ikRel = IqraGraph.getSmartBookRelations('scholar:ibn_kathir', index);
   assert.ok(ikRel.ayahs.length >= 7, 'Ibn Kathir should link to Al-Fatiha and verified tafsirs');
   assert.equal(index.scholarById.has('as_sadi'), false, 'as_sadi must be excluded for RF Minjust FSEM #5162 compliance');
-  assert.ok(ikRel.ayahs.length >= 200, 'Ibn Kathir must cover curated tafsirs cleanly');
+  const muntahabRel = IqraGraph.getSmartBookRelations('scholar:muntahab', index);
+  assert.ok(muntahabRel.ayahs.length >= 200, 'Al-Muntahab must cover curated tafsirs cleanly');
 
   const ruqyahRel = IqraGraph.getSmartBookRelations('dua:ruqyah_guide', index);
   assert.ok(ruqyahRel.hadiths.some((h: any) => h.id === 'h_ayat_kursi'));
