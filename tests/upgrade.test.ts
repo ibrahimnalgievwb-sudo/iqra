@@ -1755,5 +1755,90 @@ test('OG card PNG & meta tags, share deep links, honest widgets copy, public has
   assert.ok(appJs.includes('if (window.__iqraCorruptedRecovery) {\n        setTimeout(_promptCorruptedRecoveryIfNeeded, 350);\n      } else if (!state.migrations.onboarded)'), '_boot must defer onboarding behind corrupted backup recovery dialog');
 });
 
+test('v497 TZ-3 Audit: independent tabbed tafsirs (RU Muntahab / AR Muntahab / AR Ibn Kathir), zero raw HTML, [[...]] intro formatting, and Fatiha parity', () => {
+  const { sandbox, getEl } = createDomSandbox();
+  const quranDoc = readJson<{ quran: any[] }>('data/quran.json');
+  const tafsirsDoc = readJson<{ tafsirs: any[] }>('data/tafsirs.json');
+  const fatihaDoc = readJson<{ tafsirs: any[] }>('data/tafsirs_fatiha.json');
+  const allTafsirs = [...fatihaDoc.tafsirs, ...tafsirsDoc.tafsirs];
+
+  // 1. All 258 curated tafsirs have verified Russian + matching Arabic Al-Muntahab, zero raw HTML, and zero Q-Translate mirror citation
+  assert.equal(fatihaDoc.tafsirs.length, 7);
+  assert.equal(tafsirsDoc.tafsirs.length, 251);
+  for (const t of allTafsirs) {
+    assert.equal(t.status, 'text_verified');
+    assert.equal(t.approved_by, null);
+    assert.ok(t.cross_check_families.includes('Tanzil.net') && t.cross_check_families.includes('Falaq.ru'));
+    assert.equal(t.cross_check_families.includes('Q-Translate (GitHub)'), false, 'Mirror Q-Translate must not be listed as second family');
+    assert.ok(t.arabic_original && t.arabic_original.scholar_id === 'muntahab', `Missing matching AR Al-Muntahab for ${t.surah}:${t.ayah}`);
+    assert.equal(/<\/?(?:p|span|div)\b/i.test(t.arabic_original.text), false, `Raw HTML must not exist in AR Al-Muntahab (${t.surah}:${t.ayah})`);
+    if (t.secondary_arabic_ibn_kathir) {
+      assert.equal(t.secondary_arabic_ibn_kathir.scholar_id, 'ibn_kathir');
+      assert.equal(/<\/?(?:p|span|div)\b/i.test(t.secondary_arabic_ibn_kathir.text), false, `Raw HTML must not exist in AR Ibn Kathir (${t.surah}:${t.ayah})`);
+    }
+  }
+
+  // 2. UI rendering: 2:255 and 1:1 render 3 independent tabs & formatted [[...]] intro; toggleTafsirTab switches cleanly
+  sandbox.DEFAULT_TAFSIRS = allTafsirs;
+  sandbox.getTafsirForAyah = (s: number, a: number) => allTafsirs.find((t: any) => t.surah === s && t.ayah === a) || null;
+  sandbox.getQuranById = (id: string) => quranDoc.quran.find((q: any) => q.id === id) || null;
+  sandbox.parseAyahs = (item: any) => String(item.arabic || '').split('\n').map((ar, i) => ({ num: i + 1, ar, tr: '', trn: '' }));
+
+  loadScript('js/scholars.js', sandbox);
+  loadScript('js/components/tafsir.js', sandbox);
+
+  const html2255 = sandbox.getSmartTafsirHtml({ type: 'surah', number: 2 }, 255);
+  assert.ok(html2255.includes('Аль-Мунтахаб (рус.)'));
+  assert.ok(html2255.includes('Араб. (Аль-Мунтахаб)'));
+  assert.ok(html2255.includes('Ибн Касир (араб.)'));
+  assert.equal(html2255.includes('class="blue"'), false, 'No raw Quran.com HTML span classes in rendered tafsir');
+
+  const html11 = sandbox.getSmartTafsirHtml({ type: 'surah', number: 1 }, 1);
+  assert.ok(html11.includes('tafsir-surah-intro'), 'Surah 1:1 [[...]] intro should render inside .tafsir-surah-intro');
+  assert.equal(html11.includes('[['), false, 'Raw [[ brackets must be formatted cleanly');
+
+  // Test toggleTafsirTab state transitions
+  const btns = [
+    { attrs: { 'data-tab-target': 'ru', 'aria-selected': 'true' } as Record<string, string>, classes: new Set(['tafsir-tab', 'is-active']) },
+    { attrs: { 'data-tab-target': 'ibn_kathir_ar', 'aria-selected': 'false' } as Record<string, string>, classes: new Set(['tafsir-tab']) },
+  ].map((b) => ({
+    ...b,
+    getAttribute(k: string) { return b.attrs[k] ?? null; },
+    setAttribute(k: string, v: string) { b.attrs[k] = v; },
+    classList: {
+      toggle(c: string, force: boolean) { force ? b.classes.add(c) : b.classes.delete(c); },
+    },
+    closest: () => fakeRoot,
+  }));
+  const panels = [
+    { attrs: { 'data-tab-panel': 'ru' } as Record<string, string>, hidden: false, classes: new Set(['tafsir-tabpanel', 'is-active']) },
+    { attrs: { 'data-tab-panel': 'ibn_kathir_ar' } as Record<string, string>, hidden: true, classes: new Set(['tafsir-tabpanel']) },
+  ].map((p) => ({
+    ...p,
+    getAttribute(k: string) { return p.attrs[k] ?? null; },
+    classList: {
+      toggle(c: string, force: boolean) { force ? p.classes.add(c) : p.classes.delete(c); },
+    },
+  }));
+  const fakeRoot: any = {
+    querySelectorAll: (sel: string) => (sel === '[role="tab"]' ? btns : panels),
+  };
+  let stopped = false;
+  sandbox.toggleTafsirTab(btns[1], { preventDefault() {}, stopPropagation() { stopped = true; } });
+  assert.equal(stopped, true);
+  assert.equal(btns[0].attrs['aria-selected'], 'false');
+  assert.equal(btns[1].attrs['aria-selected'], 'true');
+  assert.equal(panels[0].hidden, true);
+  assert.equal(panels[1].hidden, false);
+
+  // Fullscreen modal reader also renders all 3 tabs
+  sandbox.openTafsirReader(2, 255);
+  const modalHtml = getEl('modal-content').innerHTML;
+  assert.ok(modalHtml.includes('id="tt_modal_2_255_btn_ibn_kathir_ar"'));
+  assert.ok(fs.existsSync(path.join(IQRA_ROOT, 'data/snapshots/tafsirs.pre_tz3_v2.bak.json')));
+  assert.ok(fs.existsSync(path.join(IQRA_ROOT, 'data/snapshots/tafsirs_fatiha.pre_tz3_v2.bak.json')));
+});
+
+
 
 

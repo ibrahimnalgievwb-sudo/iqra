@@ -44,7 +44,8 @@
     'openShareAppModal', 'shareAppInvite', 'copyAppInviteText', 'copyAppLinkOnly',
     'shareAppPosterCard', 'downloadSharePosterCard',
     'runPwaDiagnostics', 'exportCorruptedBackup', 'dismissCorruptedBackupNotice', 'renderCorruptedRecoveryBanner',
-    'unlockDebugModeTap', 'openSourcesTransparencyModal', 'openTextErrorReport', 'copyTextErrorReport', 'sharePathFocus'
+    'unlockDebugModeTap', 'openSourcesTransparencyModal', 'openTextErrorReport', 'copyTextErrorReport', 'sharePathFocus',
+    'toggleTafsirTab', 'toggleTafsirDisclosure'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

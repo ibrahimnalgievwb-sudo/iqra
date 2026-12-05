@@ -23,8 +23,9 @@ const FILES = [
   'data/duas.json',
   'data/tasbihs.json',
   'data/raw_sources/ru.muntahab.tanzil.txt',
-  'data/raw_sources/ru.muntahab.qtranslate.txt',
-  'data/raw_sources/ibn_kathir_2_255_arabic.json'
+  'data/raw_sources/ru.muntahab.falaq_surahs.json',
+  'data/raw_sources/muntahab_ar_cross_checked.json',
+  'data/raw_sources/ibn_kathir_ar_verified.json'
 ];
 
 export function generateManifest() {
@@ -43,8 +44,8 @@ export function generateManifest() {
   }
 
   const manifest = {
-    schema_version: 1,
-    pipeline: "TZ-3 v2.0 (Autonomous Exegesis Verification)",
+    schema_version: 2,
+    pipeline: "TZ-3 v2.0 (Autonomous Exegesis Verification · v497)",
     governance: "PROMPT.md Law #0, Religious Content Policy",
     last_verified: new Date().toISOString(),
     files: entries

@@ -1,17 +1,101 @@
 // scripts/build_verified_tafsirs.mjs
-// Механическая сборка проверенной базы тафсиров в соответствии с ТЗ-3 (раздел 3, 8)
+// Механическая сборка проверенных баз data/tafsirs.json и data/tafsirs_fatiha.json
+// в соответствии с ТЗ-3 (ред. 2.0, разделы 3, 4.3, 4.4, 8)
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+
+function sha256File(filePath) {
+  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+}
+
+function buildEntry({ surah, ayah, ruText, muntahabAr, ibnKathirAr, tanzilSha256 }) {
+  const entry = {
+    id: `muntahab_${surah}_${ayah}`,
+    surah,
+    ayah,
+    ayah_range: `${surah}:${ayah}`,
+    author: "Министерство вакуфов Египта / учёные Аль-Азхара",
+    work_title: "Аль-Мунтахаб фи тафсир аль-Куран аль-Карим",
+    translator: "проф. С. М. Афифи, доц. А. эль-Манси",
+    publisher: "Высший совет по исламским делам Египта (Каир) / «Дом печати» (2004)",
+    language: "ru",
+    source_family: "tanzil_and_falaq",
+    source_url: "https://tanzil.net/trans/ru.muntahab",
+    cross_check_url: `https://falaq.ru/quran/munt/${surah}`,
+    retrieved_at: "2026-12-05T11:57:50Z",
+    source_file_sha256: tanzilSha256,
+    cross_check_report_id: "CC-MUNTAHAB-2026-12",
+    cross_check_families: [
+      "Tanzil.net",
+      "Falaq.ru",
+      "Turath.io (Book 836)",
+      "Quranpedia.net"
+    ],
+    authority_evidence: "A1-A6 passed: Официальное академическое издание Министерства вакуфов Египта и учёных Аль-Азхара",
+    edition_check: "NONE (Минюст РФ на 2026-10-30)",
+    rights_terms: "Свободное распространение в религиозных и образовательных целях (Tanzil / Falaq)",
+    imported_by: "AI Studio Build Pipeline (механический импорт без генерации ИИ)",
+    status: "text_verified",
+    verification_label: "Сверено с независимыми источниками",
+    approved_by: null,
+    approved_date: null,
+    tafsir_text: ruText,
+    text: ruText,
+    source: {
+      scholar: "Аль-Мунтахаб",
+      scholar_id: "muntahab",
+      book: "Аль-Мунтахаб фи тафсир аль-Куран аль-Карим",
+      translator: "проф. С. М. Афифи, доц. А. эль-Манси",
+      publisher: "Министерство вакуфов Египта / «Дом печати»"
+    }
+  };
+
+  if (muntahabAr && muntahabAr.text_ar) {
+    entry.arabic_original = {
+      scholar: "Аль-Мунтахаб",
+      scholar_id: "muntahab",
+      book: "المنتخب في تفسير القرآن الكريم (وزارة الأوقاف المصرية)",
+      language: "ar",
+      source_url: muntahabAr.turath_url,
+      cross_check_url: muntahabAr.quranpedia_url,
+      cross_check_families: ["Turath.io (Book 836)", "Quranpedia.net"],
+      cross_check_report_id: "CC-ARABIC-ORIGINALS-2026-12",
+      edition_check: "NONE (Минюст РФ на 2026-10-30)",
+      text: muntahabAr.text_ar
+    };
+  }
+
+  if (ibnKathirAr && ibnKathirAr.text_ar) {
+    entry.secondary_arabic_ibn_kathir = {
+      scholar: "Ибн Касир",
+      scholar_id: "ibn_kathir",
+      book: "Тафсир аль-Куран аль-Азим (تفسير القرآن العظيم)",
+      language: "ar",
+      note: "Отдельный классический труд на арабском языке (без русского перевода в приложении)",
+      source_url: ibnKathirAr.ksu_url,
+      cross_check_url: ibnKathirAr.quran_com_url,
+      cross_check_families: ["KSU Electronic Moshaf (quran.ksu.edu.sa)", "Quran.com API v4 (ID 14)"],
+      cross_check_report_id: "CC-ARABIC-ORIGINALS-2026-12",
+      source_file_sha256: ibnKathirAr.ksu_sha256,
+      edition_check: "NONE (арабский оригинал, Минюст РФ на 2026-10-30)",
+      text: ibnKathirAr.text_ar
+    };
+  }
+
+  return entry;
+}
 
 function run() {
-  const tanzilPath = path.join(__dirname, '../data/raw_sources/ru.muntahab.tanzil.txt');
+  const tanzilPath = path.join(ROOT, 'data/raw_sources/ru.muntahab.tanzil.txt');
   const tanzilRaw = fs.readFileSync(tanzilPath, 'utf8');
+  const tanzilSha256 = sha256File(tanzilPath);
 
-  // Parse all 6,236 ayahs
   const muntahabMap = new Map();
   for (const line of tanzilRaw.split('\n')) {
     const trimmed = line.trim();
@@ -20,45 +104,60 @@ function run() {
     if (parts.length >= 3) {
       const s = parseInt(parts[0], 10);
       const a = parseInt(parts[1], 10);
-      const text = parts.slice(2).join('|').trim();
-      muntahabMap.set(`${s}:${a}`, text);
+      muntahabMap.set(`${s}:${a}`, parts.slice(2).join('|').trim());
     }
   }
+  console.log(`Loaded ${muntahabMap.size} verified ayahs from Russian Al-Muntahab (Tanzil).`);
 
-  console.log(`Loaded ${muntahabMap.size} verified ayahs from Al-Muntahab.`);
-
-  // Read Arabic Ibn Kathir for 2:255
-  const arIbnKathir2255 = JSON.parse(
-    fs.readFileSync(path.join(__dirname, '../data/raw_sources/ibn_kathir_2_255_arabic.json'), 'utf8')
+  const muntahabArMap = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'data/raw_sources/muntahab_ar_cross_checked.json'), 'utf8')
   );
-  const ar2255Text = arIbnKathir2255.tafsir ? arIbnKathir2255.tafsir.text : '';
+  const ibnKathirArMap = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'data/raw_sources/ibn_kathir_ar_verified.json'), 'utf8')
+  );
 
-  // Target ayahs in application data:
-  // Surah 2: 255, 285, 286
-  // Surah 7: 117, 118, 119
-  // Surah 10: 79, 80, 81, 82
-  // Surah 20: 65, 66, 67, 68, 69
-  // Surah 67: 1..30
-  // Surah 87: 1..19
-  // Surah 89: 1..30
-  // Surahs 93..114: all ayahs
+  // 1. Build data/tafsirs_fatiha.json (Surah 1:1..7), preserving verified biographies
+  const fatihaBackupPath = path.join(ROOT, 'data/snapshots/tafsirs_fatiha.pre_tz3_v2.bak.json');
+  const fatihaCurrentPath = path.join(ROOT, 'data/tafsirs_fatiha.json');
+  const existingFatiha = JSON.parse(
+    fs.readFileSync(fs.existsSync(fatihaBackupPath) ? fatihaBackupPath : fatihaCurrentPath, 'utf8')
+  );
+  const fatihaEntries = [];
+  for (let a = 1; a <= 7; a++) {
+    const key = `1:${a}`;
+    const ruText = muntahabMap.get(key);
+    const mAr = muntahabArMap[key];
+    const ikAr = ibnKathirArMap[key];
+    if (!ruText || !mAr || !ikAr) {
+      throw new Error(`Missing verified Fatiha source for ${key}`);
+    }
+    fatihaEntries.push(buildEntry({
+      surah: 1,
+      ayah: a,
+      ruText,
+      muntahabAr: mAr,
+      ibnKathirAr: ikAr,
+      tanzilSha256
+    }));
+  }
+  const fatihaOut = {
+    tafsirs: fatihaEntries,
+    biographies: existingFatiha.biographies || []
+  };
+  fs.writeFileSync(fatihaCurrentPath, JSON.stringify(fatihaOut, null, 2) + '\n', 'utf8');
+  console.log(`Wrote ${fatihaEntries.length} verified Fatiha entries (+ ${fatihaOut.biographies.length} biographies) to ${fatihaCurrentPath}`);
+
+  // 2. Build data/tafsirs.json (251 curated ayahs)
   const targetAyahs = [];
-
-  // Ruqyah & key verses
   [255, 285, 286].forEach(a => targetAyahs.push({ surah: 2, ayah: a }));
   [117, 118, 119].forEach(a => targetAyahs.push({ surah: 7, ayah: a }));
   [79, 80, 81, 82].forEach(a => targetAyahs.push({ surah: 10, ayah: a }));
   [65, 66, 67, 68, 69].forEach(a => targetAyahs.push({ surah: 20, ayah: a }));
-
-  // Surah 67 (30 ayahs)
   for (let a = 1; a <= 30; a++) targetAyahs.push({ surah: 67, ayah: a });
-  // Surah 87 (19 ayahs)
   for (let a = 1; a <= 19; a++) targetAyahs.push({ surah: 87, ayah: a });
-  // Surah 89 (30 ayahs)
   for (let a = 1; a <= 30; a++) targetAyahs.push({ surah: 89, ayah: a });
 
-  // Surahs 93..114
-  const quranData = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/quran.json'), 'utf8')).quran;
+  const quranData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/quran.json'), 'utf8')).quran;
   for (let s = 93; s <= 114; s++) {
     const sItem = quranData.find(q => q.type === 'surah' && q.number === s);
     const count = String(sItem.arabic || '').split('\n').filter(Boolean).length;
@@ -67,68 +166,26 @@ function run() {
     }
   }
 
-  console.log(`Building verified entries for ${targetAyahs.length} curated ayahs...`);
-
   const tafsirs = targetAyahs.map(({ surah, ayah }) => {
     const key = `${surah}:${ayah}`;
-    const text = muntahabMap.get(key);
-    if (!text) {
-      throw new Error(`Missing verified text for ${key}!`);
-    }
-
-    const entry = {
-      id: `muntahab_${surah}_${ayah}`,
+    const ruText = muntahabMap.get(key);
+    if (!ruText) throw new Error(`Missing verified RU text for ${key}`);
+    const mAr = muntahabArMap[key];
+    if (!mAr || !mAr.match) throw new Error(`Missing verified AR Al-Muntahab text for ${key}`);
+    const ikAr = ibnKathirArMap[key] || null;
+    return buildEntry({
       surah,
       ayah,
-      ayah_range: `${surah}:${ayah}`,
-      author: "Министерство вакуфов Египта / учёные аль-Азхара",
-      work_title: "Аль-Мунтахаб фи тафсир аль-Куран аль-Карим",
-      translator: "проф. С. М. Афифи, доц. А. эль-Манси",
-      publisher: "Высший совет по исламским делам Египта (Каир) / «Дом печати» (2004)",
-      language: "ru",
-      source_family: "tanzil_and_qtranslate",
-      source_url: "https://tanzil.net/trans/ru.muntahab",
-      retrieved_at: "2026-12-05T11:57:50Z",
-      source_file_sha256: "8bcc33a5761f9385848073b6db8bedcfa37d28ccd48cf1bb32e3ddc47012d178",
-      cross_check_report_id: "CC-MUNTAHAB-2026-12",
-      cross_check_families: ["Tanzil.net", "Q-Translate (GitHub)"],
-      authority_evidence: "A1-A6 passed: Официальное академическое издание Министерства вакуфов Египта и ученых Аль-Азхара",
-      edition_check: "NONE (Минюст РФ на 2026-10-30)",
-      rights_terms: "Свободное распространение в религиозных и образовательных целях (Tanzil Open Project)",
-      imported_by: "AI Studio Build Pipeline (механический импорт без генерации ИИ)",
-      status: "text_verified",
-      verification_label: "Сверено с независимыми источниками",
-      approved_by: null,
-      approved_date: null,
-      tafsir_text: text,
-      text: text,
-      source: {
-        scholar: "Аль-Мунтахаб",
-        scholar_id: "muntahab",
-        book: "Аль-Мунтахаб фи тафсир аль-Куран аль-Карим",
-        publisher: "Министерство вакуфов Египта"
-      }
-    };
-
-    if (surah === 2 && ayah === 255) {
-      entry.arabic_original = {
-        scholar: "Ибн Касир",
-        scholar_id: "ibn_kathir",
-        book: "Тафсир аль-Куран аль-Азим",
-        language: "ar",
-        source_url: "https://api.quran.com/api/v4/tafsirs/14/by_ayah/2:255",
-        source_file_sha256: "56f76c795ab64128f21c8d46c252afb25292b6df03aa9dac9a6414b84d22cf57",
-        text: ar2255Text
-      };
-    }
-
-    return entry;
+      ruText,
+      muntahabAr: mAr,
+      ibnKathirAr: ikAr,
+      tanzilSha256
+    });
   });
 
-  const outDoc = { tafsirs };
-  const outPath = path.join(__dirname, '../data/tafsirs.json');
-  fs.writeFileSync(outPath, JSON.stringify(outDoc, null, 2) + '\n', 'utf8');
-  console.log(`Wrote ${tafsirs.length} verified entries to ${outPath}`);
+  const outPath = path.join(ROOT, 'data/tafsirs.json');
+  fs.writeFileSync(outPath, JSON.stringify({ tafsirs }, null, 2) + '\n', 'utf8');
+  console.log(`Wrote ${tafsirs.length} verified entries (all with matched Arabic Al-Muntahab) to ${outPath}`);
 }
 
 run();

@@ -2,7 +2,7 @@
 
 /* ============================================================
    TAFSIR.JS — Единая разметка тафсира + полноэкранный режим чтения
-   Проект «Икра» · v460
+   Проект «Икра» · v497
    Зависимости (глобальные): esc, escNl, escAttr, getTafsirForAyah,
    openScholarInfo (scholar-modal.js), IqraScholars.
    ============================================================ */
@@ -61,7 +61,10 @@ function _linkifyTafsirSafeHtml(safeHtml) {
 
 function _formatInlineTafsirSegment(rawParagraph) {
   if (!rawParagraph) return '';
-  var html = escNl(rawParagraph);
+  var html = escNl(rawParagraph).replace(/\[\[([\s\S]*?)\]\]/g, function (_m, inner) {
+    var clean = String(inner || '').trim();
+    return clean ? '<span class="tafsir-inline-note">(прим.: ' + clean + ')</span>' : '';
+  });
 
   Object.keys(TAFSIR_TERMS).forEach(function (term) {
     var regex = new RegExp('(^|\\s|[.,!?()«»"\'])(' + term + ')(?=\\s|[.,!?()«»"\']|$)', 'gi');
@@ -71,15 +74,142 @@ function _formatInlineTafsirSegment(rawParagraph) {
   return _linkifyTafsirSafeHtml(html);
 }
 
+/* Форматирование русского текста с поддержкой [[Введение к суре]] и [[прим.]] без изменения исходного текста в базе */
 function formatTafsirText(text) {
   if (!text) return '';
   var normalized = String(text).replace(/\r\n/g, '\n').trim();
   if (!normalized) return '';
-  var paras = normalized.split(/\n{2,}/).map(function (p) { return p.trim(); }).filter(Boolean);
-  if (!paras.length) return '';
+
+  var introBlocks = [];
+  var surahIntroRe = /\[\[((?:Во имя Аллаха|В этой суре|Эта сура|Сура ")[\s\S]*?)\]\]/g;
+  var rest = normalized.replace(surahIntroRe, function (_m, inner) {
+    var body = String(inner || '').trim();
+    if (body) {
+      var label = body.indexOf('В этой суре') === 0
+        ? 'Историческая справка · Аль-Мунтахаб'
+        : 'Введение к суре · Аль-Мунтахаб';
+      introBlocks.push(
+        '<div class="tafsir-surah-intro">' +
+          '<div class="tafsir-surah-intro-label">' + label + '</div>' +
+          '<div class="tafsir-surah-intro-text">' + _formatInlineTafsirSegment(body) + '</div>' +
+        '</div>'
+      );
+    }
+    return ' ';
+  }).replace(/\s+([,.;:!?])/g, '$1').replace(/[ \t]{2,}/g, ' ').trim();
+
+  var parasHtml = '';
+  if (rest) {
+    var paras = rest.split(/\n{2,}/).map(function (p) { return p.trim(); }).filter(Boolean);
+    parasHtml = paras.map(function (p) {
+      return '<p class="tafsir-para">' + _formatInlineTafsirSegment(p) + '</p>';
+    }).join('');
+  }
+  return introBlocks.join('') + parasHtml;
+}
+
+/* Чистый арабский текст без HTML-тегов: экранирование + абзацы */
+function formatArabicTafsirText(text) {
+  if (!text) return '';
+  var normalized = String(text).replace(/\r\n/g, '\n').trim();
+  if (!normalized) return '';
+  var paras = normalized.split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
   return paras.map(function (p) {
-    return '<p class="tafsir-para">' + _formatInlineTafsirSegment(p) + '</p>';
+    return '<p class="tafsir-ar-para">' + esc(p) + '</p>';
   }).join('');
+}
+
+function _buildTafsirSourceLine(tafsir) {
+  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Аль-Мунтахаб';
+  var book = (tafsir.source && tafsir.source.book) ? tafsir.source.book : '';
+  var translator = (tafsir.source && tafsir.source.translator) ? tafsir.source.translator : (tafsir.translator || '');
+  var volume = (tafsir.source && tafsir.source.volume) ? ('т. ' + tafsir.source.volume) : '';
+  var page = (tafsir.source && tafsir.source.page) ? tafsir.source.page : '';
+  return [scholar, book, translator ? ('пер. ' + translator) : '', volume, page].filter(Boolean).join(' · ');
+}
+
+function _buildTafsirTabbedHtml(tafsir, surah, ayah, mode) {
+  var ruHtml = formatTafsirText(tafsir.tafsir_text);
+  if (!ruHtml) return '';
+
+  var ruAuthorNote = (tafsir.translator || (tafsir.source && tafsir.source.translator))
+    ? '<div class="tafsir-panel-meta">Академический перевод: ' + esc(tafsir.translator || tafsir.source.translator) + ' · Министерство вакуфов Египта / Аль-Азхар</div>'
+    : '';
+
+  var tabs = [
+    {
+      key: 'ru',
+      label: 'Аль-Мунтахаб (рус.)',
+      html: ruAuthorNote + '<div class="' + (mode === 'modal' ? 'tr-body' : 'tafsir-ru-body') + '">' + ruHtml + '</div>'
+    }
+  ];
+
+  if (tafsir.arabic_original && tafsir.arabic_original.text) {
+    var arScholar = tafsir.arabic_original.scholar || 'Аль-Мунтахаб';
+    var arBook = tafsir.arabic_original.book || 'المنتخب في تفسير القرآن الكريم';
+    tabs.push({
+      key: 'ar',
+      label: 'Араб. (Аль-Мунтахаб)',
+      html: '<div class="tafsir-original-section">' +
+        '<div class="tafsir-original-head">' +
+          '<span class="tafsir-original-badge">Оригинал (арабский)</span>' +
+          '<span class="tafsir-original-source">' + _linkifyTafsirSafeHtml(esc(arScholar)) + ' · ' + esc(arBook) + '</span>' +
+        '</div>' +
+        '<div class="tafsir-original-text ar-font" dir="rtl" lang="ar">' +
+          formatArabicTafsirText(tafsir.arabic_original.text) +
+        '</div>' +
+      '</div>'
+    });
+  }
+
+  if (tafsir.secondary_arabic_ibn_kathir && tafsir.secondary_arabic_ibn_kathir.text) {
+    var ikScholar = tafsir.secondary_arabic_ibn_kathir.scholar || 'Ибн Касир';
+    var ikBook = tafsir.secondary_arabic_ibn_kathir.book || 'Тафсир аль-Куран аль-Азим';
+    var ikNote = tafsir.secondary_arabic_ibn_kathir.note || 'Отдельный классический труд на арабском языке (без русского перевода в приложении).';
+    tabs.push({
+      key: 'ibn_kathir_ar',
+      label: 'Ибн Касир (араб.)',
+      html: '<div class="tafsir-original-section is-secondary">' +
+        '<div class="tafsir-original-head">' +
+          '<span class="tafsir-original-badge is-secondary">Дополнительно · Оригинал (арабский)</span>' +
+          '<span class="tafsir-original-source">' + _linkifyTafsirSafeHtml(esc(ikScholar)) + ' · «' + esc(ikBook) + '»</span>' +
+        '</div>' +
+        '<div class="tafsir-secondary-note">' + esc(ikNote) + '</div>' +
+        '<div class="tafsir-original-text ar-font" dir="rtl" lang="ar">' +
+          formatArabicTafsirText(tafsir.secondary_arabic_ibn_kathir.text) +
+        '</div>' +
+      '</div>'
+    });
+  }
+
+  if (tabs.length === 1) {
+    return tabs[0].html;
+  }
+
+  var idPrefix = 'tt_' + mode + '_' + Number(surah) + '_' + Number(ayah) + '_';
+  var tabButtons = tabs.map(function (t, i) {
+    var active = i === 0;
+    return '<button type="button" role="tab" id="' + idPrefix + 'btn_' + t.key + '" ' +
+      'aria-selected="' + (active ? 'true' : 'false') + '" ' +
+      'aria-controls="' + idPrefix + 'panel_' + t.key + '" ' +
+      'data-tab-target="' + t.key + '" ' +
+      'class="tafsir-tab' + (active ? ' is-active' : '') + '" ' +
+      'onclick="toggleTafsirTab(this,event)">' + esc(t.label) + '</button>';
+  }).join('');
+
+  var tabPanels = tabs.map(function (t, i) {
+    var active = i === 0;
+    return '<div role="tabpanel" id="' + idPrefix + 'panel_' + t.key + '" ' +
+      'aria-labelledby="' + idPrefix + 'btn_' + t.key + '" ' +
+      'data-tab-panel="' + t.key + '" ' +
+      'class="tafsir-tabpanel' + (active ? ' is-active' : '') + '"' +
+      (active ? '' : ' hidden') + '>' + t.html + '</div>';
+  }).join('');
+
+  return '<div class="tafsir-tabbed" data-tafsir-ctx="' + escAttr(idPrefix) + '">' +
+    '<div class="tafsir-tabs" role="tablist" aria-label="Источники и языки тафсира">' + tabButtons + '</div>' +
+    tabPanels +
+  '</div>';
 }
 
 /* Сводка «Справка» + «Открыть крупно» + источник — нижняя строка карточки тафсира */
@@ -185,15 +315,10 @@ function getSmartTafsirHtml(item, ayahNum) {
       '<span class="tafsir-state-hint" aria-hidden="true"></span>' +
     '</summary>';
 
-  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Аль-Мунтахаб';
   var scholarId = (tafsir.source && tafsir.source.scholar_id) ? tafsir.source.scholar_id : 'muntahab';
-  var book = (tafsir.source && tafsir.source.book) ? tafsir.source.book : '';
-  var volume = (tafsir.source && tafsir.source.volume) ? ('т. ' + tafsir.source.volume) : '';
-  var page = (tafsir.source && tafsir.source.page) ? tafsir.source.page : '';
-
-  var sourceLine = [scholar, book, volume, page].filter(Boolean).join(' · ');
-  var formattedText = formatTafsirText(tafsir.tafsir_text);
-  if (!formattedText) return '';
+  var sourceLine = _buildTafsirSourceLine(tafsir);
+  var tabbedHtml = _buildTafsirTabbedHtml(tafsir, surah, ayah, 'card');
+  if (!tabbedHtml) return '';
 
   var themesHtml = '';
   if (Array.isArray(tafsir.themes) && tafsir.themes.length) {
@@ -211,26 +336,10 @@ function getSmartTafsirHtml(item, ayahNum) {
       '</div>';
   }
 
-  var arOriginalHtml = '';
-  if (tafsir.arabic_original && tafsir.arabic_original.text) {
-    var arScholar = tafsir.arabic_original.scholar || 'Ибн Касир';
-    var arBook = tafsir.arabic_original.book || 'Тафсир аль-Куран аль-Азим';
-    arOriginalHtml = '<div class="tafsir-original-section">' +
-      '<div class="tafsir-original-head">' +
-        '<span class="tafsir-original-badge">Оригинал (арабский)</span>' +
-        '<span class="tafsir-original-source">' + esc(arScholar) + ' · «' + esc(arBook) + '»</span>' +
-      '</div>' +
-      '<div class="tafsir-original-text ar-font" dir="rtl" lang="ar">' +
-        _linkifyTafsirSafeHtml(tafsir.arabic_original.text) +
-      '</div>' +
-    '</div>';
-  }
-
   return '<details class="tafsir-card tafsir-full">' +
     summaryHtml +
     '<div class="tafsir-body">' +
-      formattedText +
-      arOriginalHtml +
+      tabbedHtml +
       themesHtml +
       hadithsHtml +
       israiliyatHtml +
@@ -275,11 +384,7 @@ function _buildTafsirCopyText(surah, ayah) {
     if (parsed[aNum - 1]) ayahInfo = parsed[aNum - 1];
   }
 
-  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Аль-Мунтахаб';
-  var book = (tafsir.source && tafsir.source.book) ? tafsir.source.book : '';
-  var volume = (tafsir.source && tafsir.source.volume) ? ('т. ' + tafsir.source.volume) : '';
-  var page = (tafsir.source && tafsir.source.page) ? tafsir.source.page : '';
-  var sourceLine = [scholar, book, volume, page].filter(Boolean).join(' · ');
+  var sourceLine = _buildTafsirSourceLine(tafsir);
 
   var parts = ['Тафсир · ' + surahTitle + ' (' + sNum + ':' + aNum + ')'];
   if (ayahInfo && ayahInfo.ar) parts.push(ayahInfo.ar);
@@ -365,12 +470,9 @@ function openTafsirReader(surah, ayah) {
     if (parsed[aNum - 1]) ayahInfo = parsed[aNum - 1];
   }
 
-  var scholar = tafsir.source && tafsir.source.scholar ? tafsir.source.scholar : 'Аль-Мунтахаб';
   var scholarId = (tafsir.source && tafsir.source.scholar_id) ? tafsir.source.scholar_id : 'muntahab';
-  var book = (tafsir.source && tafsir.source.book) ? tafsir.source.book : '';
-  var volume = (tafsir.source && tafsir.source.volume) ? ('т. ' + tafsir.source.volume) : '';
-  var page = (tafsir.source && tafsir.source.page) ? tafsir.source.page : '';
-  var sourceLine = [scholar, book, volume, page].filter(Boolean).join(' · ');
+  var sourceLine = _buildTafsirSourceLine(tafsir);
+  var tabbedHtml = _buildTafsirTabbedHtml(tafsir, sNum, aNum, 'modal');
 
   var themesHtml = (Array.isArray(tafsir.themes) && tafsir.themes.length)
     ? '<div class="tafsir-themes">' + tafsir.themes.map(function (th) { return '<span class="tafsir-theme">' + esc(th) + '</span>'; }).join('') + '</div>'
@@ -379,21 +481,6 @@ function openTafsirReader(surah, ayah) {
   var israiliyatHtml = (tafsir.israiliyat_note && tafsir.israiliyat_note.present)
     ? '<div class="tafsir-israiliyat"><b>Памятка об исраилят:</b> ' + _linkifyTafsirSafeHtml(esc(tafsir.israiliyat_note.text)) + '</div>'
     : '';
-
-  var arOriginalHtml = '';
-  if (tafsir.arabic_original && tafsir.arabic_original.text) {
-    var arScholar = tafsir.arabic_original.scholar || 'Ибн Касир';
-    var arBook = tafsir.arabic_original.book || 'Тафсир аль-Куран аль-Азим';
-    arOriginalHtml = '<div class="tafsir-original-section">' +
-      '<div class="tafsir-original-head">' +
-        '<span class="tafsir-original-badge">Оригинал (арабский)</span>' +
-        '<span class="tafsir-original-source">' + esc(arScholar) + ' · «' + esc(arBook) + '»</span>' +
-      '</div>' +
-      '<div class="tafsir-original-text ar-font" dir="rtl" lang="ar">' +
-        _linkifyTafsirSafeHtml(tafsir.arabic_original.text) +
-      '</div>' +
-    '</div>';
-  }
 
   var badgeHtml = (tafsir.status === 'text_verified' || tafsir.verification_label)
     ? '<div class="tr-badge-row"><span class="tafsir-badge verified">' + esc(tafsir.verification_label || 'Сверено с независимыми источниками') + '</span></div>'
@@ -437,8 +524,7 @@ function openTafsirReader(surah, ayah) {
           (ayahInfo.trn ? '<div class="tr-ayah-trn">' + _linkifyTafsirSafeHtml(esc(ayahInfo.trn)) + '</div>' : '') +
         '</div>'
       ) : '') +
-      '<div class="tr-body">' + formatTafsirText(tafsir.tafsir_text) + '</div>' +
-      arOriginalHtml +
+      tabbedHtml +
       themesHtml +
       hadithsHtml +
       israiliyatHtml +
@@ -465,6 +551,34 @@ function openTafsirReader(surah, ayah) {
   if (scrollEl) scrollEl.scrollTop = 0;
 }
 
+function toggleTafsirTab(btnEl, ev) {
+  if (ev) {
+    if (typeof ev.preventDefault === 'function') ev.preventDefault();
+    if (typeof ev.stopPropagation === 'function') ev.stopPropagation();
+  }
+  if (!btnEl) return '';
+  var target = btnEl.getAttribute('data-tab-target');
+  if (!target) return '';
+  var root = (typeof btnEl.closest === 'function') ? btnEl.closest('.tafsir-tabbed') : null;
+  if (!root) return target;
+
+  var buttons = root.querySelectorAll('[role="tab"]');
+  Array.prototype.forEach.call(buttons, function (b) {
+    var active = b.getAttribute('data-tab-target') === target;
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+    if (b.classList) b.classList.toggle('is-active', active);
+  });
+
+  var panels = root.querySelectorAll('[role="tabpanel"]');
+  Array.prototype.forEach.call(panels, function (p) {
+    var active = p.getAttribute('data-tab-panel') === target;
+    p.hidden = !active;
+    if (p.classList) p.classList.toggle('is-active', active);
+  });
+
+  return target;
+}
+
 function toggleTafsirDisclosure(summaryEl, ev) {
   if (ev) {
     if (typeof ev.preventDefault === 'function') ev.preventDefault();
@@ -482,8 +596,11 @@ function toggleTafsirDisclosure(summaryEl, ev) {
   return nextOpen;
 }
 
+window.toggleTafsirTab = toggleTafsirTab;
 window.toggleTafsirDisclosure = toggleTafsirDisclosure;
 window.openTafsirReader = openTafsirReader;
 window.setTafsirReaderScale = setTafsirReaderScale;
 window.copyTafsirReader = copyTafsirReader;
 window._buildTafsirCopyText = _buildTafsirCopyText;
+window.formatTafsirText = formatTafsirText;
+window.formatArabicTafsirText = formatArabicTafsirText;

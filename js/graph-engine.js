@@ -443,6 +443,16 @@
         weight: 0.94
       });
 
+      if (tf.secondary_arabic_ibn_kathir && tf.secondary_arabic_ibn_kathir.text) {
+        var secId = tf.secondary_arabic_ibn_kathir.scholar_id || 'ibn_kathir';
+        link(secId, matchedAyah._nodeId, {
+          kind: 'ayah',
+          evidence: 'tafsir:' + secId + '_' + tf.surah + '_' + tf.ayah,
+          note: 'Дополнительный арабский оригинал тафсира к этому аяту',
+          weight: 0.92
+        });
+      }
+
       if (Array.isArray(tf.hadiths)) {
         tf.hadiths.forEach(function (th) {
           if (!th) return;
@@ -979,6 +989,9 @@
                 israiliyat_note: tf.israiliyat_note || null
               });
               pushScholar(scId);
+              if (tf.secondary_arabic_ibn_kathir && tf.secondary_arabic_ibn_kathir.text) {
+                pushScholar(tf.secondary_arabic_ibn_kathir.scholar_id || 'ibn_kathir');
+              }
               if (Array.isArray(tf.hadiths)) {
                 tf.hadiths.forEach(function (th) {
                   if (th && th.transmitter_id) pushScholar(th.transmitter_id);

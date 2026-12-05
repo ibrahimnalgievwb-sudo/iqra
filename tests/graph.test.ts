@@ -104,6 +104,10 @@ test('Every edge resolves to valid nodes, has unique triple (from, type, to), va
     if (!tf || tf.status === 'placeholder' || !tf.tafsir_text) continue;
     const scId = IqraGraph.scholarIdFromSource(tf.source, scholarsDoc.scholars);
     validTafsirIds.add(`tafsir:${scId}_${tf.surah}_${tf.ayah}`);
+    if (tf.secondary_arabic_ibn_kathir && tf.secondary_arabic_ibn_kathir.text) {
+      const secId = tf.secondary_arabic_ibn_kathir.scholar_id || 'ibn_kathir';
+      validTafsirIds.add(`tafsir:${secId}_${tf.surah}_${tf.ayah}`);
+    }
   }
 
   function isValidNode(nodeId: string): boolean {
@@ -185,12 +189,15 @@ test('Corrected Sunni hadith & Quran references and non-forced links hold', () =
   assert.equal(JSON.stringify(hadithsDoc).includes('7361'), false, 'Erroneous Bukhari 7361 must not remain in hadiths.json');
   assert.equal(JSON.stringify(duasDoc).includes('7361'), false, 'Erroneous Bukhari 7361 must not remain in duas.json');
 
-  // Tafsir 1:1, 1:3 & 1:7 fixes (ensure misattributed Muslim citation is absent in every entry)
+  // Tafsir Fatiha (1:1..7) verified Al-Muntahab replacement & secondary verified Arabic Ibn Kathir
   assert.equal(JSON.stringify(fatihaDoc.tafsirs).includes('Благодеяния и родство'), false, 'Erroneous Sahih Muslim citation must not appear in any Fatiha tafsir');
   const tafsir13 = fatihaDoc.tafsirs.find((t) => t.surah === 1 && t.ayah === 3);
+  assert.equal(tafsir13.status, 'text_verified', '1:3 Fatiha tafsir must use text_verified status');
   assert.equal(tafsir13.tafsir_text.includes('Муслим'), false, 'Erroneous Sahih Muslim reference in 1:3 tafsir_text removed');
   const tafsir17 = fatihaDoc.tafsirs.find((t) => t.surah === 1 && t.ayah === 7);
-  assert.ok(tafsir17.tafsir_text.includes('Аль-Маида'), '1:7 tafsir_text cites Surah Al-Maida 5:78-79');
+  assert.equal(tafsir17.source.scholar_id, 'muntahab', 'Fatiha 1:7 primary tafsir must be clean FSEM NONE Al-Muntahab');
+  assert.ok(tafsir17.arabic_original && tafsir17.arabic_original.scholar_id === 'muntahab', '1:7 arabic_original must match Al-Muntahab');
+  assert.ok(tafsir17.secondary_arabic_ibn_kathir && tafsir17.secondary_arabic_ibn_kathir.scholar_id === 'ibn_kathir', '1:7 must include verified secondary Arabic Ibn Kathir');
 });
 
 test('Placeholder tafsirs are never resolved by resolveTafsirForAyah, while verified tafsirs resolve cleanly', () => {
