@@ -14,7 +14,7 @@ function sha256File(filePath) {
   return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
 }
 
-function buildEntry({ surah, ayah, ruText, muntahabAr, ibnKathirAr, tanzilSha256 }) {
+function buildEntry({ surah, ayah, ruText, muntahabAr, ibnKathirAr, ibnKathirRu, tanzilSha256, fatihaSnapSha256 }) {
   const entry = {
     id: `muntahab_${surah}_${ayah}`,
     surah,
@@ -71,13 +71,33 @@ function buildEntry({ surah, ayah, ruText, muntahabAr, ibnKathirAr, tanzilSha256
     };
   }
 
+  if (ibnKathirRu && ibnKathirRu.tafsir_text) {
+    entry.secondary_russian_ibn_kathir = {
+      scholar: "Ибн Касир",
+      scholar_id: "ibn_kathir",
+      book: "Тафсир аль-Куран аль-Азим (т. 1)",
+      translator: "А. Вахитов",
+      volume: 1,
+      language: "ru",
+      snapshot_source: "data/snapshots/tafsirs_fatiha.pre_tz3_v2.bak.json",
+      snapshot_sha256: fatihaSnapSha256,
+      edition_check: "ADJACENT (том 1 суры аль-Фатиха не входит в ФСЭМ № 5160/5161; возвращено отдельной вкладкой по решению владельца 2026-12-05)",
+      note: "Отдельная вкладка с русским тафсиром суры аль-Фатиха (том 1, не входит в ФСЭМ № 5160/5161). Основной верифицированный источник приложения — «Аль-Мунтахаб» (см. первые две вкладки).",
+      text: ibnKathirRu.tafsir_text,
+      hadiths: Array.isArray(ibnKathirRu.hadiths) ? ibnKathirRu.hadiths : [],
+      israiliyat_note: ibnKathirRu.israiliyat_note || null
+    };
+  }
+
   if (ibnKathirAr && ibnKathirAr.text_ar) {
     entry.secondary_arabic_ibn_kathir = {
       scholar: "Ибн Касир",
       scholar_id: "ibn_kathir",
       book: "Тафсир аль-Куран аль-Азим (تفسير القرآن العظيم)",
       language: "ar",
-      note: "Отдельный классический труд на арабском языке (без русского перевода в приложении)",
+      note: (ibnKathirRu && ibnKathirRu.tafsir_text)
+        ? "Отдельный классический труд на арабском языке (русский текст тома 1 доступен во вкладке «Ибн Касир (рус.)»)"
+        : "Отдельный классический труд на арабском языке (без русского перевода в приложении)",
       source_url: ibnKathirAr.ksu_url,
       cross_check_url: ibnKathirAr.quran_com_url,
       cross_check_families: ["KSU Electronic Moshaf (quran.ksu.edu.sa)", "Quran.com API v4 (ID 14)"],
@@ -116,11 +136,14 @@ function run() {
     fs.readFileSync(path.join(ROOT, 'data/raw_sources/ibn_kathir_ar_verified.json'), 'utf8')
   );
 
-  // 1. Build data/tafsirs_fatiha.json (Surah 1:1..7), preserving verified biographies
+  // 1. Build data/tafsirs_fatiha.json (Surah 1:1..7), preserving verified biographies & pre-TZ3 Vol. 1 Ibn Kathir RU tab
   const fatihaBackupPath = path.join(ROOT, 'data/snapshots/tafsirs_fatiha.pre_tz3_v2.bak.json');
   const fatihaCurrentPath = path.join(ROOT, 'data/tafsirs_fatiha.json');
-  const existingFatiha = JSON.parse(
-    fs.readFileSync(fs.existsSync(fatihaBackupPath) ? fatihaBackupPath : fatihaCurrentPath, 'utf8')
+  const fatihaSourcePath = fs.existsSync(fatihaBackupPath) ? fatihaBackupPath : fatihaCurrentPath;
+  const fatihaSnapSha256 = sha256File(fatihaSourcePath);
+  const existingFatiha = JSON.parse(fs.readFileSync(fatihaSourcePath, 'utf8'));
+  const existingFatihaByAyah = new Map(
+    (existingFatiha.tafsirs || []).map(t => [Number(t.ayah), t])
   );
   const fatihaEntries = [];
   for (let a = 1; a <= 7; a++) {
@@ -128,7 +151,8 @@ function run() {
     const ruText = muntahabMap.get(key);
     const mAr = muntahabArMap[key];
     const ikAr = ibnKathirArMap[key];
-    if (!ruText || !mAr || !ikAr) {
+    const ikRu = existingFatihaByAyah.get(a);
+    if (!ruText || !mAr || !ikAr || !ikRu || !ikRu.tafsir_text) {
       throw new Error(`Missing verified Fatiha source for ${key}`);
     }
     fatihaEntries.push(buildEntry({
@@ -137,7 +161,9 @@ function run() {
       ruText,
       muntahabAr: mAr,
       ibnKathirAr: ikAr,
-      tanzilSha256
+      ibnKathirRu: ikRu,
+      tanzilSha256,
+      fatihaSnapSha256
     }));
   }
   const fatihaOut = {
@@ -145,7 +171,7 @@ function run() {
     biographies: existingFatiha.biographies || []
   };
   fs.writeFileSync(fatihaCurrentPath, JSON.stringify(fatihaOut, null, 2) + '\n', 'utf8');
-  console.log(`Wrote ${fatihaEntries.length} verified Fatiha entries (+ ${fatihaOut.biographies.length} biographies) to ${fatihaCurrentPath}`);
+  console.log(`Wrote ${fatihaEntries.length} verified Fatiha entries (+ ${fatihaOut.biographies.length} biographies + Vol.1 Ibn Kathir RU tab) to ${fatihaCurrentPath}`);
 
   // 2. Build data/tafsirs.json (251 curated ayahs)
   const targetAyahs = [];

@@ -2,57 +2,57 @@
   "schema_version": 2,
   "pipeline": "TZ-3 v2.0 (Autonomous Exegesis Verification · v497)",
   "governance": "PROMPT.md Law #0, Religious Content Policy",
-  "last_verified": "2026-12-05T12:40:07.229Z",
+  "last_verified": "2026-12-05T13:05:06.853Z",
   "files": {
     "data/quran.json": {
       "sha256": "2c71b7be2db5207e1a9937132785bdb16defe542d4727357d5dca837f35bfe33",
       "bytes": 4054392,
-      "updated_at": "2026-12-05T12:40:07.198Z"
+      "updated_at": "2026-12-05T13:05:06.814Z"
     },
     "data/tafsirs.json": {
       "sha256": "82d3d25aa09f510a914a789dc2d58587553cdfd2f93f83a1206214310851fdde",
       "bytes": 979301,
-      "updated_at": "2026-12-05T12:40:07.204Z"
+      "updated_at": "2026-12-05T13:05:06.821Z"
     },
     "data/tafsirs_fatiha.json": {
-      "sha256": "e75988e0bf711c6f4ae282c0e753ffba0f2ae345e6c46a1d3046817ff23858ce",
-      "bytes": 178349,
-      "updated_at": "2026-12-05T12:40:07.205Z"
+      "sha256": "36c8ff1f0e3ab6d1771d09f017ee5c0572785aed64bea088ba784b578f5daee7",
+      "bytes": 299038,
+      "updated_at": "2026-12-05T13:05:06.826Z"
     },
     "data/hadiths.json": {
       "sha256": "3717d585020e02cff98faf33e3e1a16e1d97e6944361aa5767edaa4b71bc8861",
       "bytes": 24472,
-      "updated_at": "2026-12-05T12:40:07.205Z"
+      "updated_at": "2026-12-05T13:05:06.826Z"
     },
     "data/duas.json": {
       "sha256": "f76293b0735cc82b1f3700129a9e210c68089931fb349a837015cd82eaf8423e",
       "bytes": 18929,
-      "updated_at": "2026-12-05T12:40:07.205Z"
+      "updated_at": "2026-12-05T13:05:06.826Z"
     },
     "data/tasbihs.json": {
       "sha256": "bae07cf15ced61f3bb32bb44976694edc214a1a569cf520dca9ed889ef763c68",
       "bytes": 9932,
-      "updated_at": "2026-12-05T12:40:07.206Z"
+      "updated_at": "2026-12-05T13:05:06.826Z"
     },
     "data/raw_sources/ru.muntahab.tanzil.txt": {
       "sha256": "8bcc33a5761f9385848073b6db8bedcfa37d28ccd48cf1bb32e3ddc47012d178",
       "bytes": 3150577,
-      "updated_at": "2026-12-05T12:40:07.223Z"
+      "updated_at": "2026-12-05T13:05:06.846Z"
     },
     "data/raw_sources/ru.muntahab.falaq_surahs.json": {
       "sha256": "c0f84e66bbfdff0451290303b59d7d0c5af96c311903dcf4f371c3c44d2d1aa8",
       "bytes": 640537,
-      "updated_at": "2026-12-05T12:40:07.226Z"
+      "updated_at": "2026-12-05T13:05:06.850Z"
     },
     "data/raw_sources/muntahab_ar_cross_checked.json": {
       "sha256": "7a77e65f5e520512e8985dc333309922409332adc83a5e9fbead705b33c48de9",
       "bytes": 116620,
-      "updated_at": "2026-12-05T12:40:07.228Z"
+      "updated_at": "2026-12-05T13:05:06.852Z"
     },
     "data/raw_sources/ibn_kathir_ar_verified.json": {
       "sha256": "b0f0478145b2ea0bcffeb49f4fb93b631486b691b2ebb87dad8875a0d8fe6780",
       "bytes": 174063,
-      "updated_at": "2026-12-05T12:40:07.229Z"
+      "updated_at": "2026-12-05T13:05:06.853Z"
     }
   }
 }

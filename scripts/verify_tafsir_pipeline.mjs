@@ -68,6 +68,15 @@ export function verifyTafsirPipeline() {
     ? JSON.parse(fs.readFileSync(ikArPath, 'utf8'))
     : {};
 
+  const fatihaSnapPath = path.join(ROOT, 'data/snapshots/tafsirs_fatiha.pre_tz3_v2.bak.json');
+  const fatihaSnapMap = new Map();
+  if (fs.existsSync(fatihaSnapPath)) {
+    const snapDoc = JSON.parse(fs.readFileSync(fatihaSnapPath, 'utf8'));
+    for (const sItem of (snapDoc.tafsirs || [])) {
+      fatihaSnapMap.set(`${sItem.surah}:${sItem.ayah}`, sItem);
+    }
+  }
+
   for (const ds of datasets) {
     console.log(`Проверка ${ds.list.length} записей в ${ds.name}...`);
     ds.list.forEach((t, idx) => {
@@ -128,6 +137,24 @@ export function verifyTafsirPipeline() {
         const rawAr = arMuntahabMap[key];
         if (!rawAr || !rawAr.match || rawAr.text_ar !== t.arabic_original.text) {
           errors.push(`Gate 7 violation at ${loc}: arabic_original.text does not match verified Turath/Quranpedia raw source`);
+        }
+      }
+
+      // Проверка отдельного русского текста тома 1 Ибн Касира для Аль-Фатихи (1:1..7, не входит в ФСЭМ № 5160/5161)
+      if (t.secondary_russian_ibn_kathir) {
+        const ikRu = t.secondary_russian_ibn_kathir;
+        if (Number(t.surah) !== 1 || Number(ikRu.volume) !== 1) {
+          errors.push(`Gate 3 violation at ${loc}: secondary_russian_ibn_kathir allowed ONLY for Surah 1 Vol. 1 (not FSEM #5160/#5161)`);
+        }
+        if (ikRu.scholar_id !== 'ibn_kathir' || !ikRu.translator) {
+          errors.push(`Gate 1 violation at ${loc}: secondary_russian_ibn_kathir must declare scholar_id and translator`);
+        }
+        if (HTML_TAG_RE.test(ikRu.text || '')) {
+          errors.push(`Gate 6 violation at ${loc}: secondary_russian_ibn_kathir.text contains raw HTML tags`);
+        }
+        const snapEntry = fatihaSnapMap.get(key);
+        if (!snapEntry || snapEntry.tafsir_text !== ikRu.text) {
+          errors.push(`Gate 7 violation at ${loc}: secondary_russian_ibn_kathir.text does not match pre-TZ3 Fatiha snapshot verbatim`);
         }
       }
 

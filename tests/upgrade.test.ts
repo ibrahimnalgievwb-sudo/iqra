@@ -1796,6 +1796,20 @@ test('v497 TZ-3 Audit: independent tabbed tafsirs (RU Muntahab / AR Muntahab / A
   const html11 = sandbox.getSmartTafsirHtml({ type: 'surah', number: 1 }, 1);
   assert.ok(html11.includes('tafsir-surah-intro'), 'Surah 1:1 [[...]] intro should render inside .tafsir-surah-intro');
   assert.equal(html11.includes('[['), false, 'Raw [[ brackets must be formatted cleanly');
+  assert.ok(html11.includes('Ибн Касир (рус.)'), 'Surah 1:1 must render separate Ибн Касир (рус.) tab');
+  assert.ok(html11.includes('Ибн Касир (араб.)'), 'Surah 1:1 must also keep Ибн Касир (араб.) tab');
+  assert.ok(html11.includes('tafsir-hadiths') && html11.includes('№ 788'), 'Surah 1:1 Ибн Касир (рус.) tab must include its verified hadiths');
+  assert.ok(html11.includes('tafsir-israiliyat'), 'Surah 1:1 Ибн Касир (рус.) tab must include its israiliyat note');
+
+  // Verify Fatiha secondary_russian_ibn_kathir matches pre-TZ3 Vol. 1 snapshot verbatim
+  const fatihaSnap = readJson<{ tafsirs: any[] }>('data/snapshots/tafsirs_fatiha.pre_tz3_v2.bak.json');
+  for (let a = 1; a <= 7; a++) {
+    const fEntry = fatihaDoc.tafsirs.find((t: any) => t.ayah === a);
+    const snapEntry = fatihaSnap.tafsirs.find((t: any) => t.ayah === a);
+    assert.ok(fEntry && fEntry.secondary_russian_ibn_kathir, `Surah 1:${a} must have secondary_russian_ibn_kathir`);
+    assert.equal(fEntry.secondary_russian_ibn_kathir.volume, 1);
+    assert.equal(fEntry.secondary_russian_ibn_kathir.text, snapEntry.tafsir_text, `Surah 1:${a} Vol. 1 RU must match snapshot verbatim`);
+  }
 
   // Test toggleTafsirTab state transitions
   const btns = [
@@ -1831,14 +1845,16 @@ test('v497 TZ-3 Audit: independent tabbed tafsirs (RU Muntahab / AR Muntahab / A
   assert.equal(panels[0].hidden, true);
   assert.equal(panels[1].hidden, false);
 
-  // Fullscreen modal reader also renders all 3 tabs
+  // Fullscreen modal reader renders 3 tabs on 2:255 and 4 tabs on 1:1
   sandbox.openTafsirReader(2, 255);
-  const modalHtml = getEl('modal-content').innerHTML;
-  assert.ok(modalHtml.includes('id="tt_modal_2_255_btn_ibn_kathir_ar"'));
+  const modalHtml2255 = getEl('modal-content').innerHTML;
+  assert.ok(modalHtml2255.includes('id="tt_modal_2_255_btn_ibn_kathir_ar"'));
+  assert.equal(modalHtml2255.includes('id="tt_modal_2_255_btn_ibn_kathir_ru"'), false);
+
+  sandbox.openTafsirReader(1, 1);
+  const modalHtml11 = getEl('modal-content').innerHTML;
+  assert.ok(modalHtml11.includes('id="tt_modal_1_1_btn_ibn_kathir_ru"'));
+  assert.ok(modalHtml11.includes('id="tt_modal_1_1_btn_ibn_kathir_ar"'));
   assert.ok(fs.existsSync(path.join(IQRA_ROOT, 'data/snapshots/tafsirs.pre_tz3_v2.bak.json')));
   assert.ok(fs.existsSync(path.join(IQRA_ROOT, 'data/snapshots/tafsirs_fatiha.pre_tz3_v2.bak.json')));
 });
-
-
-
-

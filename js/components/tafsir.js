@@ -162,6 +162,32 @@ function _buildTafsirTabbedHtml(tafsir, surah, ayah, mode) {
     });
   }
 
+  if (tafsir.secondary_russian_ibn_kathir && tafsir.secondary_russian_ibn_kathir.text) {
+    var ikRu = tafsir.secondary_russian_ibn_kathir;
+    var ikRuScholar = ikRu.scholar || 'Ибн Касир';
+    var ikRuBook = ikRu.book || 'Тафсир аль-Куран аль-Азим (т. 1)';
+    var ikRuTranslator = ikRu.translator ? (' · пер. ' + ikRu.translator) : '';
+    var ikRuNote = ikRu.note || 'Отдельная вкладка с русским тафсиром (том 1, не входит в ФСЭМ № 5160/5161).';
+    var ikRuHadiths = _buildTafsirHadithsHtml(ikRu);
+    var ikRuIsrailiyat = (ikRu.israiliyat_note && ikRu.israiliyat_note.present)
+      ? '<div class="tafsir-israiliyat"><b>Памятка об исраилят:</b> ' + _linkifyTafsirSafeHtml(esc(ikRu.israiliyat_note.text)) + '</div>'
+      : '';
+    tabs.push({
+      key: 'ibn_kathir_ru',
+      label: 'Ибн Касир (рус.)',
+      html: '<div class="tafsir-secondary-ru-section">' +
+        '<div class="tafsir-original-head">' +
+          '<span class="tafsir-original-badge is-secondary">Дополнительно · Русский текст (т. 1)</span>' +
+          '<span class="tafsir-original-source">' + _linkifyTafsirSafeHtml(esc(ikRuScholar)) + ' · «' + esc(ikRuBook) + '»' + esc(ikRuTranslator) + '</span>' +
+        '</div>' +
+        '<div class="tafsir-secondary-note">' + esc(ikRuNote) + '</div>' +
+        '<div class="' + (mode === 'modal' ? 'tr-body' : 'tafsir-ru-body') + '">' + formatTafsirText(ikRu.text) + '</div>' +
+        ikRuHadiths +
+        ikRuIsrailiyat +
+      '</div>'
+    });
+  }
+
   if (tafsir.secondary_arabic_ibn_kathir && tafsir.secondary_arabic_ibn_kathir.text) {
     var ikScholar = tafsir.secondary_arabic_ibn_kathir.scholar || 'Ибн Касир';
     var ikBook = tafsir.secondary_arabic_ibn_kathir.book || 'Тафсир аль-Куран аль-Азим';
@@ -384,12 +410,33 @@ function _buildTafsirCopyText(surah, ayah) {
     if (parsed[aNum - 1]) ayahInfo = parsed[aNum - 1];
   }
 
+  var activeKey = 'ru';
+  if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+    var activePanel = document.querySelector('.modal.tafsir-reader-modal .tafsir-tabpanel.is-active');
+    if (activePanel && typeof activePanel.getAttribute === 'function') {
+      activeKey = activePanel.getAttribute('data-tab-panel') || 'ru';
+    }
+  }
+
+  var bodyText = String(tafsir.tafsir_text).trim();
   var sourceLine = _buildTafsirSourceLine(tafsir);
+  if (activeKey === 'ar' && tafsir.arabic_original && tafsir.arabic_original.text) {
+    bodyText = String(tafsir.arabic_original.text).trim();
+    sourceLine = (tafsir.arabic_original.scholar || 'Аль-Мунтахаб') + ' · ' + (tafsir.arabic_original.book || 'المنتخب في تفسير القرآن الكريم');
+  } else if (activeKey === 'ibn_kathir_ru' && tafsir.secondary_russian_ibn_kathir && tafsir.secondary_russian_ibn_kathir.text) {
+    var ikRu = tafsir.secondary_russian_ibn_kathir;
+    bodyText = String(ikRu.text).trim();
+    sourceLine = (ikRu.scholar || 'Ибн Касир') + ' · ' + (ikRu.book || 'Тафсир аль-Куран аль-Азим (т. 1)') + (ikRu.translator ? (' · пер. ' + ikRu.translator) : '');
+  } else if (activeKey === 'ibn_kathir_ar' && tafsir.secondary_arabic_ibn_kathir && tafsir.secondary_arabic_ibn_kathir.text) {
+    var ikAr = tafsir.secondary_arabic_ibn_kathir;
+    bodyText = String(ikAr.text).trim();
+    sourceLine = (ikAr.scholar || 'Ибн Касир') + ' · ' + (ikAr.book || 'Тафсир аль-Куран аль-Азим');
+  }
 
   var parts = ['Тафсир · ' + surahTitle + ' (' + sNum + ':' + aNum + ')'];
   if (ayahInfo && ayahInfo.ar) parts.push(ayahInfo.ar);
   if (ayahInfo && ayahInfo.trn) parts.push(ayahInfo.trn);
-  parts.push(String(tafsir.tafsir_text).trim());
+  parts.push(bodyText);
   if (sourceLine) parts.push('Источник: ' + sourceLine);
   parts.push('— Iqra | Читай');
   return parts.join('\n\n');
