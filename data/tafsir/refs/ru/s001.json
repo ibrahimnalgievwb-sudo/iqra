@@ -1,0 +1,641 @@
+{
+  "schema_version": 1,
+  "surah": 1,
+  "lang": "ru",
+  "total_fragments": 7,
+  "total_refs": 72,
+  "fragments": [
+    {
+      "fragment_id": "1:1",
+      "ayah_start": 1,
+      "ayah_end": 1,
+      "source_text_hash": "681615eb_23164",
+      "refs": [
+        {
+          "start": 122,
+          "end": 136,
+          "type": "surah",
+          "surah": 27,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 1200,
+          "end": 1215,
+          "type": "surah",
+          "surah": 9,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 2205,
+          "end": 2222,
+          "type": "surah",
+          "surah": 1,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 2484,
+          "end": 2501,
+          "type": "surah",
+          "surah": 1,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 13788,
+          "end": 13802,
+          "type": "ayah",
+          "surah": 96,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 15003,
+          "end": 15022,
+          "type": "range",
+          "surah": 59,
+          "ayah_from": 22,
+          "ayah_to": 24
+        },
+        {
+          "start": 15190,
+          "end": 15205,
+          "type": "ayah",
+          "surah": 7,
+          "ayah_from": 180,
+          "ayah_to": 180
+        },
+        {
+          "start": 15356,
+          "end": 15372,
+          "type": "ayah",
+          "surah": 17,
+          "ayah_from": 110,
+          "ayah_to": 110
+        },
+        {
+          "start": 18412,
+          "end": 18427,
+          "type": "ayah",
+          "surah": 33,
+          "ayah_from": 43,
+          "ayah_to": 43
+        },
+        {
+          "start": 19377,
+          "end": 19392,
+          "type": "ayah",
+          "surah": 25,
+          "ayah_from": 59,
+          "ayah_to": 59
+        },
+        {
+          "start": 19477,
+          "end": 19491,
+          "type": "ayah",
+          "surah": 20,
+          "ayah_from": 5,
+          "ayah_to": 5
+        },
+        {
+          "start": 19709,
+          "end": 19724,
+          "type": "ayah",
+          "surah": 33,
+          "ayah_from": 43,
+          "ayah_to": 43
+        },
+        {
+          "start": 20385,
+          "end": 20401,
+          "type": "ayah",
+          "surah": 17,
+          "ayah_from": 110,
+          "ayah_to": 110
+        },
+        {
+          "start": 20671,
+          "end": 20686,
+          "type": "ayah",
+          "surah": 43,
+          "ayah_from": 45,
+          "ayah_to": 45
+        },
+        {
+          "start": 21372,
+          "end": 21388,
+          "type": "ayah",
+          "surah": 17,
+          "ayah_from": 110,
+          "ayah_to": 110
+        },
+        {
+          "start": 21908,
+          "end": 21923,
+          "type": "ayah",
+          "surah": 9,
+          "ayah_from": 128,
+          "ayah_to": 128
+        },
+        {
+          "start": 22191,
+          "end": 22205,
+          "type": "ayah",
+          "surah": 76,
+          "ayah_from": 2,
+          "ayah_to": 2
+        }
+      ]
+    },
+    {
+      "fragment_id": "1:2",
+      "ayah_start": 2,
+      "ayah_end": 2,
+      "source_text_hash": "9e9e7b02_6261",
+      "refs": [
+        {
+          "start": 6087,
+          "end": 6106,
+          "type": "range",
+          "surah": 26,
+          "ayah_from": 23,
+          "ayah_to": 24
+        }
+      ]
+    },
+    {
+      "fragment_id": "1:3",
+      "ayah_start": 3,
+      "ayah_end": 3,
+      "source_text_hash": "6a19c800_6049",
+      "refs": [
+        {
+          "start": 1345,
+          "end": 1360,
+          "type": "ayah",
+          "surah": 33,
+          "ayah_from": 43,
+          "ayah_to": 43
+        },
+        {
+          "start": 2307,
+          "end": 2322,
+          "type": "ayah",
+          "surah": 25,
+          "ayah_from": 59,
+          "ayah_to": 59
+        },
+        {
+          "start": 2405,
+          "end": 2419,
+          "type": "ayah",
+          "surah": 20,
+          "ayah_from": 5,
+          "ayah_to": 5
+        },
+        {
+          "start": 2635,
+          "end": 2650,
+          "type": "ayah",
+          "surah": 33,
+          "ayah_from": 43,
+          "ayah_to": 43
+        },
+        {
+          "start": 3305,
+          "end": 3321,
+          "type": "ayah",
+          "surah": 17,
+          "ayah_from": 110,
+          "ayah_to": 110
+        },
+        {
+          "start": 3589,
+          "end": 3604,
+          "type": "ayah",
+          "surah": 43,
+          "ayah_from": 45,
+          "ayah_to": 45
+        },
+        {
+          "start": 4290,
+          "end": 4306,
+          "type": "ayah",
+          "surah": 17,
+          "ayah_from": 110,
+          "ayah_to": 110
+        },
+        {
+          "start": 4825,
+          "end": 4840,
+          "type": "ayah",
+          "surah": 9,
+          "ayah_from": 128,
+          "ayah_to": 128
+        },
+        {
+          "start": 5108,
+          "end": 5122,
+          "type": "ayah",
+          "surah": 76,
+          "ayah_from": 2,
+          "ayah_to": 2
+        }
+      ]
+    },
+    {
+      "fragment_id": "1:4",
+      "ayah_start": 4,
+      "ayah_end": 4,
+      "source_text_hash": "2f97a4ce_3961",
+      "refs": [
+        {
+          "start": 722,
+          "end": 737,
+          "type": "ayah",
+          "surah": 78,
+          "ayah_from": 38,
+          "ayah_to": 38
+        },
+        {
+          "start": 911,
+          "end": 927,
+          "type": "ayah",
+          "surah": 20,
+          "ayah_from": 108,
+          "ayah_to": 108
+        },
+        {
+          "start": 1135,
+          "end": 1151,
+          "type": "ayah",
+          "surah": 11,
+          "ayah_from": 105,
+          "ayah_to": 105
+        },
+        {
+          "start": 1761,
+          "end": 1776,
+          "type": "ayah",
+          "surah": 59,
+          "ayah_from": 23,
+          "ayah_to": 23
+        },
+        {
+          "start": 2562,
+          "end": 2577,
+          "type": "ayah",
+          "surah": 40,
+          "ayah_from": 16,
+          "ayah_to": 16
+        },
+        {
+          "start": 2764,
+          "end": 2779,
+          "type": "ayah",
+          "surah": 2,
+          "ayah_from": 247,
+          "ayah_to": 247
+        },
+        {
+          "start": 2853,
+          "end": 2868,
+          "type": "ayah",
+          "surah": 18,
+          "ayah_from": 79,
+          "ayah_to": 79
+        },
+        {
+          "start": 2983,
+          "end": 2997,
+          "type": "ayah",
+          "surah": 5,
+          "ayah_from": 20,
+          "ayah_to": 20
+        },
+        {
+          "start": 3312,
+          "end": 3327,
+          "type": "ayah",
+          "surah": 24,
+          "ayah_from": 25,
+          "ayah_to": 25
+        },
+        {
+          "start": 3944,
+          "end": 3959,
+          "type": "ayah",
+          "surah": 69,
+          "ayah_from": 18,
+          "ayah_to": 18
+        }
+      ]
+    },
+    {
+      "fragment_id": "1:5",
+      "ayah_start": 5,
+      "ayah_end": 5,
+      "source_text_hash": "262e72bc_5621",
+      "refs": [
+        {
+          "start": 588,
+          "end": 605,
+          "type": "surah",
+          "surah": 1,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 1159,
+          "end": 1175,
+          "type": "ayah",
+          "surah": 11,
+          "ayah_from": 123,
+          "ayah_to": 123
+        },
+        {
+          "start": 1327,
+          "end": 1342,
+          "type": "ayah",
+          "surah": 67,
+          "ayah_from": 29,
+          "ayah_to": 29
+        },
+        {
+          "start": 1536,
+          "end": 1550,
+          "type": "ayah",
+          "surah": 73,
+          "ayah_from": 9,
+          "ayah_to": 9
+        },
+        {
+          "start": 1986,
+          "end": 2003,
+          "type": "surah",
+          "surah": 1,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 2258,
+          "end": 2275,
+          "type": "surah",
+          "surah": 1,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 4892,
+          "end": 4906,
+          "type": "ayah",
+          "surah": 18,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 4935,
+          "end": 4950,
+          "type": "ayah",
+          "surah": 72,
+          "ayah_from": 19,
+          "ayah_to": 19
+        },
+        {
+          "start": 4999,
+          "end": 5013,
+          "type": "ayah",
+          "surah": 17,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 5600,
+          "end": 5619,
+          "type": "range",
+          "surah": 15,
+          "ayah_from": 97,
+          "ayah_to": 99
+        }
+      ]
+    },
+    {
+      "fragment_id": "1:6",
+      "ayah_start": 6,
+      "ayah_end": 6,
+      "source_text_hash": "508fd387_4779",
+      "refs": [
+        {
+          "start": 777,
+          "end": 792,
+          "type": "ayah",
+          "surah": 28,
+          "ayah_from": 24,
+          "ayah_to": 24
+        },
+        {
+          "start": 1063,
+          "end": 1078,
+          "type": "ayah",
+          "surah": 21,
+          "ayah_from": 87,
+          "ayah_to": 87
+        },
+        {
+          "start": 1398,
+          "end": 1413,
+          "type": "ayah",
+          "surah": 90,
+          "ayah_from": 10,
+          "ayah_to": 10
+        },
+        {
+          "start": 1548,
+          "end": 1564,
+          "type": "ayah",
+          "surah": 16,
+          "ayah_from": 121,
+          "ayah_to": 121
+        },
+        {
+          "start": 1638,
+          "end": 1653,
+          "type": "ayah",
+          "surah": 37,
+          "ayah_from": 23,
+          "ayah_to": 23
+        },
+        {
+          "start": 1748,
+          "end": 1763,
+          "type": "ayah",
+          "surah": 42,
+          "ayah_from": 52,
+          "ayah_to": 52
+        },
+        {
+          "start": 4070,
+          "end": 4085,
+          "type": "ayah",
+          "surah": 4,
+          "ayah_from": 136,
+          "ayah_to": 136
+        },
+        {
+          "start": 4472,
+          "end": 4485,
+          "type": "ayah",
+          "surah": 3,
+          "ayah_from": 8,
+          "ayah_to": 8
+        },
+        {
+          "start": 4694,
+          "end": 4707,
+          "type": "ayah",
+          "surah": 1,
+          "ayah_from": 6,
+          "ayah_to": 6
+        }
+      ]
+    },
+    {
+      "fragment_id": "1:7",
+      "ayah_start": 7,
+      "ayah_end": 7,
+      "source_text_hash": "42a4bc15_13553",
+      "refs": [
+        {
+          "start": 1154,
+          "end": 1172,
+          "type": "range",
+          "surah": 4,
+          "ayah_from": 69,
+          "ayah_to": 70
+        },
+        {
+          "start": 2783,
+          "end": 2797,
+          "type": "ayah",
+          "surah": 5,
+          "ayah_from": 60,
+          "ayah_to": 60
+        },
+        {
+          "start": 5149,
+          "end": 5162,
+          "type": "surah",
+          "surah": 2,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 5459,
+          "end": 5473,
+          "type": "ayah",
+          "surah": 2,
+          "ayah_from": 90,
+          "ayah_to": 90
+        },
+        {
+          "start": 5484,
+          "end": 5498,
+          "type": "surah",
+          "surah": 5,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 5768,
+          "end": 5782,
+          "type": "ayah",
+          "surah": 5,
+          "ayah_from": 60,
+          "ayah_to": 60
+        },
+        {
+          "start": 6113,
+          "end": 6131,
+          "type": "range",
+          "surah": 4,
+          "ayah_from": 78,
+          "ayah_to": 79
+        },
+        {
+          "start": 6860,
+          "end": 6877,
+          "type": "surah",
+          "surah": 1,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 7366,
+          "end": 7383,
+          "type": "surah",
+          "surah": 1,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 7791,
+          "end": 7808,
+          "type": "surah",
+          "surah": 1,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 8276,
+          "end": 8291,
+          "type": "ayah",
+          "surah": 58,
+          "ayah_from": 14,
+          "ayah_to": 14
+        },
+        {
+          "start": 8586,
+          "end": 8601,
+          "type": "ayah",
+          "surah": 18,
+          "ayah_from": 17,
+          "ayah_to": 17
+        },
+        {
+          "start": 8748,
+          "end": 8763,
+          "type": "ayah",
+          "surah": 7,
+          "ayah_from": 186,
+          "ayah_to": 186
+        },
+        {
+          "start": 9506,
+          "end": 9519,
+          "type": "ayah",
+          "surah": 3,
+          "ayah_from": 7,
+          "ayah_to": 7
+        },
+        {
+          "start": 9677,
+          "end": 9694,
+          "type": "surah",
+          "surah": 1,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 12985,
+          "end": 13004,
+          "type": "range",
+          "surah": 10,
+          "ayah_from": 88,
+          "ayah_to": 89
+        }
+      ]
+    }
+  ]
+}

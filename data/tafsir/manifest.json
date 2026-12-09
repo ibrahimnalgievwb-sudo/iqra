@@ -1,0 +1,151 @@
+{
+  "schema_version": 3,
+  "generated_at": "2026-12-07T08:28:23.347Z",
+  "covered_surahs": [
+    1,
+    2,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "forbidden_volumes": [
+    2,
+    3
+  ],
+  "forbidden_surahs_for_ibn_kathir": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "legal_audit": {
+    "status": "allowed",
+    "checked_against": [
+      "5160",
+      "5161"
+    ],
+    "volumes_included": [
+      1,
+      4
+    ],
+    "note": "Minjust FSEM check confirms only volumes 2 and 3 are listed (5160, 5161). Volumes 1 and 4 and the Arabic original are absent from FSEM."
+  },
+  "total_ar_bytes": 3523989,
+  "total_ar_mb": 3.36,
+  "files": {
+    "ru": {
+      "1": {
+        "path": "data/tafsir/ru/ibn_kathir/s001.json",
+        "bytes": 115946,
+        "sha256": "97f5f2a51b5b73fdb8ee214469f7a457965c4cb97b8a93f31f926b0e199ba7a6",
+        "fragments": 7,
+        "volume": 1,
+        "ayahs_covered": "1-7"
+      },
+      "2": {
+        "path": "data/tafsir/ru/ibn_kathir/s002.json",
+        "bytes": 2056956,
+        "sha256": "791e04b41365f0b88b78f5eff5b9bf5e45128324588c5d4833e3c913dc7bf1a6",
+        "fragments": 181,
+        "volume": 1,
+        "ayahs_covered": "1-286"
+      },
+      "9": {
+        "path": "data/tafsir/ru/ibn_kathir/s009.json",
+        "bytes": 543349,
+        "sha256": "33303b97566e7b96fb58e381033b399e4472eaa3733a7e2d2ca499f1d9d27b6a",
+        "fragments": 80,
+        "volume": 4,
+        "ayahs_covered": "1-129"
+      },
+      "10": {
+        "path": "data/tafsir/ru/ibn_kathir/s010.json",
+        "bytes": 286763,
+        "sha256": "c27de1ffbac531519342f6c7159de23e7e6bc7080663e129f7b87f24622a9802",
+        "fragments": 54,
+        "volume": 4,
+        "ayahs_covered": "1-109"
+      },
+      "11": {
+        "path": "data/tafsir/ru/ibn_kathir/s011.json",
+        "bytes": 264054,
+        "sha256": "b39907d4ff013d835683c7a0bbee6fb09634ba7224f8bde927978fdfcdf0df5e",
+        "fragments": 57,
+        "volume": 4,
+        "ayahs_covered": "1-123"
+      },
+      "12": {
+        "path": "data/tafsir/ru/ibn_kathir/s012.json",
+        "bytes": 229948,
+        "sha256": "720dd58e064c446b7ee9a481914ea3b7f992deeb2c9b5cab271c3f5e215fa9c0",
+        "fragments": 48,
+        "volume": 4,
+        "ayahs_covered": "1-111"
+      },
+      "13": {
+        "path": "data/tafsir/ru/ibn_kathir/s013.json",
+        "bytes": 192261,
+        "sha256": "f9d1b9d02b07607dce16d42bcf905a3a5daf873b5639b807348adb877bb478ce",
+        "fragments": 29,
+        "volume": 4,
+        "ayahs_covered": "1-43"
+      }
+    },
+    "ar": {
+      "1": {
+        "path": "data/tafsir/ar/ibn_kathir/s001.json",
+        "bytes": 164747,
+        "sha256": "dd4aa037f0494c01bee510c7c85e063dd9bd025fbaafdbdab65ee5ab1d3ce502",
+        "fragments": 7,
+        "ayahs_covered": "1-7"
+      },
+      "2": {
+        "path": "data/tafsir/ar/ibn_kathir/s002.json",
+        "bytes": 2041631,
+        "sha256": "389653fe7625db51a4aac1de8e0bc7b0116b006a4065285616387680d25fa35f",
+        "fragments": 286,
+        "ayahs_covered": "1-286"
+      },
+      "9": {
+        "path": "data/tafsir/ar/ibn_kathir/s009.json",
+        "bytes": 516151,
+        "sha256": "6c24fbfcd0e4da62d5b32bf1d5ce529243d00b4c22fd1e83cc95a29843471911",
+        "fragments": 129,
+        "ayahs_covered": "1-129"
+      },
+      "10": {
+        "path": "data/tafsir/ar/ibn_kathir/s010.json",
+        "bytes": 176878,
+        "sha256": "9de9c651a2c8d57831aead2a11f4e765ccf468983c1ed4e9ec212970f9e75132",
+        "fragments": 109,
+        "ayahs_covered": "1-109"
+      },
+      "11": {
+        "path": "data/tafsir/ar/ibn_kathir/s011.json",
+        "bytes": 272452,
+        "sha256": "7061d88fa92b2cf9c1a6232e3b930911ea48fca4a6eaf33ce33d8c43f670880a",
+        "fragments": 122,
+        "ayahs_covered": "1-123"
+      },
+      "12": {
+        "path": "data/tafsir/ar/ibn_kathir/s012.json",
+        "bytes": 188582,
+        "sha256": "e86011f68a482975225a3f6b98a154cd4faa2dd583614eed706216d398cfe649",
+        "fragments": 111,
+        "ayahs_covered": "1-111"
+      },
+      "13": {
+        "path": "data/tafsir/ar/ibn_kathir/s013.json",
+        "bytes": 166108,
+        "sha256": "3eb847b49f5d2e225fd8178020c3c46d1b31770a853502e3492a1eac54aa8556",
+        "fragments": 43,
+        "ayahs_covered": "1-43"
+      }
+    }
+  },
+  "manifest_hash": "e6f2ec8a443bbeb8c7be8e53c157a6fc48d2217c20f415e9cce58a81b630785f"
+}

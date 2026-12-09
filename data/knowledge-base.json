@@ -1,0 +1,139 @@
+{
+  "allTags": [
+    "Гнев",
+    "Тревога",
+    "Страх",
+    "Печаль",
+    "Одиночество",
+    "Вина",
+    "Усталость",
+    "Радость",
+    "Благодарность",
+    "Надежда",
+    "Бедность",
+    "Болезнь",
+    "Несправедливость",
+    "Потеря",
+    "Семья",
+    "Терпение",
+    "Покаяние",
+    "Прощение",
+    "Упование",
+    "Сомнение",
+    "Вера",
+    "Искренность",
+    "Смирение",
+    "Дуа",
+    "Омовение",
+    "Тасбих",
+    "Чтение_Корана",
+    "Рукья",
+    "Защита",
+    "Исцеление"
+  ],
+  "bismillah": {
+    "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    "transcription": "Бисмилляхир-Рахманир-Рахиим",
+    "translation": "С именем Аллаха, Милостивого, Милосердного!"
+  },
+  "nightOrder": [
+    {
+      "quranId": "q112",
+      "times": 3
+    },
+    {
+      "quranId": "q113",
+      "times": 3
+    },
+    {
+      "quranId": "q114",
+      "times": 3
+    },
+    {
+      "quranId": "q109",
+      "times": 1
+    },
+    {
+      "quranId": "q_ayat_kursi",
+      "times": 1
+    },
+    {
+      "quranId": "q_baqarah_2",
+      "times": 1
+    },
+    {
+      "quranId": "q67",
+      "times": 1
+    },
+    {
+      "nightTasbih": true,
+      "id": "fatima_tasbih",
+      "times": 100
+    },
+    {
+      "duaId": "dua_sayyidul_istighfar",
+      "times": 1
+    },
+    {
+      "hadithId": "h_sleep_dua",
+      "times": 1
+    }
+  ],
+  "tajweedTagMap": {
+    "h": "ham_wasl",
+    "s": "silent",
+    "l": "laam_shamsiyah",
+    "n": "madda_normal",
+    "p": "madda_permissible",
+    "m": "madda_necessary",
+    "o": "madda_obligatory",
+    "q": "qalqalah",
+    "g": "ghunnah",
+    "f": "ikhfa",
+    "c": "ikhfa_shafawi",
+    "w": "idghaam_shafawi",
+    "i": "iqlab",
+    "a": "idghaam_ghunnah",
+    "u": "idghaam_no_ghunnah",
+    "d": "idghaam_mutajanisayn",
+    "b": "idghaam_mutaqaribayn"
+  },
+  "tajweedRuleNames": {
+    "ham_wasl": "Хамзат аль-васль",
+    "silent": "Непроизносимая буква",
+    "laam_shamsiyah": "Лям шамсия",
+    "madda_normal": "Мадд табии · 2",
+    "madda_permissible": "Мадд джаиз · 2/4/6",
+    "madda_obligatory": "Мадд муттасиль · 4–5",
+    "madda_necessary": "Мадд лязим · 6",
+    "qalqalah": "Калькаля",
+    "ghunnah": "Гунна",
+    "ikhfa": "Ихфа",
+    "ikhfa_shafawi": "Ихфа шафави",
+    "idghaam_ghunnah": "Идгам с гунной",
+    "idghaam_no_ghunnah": "Идгам без гунны",
+    "idghaam_shafawi": "Идгам шафави",
+    "idghaam_mutajanisayn": "Идгам мутаджанисайн",
+    "idghaam_mutaqaribayn": "Идгам мутакарибайн",
+    "iqlab": "Иклаб"
+  },
+  "tajweedRuleColors": {
+    "ham_wasl": "#686459",
+    "silent": "#686459",
+    "laam_shamsiyah": "#686459",
+    "madda_normal": "#2554C7",
+    "madda_permissible": "#3040E0",
+    "madda_obligatory": "#2144C1",
+    "madda_necessary": "#000EBC",
+    "qalqalah": "#C80008",
+    "ghunnah": "#C24D00",
+    "ikhfa": "#8A009E",
+    "ikhfa_shafawi": "#A8008C",
+    "idghaam_ghunnah": "#0D785E",
+    "idghaam_no_ghunnah": "#117A00",
+    "idghaam_shafawi": "#367500",
+    "idghaam_mutajanisayn": "#666666",
+    "idghaam_mutaqaribayn": "#666666",
+    "iqlab": "#0270B0"
+  }
+}

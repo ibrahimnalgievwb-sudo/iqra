@@ -1,0 +1,6 @@
+{
+  "name": "Iqra | Читай",
+  "description": "Коран (114 сур, Мединский мусхаф), офлайн-таджвид, Умная книга по Корану и Сунне, тафсиры, хадисы, дуа и тасбих.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

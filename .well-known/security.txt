@@ -1,0 +1,5 @@
+Contact: mailto:security@e-iqra.ru
+Canonical: https://e-iqra.ru/.well-known/security.txt
+Policy: https://e-iqra.ru/privacy.html
+Preferred-Languages: ru, en
+Expires: 2027-12-31T23:59:59Z

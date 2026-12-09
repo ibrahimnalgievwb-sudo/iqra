@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "pipeline": "TZ_MASTER §4 & §6.3 (quran-online.ru verbatim · v498)",
+  "governance": "PROMPT.md Law #0, docs/SOURCES_POLICY.md",
+  "last_verified": "2026-12-07T08:30:51.896Z",
+  "files": {
+    "data/quran.json": {
+      "sha256": "2c71b7be2db5207e1a9937132785bdb16defe542d4727357d5dca837f35bfe33",
+      "bytes": 4054392,
+      "updated_at": "2026-12-07T08:30:51.874Z"
+    },
+    "data/tafsirs.json": {
+      "sha256": "9cbda5ddb00b9637ed5e2dfc493cd2bbeec8bf2c45c5ae11bd94653dcaf34237",
+      "bytes": 1567683,
+      "updated_at": "2026-12-07T08:30:51.888Z"
+    },
+    "data/tafsirs_fatiha.json": {
+      "sha256": "533f482321a798e350782cf6745dac661a28a133775908f3fda79b52e60ecf80",
+      "bytes": 515411,
+      "updated_at": "2026-12-07T08:30:51.891Z"
+    },
+    "data/hadiths.json": {
+      "sha256": "3717d585020e02cff98faf33e3e1a16e1d97e6944361aa5767edaa4b71bc8861",
+      "bytes": 24472,
+      "updated_at": "2026-12-07T08:30:51.891Z"
+    },
+    "data/duas.json": {
+      "sha256": "f76293b0735cc82b1f3700129a9e210c68089931fb349a837015cd82eaf8423e",
+      "bytes": 18929,
+      "updated_at": "2026-12-07T08:30:51.891Z"
+    },
+    "data/tasbihs.json": {
+      "sha256": "bae07cf15ced61f3bb32bb44976694edc214a1a569cf520dca9ed889ef763c68",
+      "bytes": 9932,
+      "updated_at": "2026-12-07T08:30:51.891Z"
+    },
+    "data/raw_sources/quran_online_ibn_kathir_verified.json": {
+      "sha256": "86fce16e829bdb73291d48aef56c13eed2c9695c25cdcca31c15ea3f3ee18c39",
+      "bytes": 1193687,
+      "updated_at": "2026-12-07T08:30:51.895Z"
+    },
+    "data/raw_sources/ibn_kathir_ar_verified.json": {
+      "sha256": "b0f0478145b2ea0bcffeb49f4fb93b631486b691b2ebb87dad8875a0d8fe6780",
+      "bytes": 174063,
+      "updated_at": "2026-12-07T08:30:51.896Z"
+    }
+  }
+}

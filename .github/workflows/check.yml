@@ -1,0 +1,84 @@
+name: Iqra Quality & Authenticity Gates
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout governance repo
+        uses: actions/checkout@v4
+        with:
+          path: gov
+
+      - name: Checkout public runtime repo if separate
+        if: ${{ hashFiles('gov/package.json') == '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ibrahimnalgievwb-sudo/iqra
+          path: runtime
+
+      - name: Prepare merged verification workspace
+        run: |
+          if [ -f gov/package.json ]; then
+            cp -a gov/. workspace/
+          else
+            cp -a runtime/. workspace/
+            cp -a gov/docs workspace/
+            cp -a gov/tools workspace/
+            cp -f gov/PROMPT.md workspace/PROMPT.md
+            cp -f gov/data/religious_manifest.json workspace/data/religious_manifest.json
+            cp -a gov/data/snapshots workspace/data/
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Node dependencies
+        working-directory: workspace
+        run: npm ci
+
+      - name: Run unit and integration tests + tafsir pipeline check
+        working-directory: workspace
+        run: npm test
+
+      - name: Verify build and SW version consistency
+        working-directory: workspace
+        run: npm run verify:version
+
+      - name: Name Guard (zero banned translator names)
+        working-directory: workspace
+        run: python3 tools/name_guard.py
+
+      - name: FSEM runtime compliance check
+        working-directory: workspace
+        run: python3 tools/fsem/fsem_check.py
+
+      - name: Overlap checker self-test
+        working-directory: workspace
+        run: python3 tools/fsem/overlap_check.py --self-test
+
+      - name: Data sources policy & manifest integrity check
+        working-directory: workspace
+        run: python3 tools/check_data_sources.py
+
+      - name: Smart Book graph integrity check
+        working-directory: workspace
+        run: python3 tools/validate_graph.py
+
+      - name: TypeScript typecheck
+        working-directory: workspace
+        run: npm run lint
+
+      - name: Production Vite build
+        working-directory: workspace
+        run: npm run build

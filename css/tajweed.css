@@ -1,0 +1,280 @@
+/* ============================================================
+   TAJWEED.CSS — Стили таджвида, легенда, ошибки загрузки
+   Проект «Икра» · v413 (без)
+   Порядок правил сохранён 1:1 с исходным <style>.
+   ============================================================ */
+
+/* === D1.1: канонический tajweed-span с непрерывным арабским соединением (shaping) === */
+span[class*="tajweed-"],
+span[class^="tajweed-"],
+.tajweed-span {
+  display: inline;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  word-spacing: normal;
+  white-space: inherit;
+  text-decoration: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-decoration-break: slice;
+  -webkit-box-decoration-break: slice;
+  text-shadow: inherit;
+  font-feature-settings: inherit;
+}
+
+/* === TAJWEED: БАЗОВЫЕ СТИЛИ (цвета правил) === */
+/* D1 v383: дубликат span[class^="tajweed-"] удалён, канон выше */
+
+.tajweed-madda_normal { color: var(--tj-light-madda_normal); }
+.tajweed-madda_permissible { color: var(--tj-light-madda_permissible); }
+.tajweed-madda_obligatory { color: var(--tj-light-madda_obligatory); }
+.tajweed-madda_necessary { color: var(--tj-light-madda_necessary); }
+.tajweed-qalqalah { color: var(--tj-light-qalqalah); }
+.tajweed-ghunnah { color: var(--tj-light-ghunnah); }
+.tajweed-ikhfa { color: var(--tj-light-ikhfa); }
+.tajweed-ikhfa_shafawi { color: var(--tj-light-ikhfa_shafawi); }
+.tajweed-idghaam_ghunnah { color: var(--tj-light-idghaam_ghunnah); }
+.tajweed-idghaam_no_ghunnah { color: var(--tj-light-idghaam_no_ghunnah); }
+.tajweed-idghaam_shafawi { color: var(--tj-light-idghaam_shafawi); }
+.tajweed-idghaam_mutajanisayn, .tajweed-idghaam_mutaqaribayn { color: var(--tj-light-idghaam_mute); }
+.tajweed-iqlab { color: var(--tj-light-iqlab); }
+.tajweed-tafkhim { color: var(--tj-light-tafkhim); }
+
+/* ДОБАВЛЕНО: Отсутствующие цвета для серых букв (теперь они видны) */
+.tajweed-ham_wasl, .tajweed-laam_shamsiyah, .tajweed-silent { color: var(--tajweed-silent); }
+
+
+/* Блок правил под аятом */
+.ayah-tajweed-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(212,175,55,.3);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ayah-tajweed-rules .rule-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ayah-tajweed-rules .rule-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* === TAJWEED: Легенда и правила === */
+.tajweed-legend {
+  background: var(--card);
+  border: 1px solid var(--gold-accent);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.1);
+}
+.tajweed-legend .tl-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-accent);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.tajweed-legend .tl-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.tajweed-legend .tl-item {
+  font-size: 12px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tajweed-legend .tl-item i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.ayah-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(212,175,55,.3);
+}
+.ayah-rule {
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(var(--accent-rgb), .08);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+/* === TAJWEED: Загрузка / Ошибка === */
+.tajweed-loading {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; margin-bottom: 12px;
+  background: var(--card); border: 1px dashed var(--gold-accent);
+  border-radius: 12px; font-size: 12px; color: var(--muted);
+}
+.tajweed-loading::before {
+  content: ''; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--gold-accent); border-top-color: transparent;
+  animation: tj-spin 0.8s linear infinite; flex-shrink: 0;
+}
+@keyframes tj-spin { to { transform: rotate(360deg); } }
+
+.tajweed-error {
+  display: block;
+  padding: 10px 14px; margin-bottom: 12px;
+  background: rgba(201,106,90,.1); border: 1px solid rgba(201,106,90,.35);
+  border-radius: 12px; font-size: 12px; color: var(--muted); line-height: 1.5;
+}
+.tajweed-error a { color: var(--gold-accent); text-decoration: underline; cursor: pointer; }
+
+
+/* ============================================================
+   IQRA V412 — КОНТРАСТ ТАДЖВИДА В ТЁМНОЙ И МОНО ТЕМАХ
+   Цвета правил остаются различимыми; формы букв и shaping не меняются.
+   ============================================================ */
+[data-theme="dark"] .tajweed-madda_normal,
+[data-theme="mono"] .tajweed-madda_normal { color: var(--tj-dark-madda_normal); }
+[data-theme="dark"] .tajweed-madda_permissible,
+[data-theme="mono"] .tajweed-madda_permissible { color: var(--tj-dark-madda_permissible); }
+[data-theme="dark"] .tajweed-madda_obligatory,
+[data-theme="mono"] .tajweed-madda_obligatory { color: var(--tj-dark-madda_obligatory); }
+[data-theme="dark"] .tajweed-madda_necessary,
+[data-theme="mono"] .tajweed-madda_necessary { color: var(--tj-dark-madda_necessary); }
+[data-theme="dark"] .tajweed-qalqalah,
+[data-theme="mono"] .tajweed-qalqalah { color: var(--tj-dark-qalqalah); }
+[data-theme="dark"] .tajweed-ghunnah,
+[data-theme="mono"] .tajweed-ghunnah { color: var(--tj-dark-ghunnah); }
+[data-theme="dark"] .tajweed-ikhfa,
+[data-theme="mono"] .tajweed-ikhfa { color: var(--tj-dark-ikhfa); }
+[data-theme="dark"] .tajweed-ikhfa_shafawi,
+[data-theme="mono"] .tajweed-ikhfa_shafawi { color: var(--tj-dark-ikhfa_shafawi); }
+[data-theme="dark"] .tajweed-idghaam_ghunnah,
+[data-theme="mono"] .tajweed-idghaam_ghunnah { color: var(--tj-dark-idghaam_ghunnah); }
+[data-theme="dark"] .tajweed-idghaam_no_ghunnah,
+[data-theme="mono"] .tajweed-idghaam_no_ghunnah { color: var(--tj-dark-idghaam_no_ghunnah); }
+[data-theme="dark"] .tajweed-idghaam_shafawi,
+[data-theme="mono"] .tajweed-idghaam_shafawi { color: var(--tj-dark-idghaam_shafawi); }
+[data-theme="dark"] .tajweed-idghaam_mutajanisayn,
+[data-theme="dark"] .tajweed-idghaam_mutaqaribayn,
+[data-theme="mono"] .tajweed-idghaam_mutajanisayn,
+[data-theme="mono"] .tajweed-idghaam_mutaqaribayn { color: var(--tj-dark-idghaam_mute); }
+[data-theme="dark"] .tajweed-iqlab,
+[data-theme="mono"] .tajweed-iqlab { color: var(--tj-dark-iqlab); }
+[data-theme="dark"] .tajweed-tafkhim,
+[data-theme="mono"] .tajweed-tafkhim { color: var(--tj-dark-tafkhim); }
+[data-theme="dark"] .tajweed-ham_wasl,
+[data-theme="dark"] .tajweed-laam_shamsiyah,
+[data-theme="dark"] .tajweed-silent,
+[data-theme="mono"] .tajweed-ham_wasl,
+[data-theme="mono"] .tajweed-laam_shamsiyah,
+[data-theme="mono"] .tajweed-silent { color: var(--tajweed-silent); }
+
+[data-theme="dark"] span[class*="tajweed-"],
+[data-theme="mono"] span[class*="tajweed-"] {
+  text-shadow: inherit;
+  font-weight: 500;
+}
+
+
+/* ============================================================
+   IQRA V415 — ВИДИМОСТЬ ПРАВИЛ В РЕЖИМЕ ЧТЕНИЯ
+   Класс .has-tajweed ставит api.js, когда правила реально отрисованы.
+   Нейтральная основа + без золотого свечения на буквах: цвета правил
+   читаются чисто, а нетронутые буквы не спорят с оранжевым и лаймовым.
+   Если таджвид не загрузился, класс снимается и текст остаётся золотым.
+   ============================================================ */
+.read-ayah-ar,
+.read-ayah-ar.has-tajweed,
+.tajweed-example {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.read-ayah-ar.has-tajweed { color: var(--tajweed-base); background: none; text-shadow: none; }
+.read-ayah-ar.has-tajweed span[class*="tajweed-"] { text-shadow: none; }
+
+/* Точки легенды под аятом берут цвет правила из темы, а не из JSON. */
+.ayah-tajweed-rules .rule-item i[class*="tajweed-"] { background: currentColor; }
+
+
+/* ============================================================
+   IQRA V416 — СПРАВКА ПО ТАДЖВИДУ (сворачиваемая, цвета из тем)
+   ============================================================ */
+details.tajweed-legend > summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+details.tajweed-legend > summary::-webkit-details-marker { display: none; }
+details.tajweed-legend > summary::after {
+  content: ""; flex: none; width: 8px; height: 8px;
+  border-right: 2px solid var(--gold-accent); border-bottom: 2px solid var(--gold-accent);
+  transform: rotate(45deg); transition: transform var(--dur-base) var(--ease-out);
+}
+details.tajweed-legend[open] > summary::after { transform: rotate(225deg); }
+details.tajweed-legend .tl-title { margin-bottom: 0; }
+details.tajweed-legend[open] .tl-title { margin-bottom: 0; }
+details.tajweed-legend .tl-items { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+.tajweed-legend .tl-item { align-items: flex-start; line-height: 1.4; }
+.tajweed-legend .tl-item i { flex: none; margin-top: 4px; }
+.tajweed-legend .tl-item i[class*="tajweed-"] { background: currentColor; }
+.tajweed-legend .tl-note { margin-top: 12px; font-size: var(--fs-xs); line-height: 1.5; color: var(--muted); }
+
+/* ============================================================
+   IQRA V472 — CSS CUSTOM HIGHLIGHT API (единый Text-узел без <span>)
+   Сплошное соединение арабских букв и огласовок в iOS Safari / Chromium.
+   ============================================================ */
+::highlight(tajweed-light-madda_normal) { color: var(--tj-light-madda_normal); -webkit-text-fill-color: var(--tj-light-madda_normal); }
+::highlight(tajweed-light-madda_permissible) { color: var(--tj-light-madda_permissible); -webkit-text-fill-color: var(--tj-light-madda_permissible); }
+::highlight(tajweed-light-madda_obligatory) { color: var(--tj-light-madda_obligatory); -webkit-text-fill-color: var(--tj-light-madda_obligatory); }
+::highlight(tajweed-light-madda_necessary) { color: var(--tj-light-madda_necessary); -webkit-text-fill-color: var(--tj-light-madda_necessary); }
+::highlight(tajweed-light-qalqalah) { color: var(--tj-light-qalqalah); -webkit-text-fill-color: var(--tj-light-qalqalah); }
+::highlight(tajweed-light-ghunnah) { color: var(--tj-light-ghunnah); -webkit-text-fill-color: var(--tj-light-ghunnah); }
+::highlight(tajweed-light-ikhfa) { color: var(--tj-light-ikhfa); -webkit-text-fill-color: var(--tj-light-ikhfa); }
+::highlight(tajweed-light-ikhfa_shafawi) { color: var(--tj-light-ikhfa_shafawi); -webkit-text-fill-color: var(--tj-light-ikhfa_shafawi); }
+::highlight(tajweed-light-idghaam_ghunnah) { color: var(--tj-light-idghaam_ghunnah); -webkit-text-fill-color: var(--tj-light-idghaam_ghunnah); }
+::highlight(tajweed-light-idghaam_no_ghunnah) { color: var(--tj-light-idghaam_no_ghunnah); -webkit-text-fill-color: var(--tj-light-idghaam_no_ghunnah); }
+::highlight(tajweed-light-idghaam_shafawi) { color: var(--tj-light-idghaam_shafawi); -webkit-text-fill-color: var(--tj-light-idghaam_shafawi); }
+::highlight(tajweed-light-idghaam_mutajanisayn),
+::highlight(tajweed-light-idghaam_mutaqaribayn) { color: var(--tj-light-idghaam_mute); -webkit-text-fill-color: var(--tj-light-idghaam_mute); }
+::highlight(tajweed-light-iqlab) { color: var(--tj-light-iqlab); -webkit-text-fill-color: var(--tj-light-iqlab); }
+::highlight(tajweed-light-tafkhim) { color: var(--tj-light-tafkhim); -webkit-text-fill-color: var(--tj-light-tafkhim); }
+::highlight(tajweed-light-ham_wasl),
+::highlight(tajweed-light-laam_shamsiyah),
+::highlight(tajweed-light-silent) { color: var(--tj-light-silent); -webkit-text-fill-color: var(--tj-light-silent); }
+
+::highlight(tajweed-dark-madda_normal) { color: var(--tj-dark-madda_normal); -webkit-text-fill-color: var(--tj-dark-madda_normal); }
+::highlight(tajweed-dark-madda_permissible) { color: var(--tj-dark-madda_permissible); -webkit-text-fill-color: var(--tj-dark-madda_permissible); }
+::highlight(tajweed-dark-madda_obligatory) { color: var(--tj-dark-madda_obligatory); -webkit-text-fill-color: var(--tj-dark-madda_obligatory); }
+::highlight(tajweed-dark-madda_necessary) { color: var(--tj-dark-madda_necessary); -webkit-text-fill-color: var(--tj-dark-madda_necessary); }
+::highlight(tajweed-dark-qalqalah) { color: var(--tj-dark-qalqalah); -webkit-text-fill-color: var(--tj-dark-qalqalah); }
+::highlight(tajweed-dark-ghunnah) { color: var(--tj-dark-ghunnah); -webkit-text-fill-color: var(--tj-dark-ghunnah); }
+::highlight(tajweed-dark-ikhfa) { color: var(--tj-dark-ikhfa); -webkit-text-fill-color: var(--tj-dark-ikhfa); }
+::highlight(tajweed-dark-ikhfa_shafawi) { color: var(--tj-dark-ikhfa_shafawi); -webkit-text-fill-color: var(--tj-dark-ikhfa_shafawi); }
+::highlight(tajweed-dark-idghaam_ghunnah) { color: var(--tj-dark-idghaam_ghunnah); -webkit-text-fill-color: var(--tj-dark-idghaam_ghunnah); }
+::highlight(tajweed-dark-idghaam_no_ghunnah) { color: var(--tj-dark-idghaam_no_ghunnah); -webkit-text-fill-color: var(--tj-dark-idghaam_no_ghunnah); }
+::highlight(tajweed-dark-idghaam_shafawi) { color: var(--tj-dark-idghaam_shafawi); -webkit-text-fill-color: var(--tj-dark-idghaam_shafawi); }
+::highlight(tajweed-dark-idghaam_mutajanisayn),
+::highlight(tajweed-dark-idghaam_mutaqaribayn) { color: var(--tj-dark-idghaam_mute); -webkit-text-fill-color: var(--tj-dark-idghaam_mute); }
+::highlight(tajweed-dark-iqlab) { color: var(--tj-dark-iqlab); -webkit-text-fill-color: var(--tj-dark-iqlab); }
+::highlight(tajweed-dark-tafkhim) { color: var(--tj-dark-tafkhim); -webkit-text-fill-color: var(--tj-dark-tafkhim); }
+::highlight(tajweed-dark-ham_wasl),
+::highlight(tajweed-dark-laam_shamsiyah),
+::highlight(tajweed-dark-silent) { color: var(--tj-dark-silent); -webkit-text-fill-color: var(--tj-dark-silent); }
