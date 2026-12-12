@@ -49,7 +49,7 @@
     'openUiKit', 'openUiKitSheetDemo', 'openUiKitModalDemo', 'setUiKitTheme', 'setUiKitArSize',
     'setUiKitTafsirTab', 'toggleUiKitToggleDemo', 'toggleUiKitChipDemo', 'setUiKitNavDemo',
     'toggleUiKitTrDemo', 'showUiKitToastDemo', 'returnToPreviousContext', 'dismissTafsirReturnBanner',
-    'navigateToAyahFromTafsir'
+    'navigateToAyahFromTafsir', 'filterSettingsRows'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

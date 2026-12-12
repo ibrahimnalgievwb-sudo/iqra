@@ -355,6 +355,97 @@ test('TZ-6 Step P1: UI Kit (#/ui-kit) renders all 14 token & component sections 
   assert.equal(toasts[0], 'Тест Toast', 'Toast demo calls showMarkToast');
 });
 
+test('TZ-6 Steps P2-P4: header/nav specs, controls, Settings 6 task groups, row-level search & zero removed options', () => {
+  const html = fs.readFileSync(path.join(IQRA_ROOT, 'index.html'), 'utf8');
+  const startIdx = html.indexOf('<div class="screen" id="screen-settings">');
+  const endIdx = html.indexOf('<div class="fullscreen" id="read-mode">');
+  assert.ok(startIdx !== -1 && endIdx > startIdx, 'Settings screen section located in index.html');
+  const settingsHtml = html.slice(startIdx, endIdx);
+
+  // P4: 6 task-based Settings groups and top search
+  const expectedGroups = [
+    'Внешний вид и чтение',
+    'Тасбих и цели',
+    'Намаз и напоминания',
+    'Данные и копии',
+    'Главная и ярлыки',
+    'Помощь и доверие',
+  ];
+  for (const title of expectedGroups) {
+    assert.ok(settingsHtml.includes(title), `Settings must include task group "${title}"`);
+  }
+  assert.ok(settingsHtml.includes('id="settings-search-input"'), 'Settings includes search input');
+  assert.ok(settingsHtml.includes('id="settings-search-empty"'), 'Settings includes search empty state');
+  assert.ok(!/style="/.test(settingsHtml), 'Settings markup has zero inline style="" attributes');
+
+  // P4: #size-seg human-friendly Russian labels & non-interactive tajweed info badge
+  for (const label of ['Мелкий', 'Обычный', 'Крупный', 'Очень крупный']) {
+    assert.ok(settingsHtml.includes(label), `#size-seg includes label "${label}"`);
+  }
+  assert.ok(settingsHtml.includes('settings-info-badge') && settingsHtml.includes('#i-check'), 'Tajweed status rendered as non-interactive info badge with #i-check');
+
+  // Law #2: Zero removed interactive IDs in Settings
+  const requiredIds = [
+    'daily-goal-input', 'opt-autonext', 'opt-wake', 'opt-goal-notify', 'opt-vibrate',
+    'opt-smart-enabled', 'opt-smart-notify', 'opt-analytics', 'cloud-vault-code-input',
+    'prayer-method-select', 'prayer-madhhab-select', 'plans-overview-slot', 'import-file',
+    'settings-pwa-diag-btn', 'settings-uikit-btn', 'settings-share-app-btn',
+    'new-reminder-time', 'new-reminder-msg', 'reminders-list',
+  ];
+  for (const id of requiredIds) {
+    assert.ok(settingsHtml.includes(`id="${id}"`), `Settings preserves interactive element #${id}`);
+  }
+
+  // P4: filterSettingsRows in ALLOWED_ACTIONS and filters at row level
+  const actionsCode = fs.readFileSync(path.join(IQRA_ROOT, 'js/actions.js'), 'utf8');
+  assert.ok(actionsCode.includes("'filterSettingsRows'"), 'js/actions.js allows filterSettingsRows');
+
+  const { sandbox, getEl } = createDomSandbox();
+  const rGoal = getEl('r-goal'); rGoal.textContent = 'Дневная цель 100';
+  const rVib = getEl('r-vib'); rVib.textContent = 'Вибрация при счёте';
+  const rTheme = getEl('r-theme'); rTheme.textContent = 'Тема оформления';
+  const grpTasbih = getEl('grp-tasbih');
+  grpTasbih.querySelector = (sel: string) => (sel === '.sg-title' ? { textContent: 'Тасбих и цели' } : null);
+  grpTasbih.querySelectorAll = () => [rGoal, rVib];
+  const grpLook = getEl('grp-look');
+  grpLook.querySelector = (sel: string) => (sel === '.sg-title' ? { textContent: 'Внешний вид и чтение' } : null);
+  grpLook.querySelectorAll = () => [rTheme];
+  sandbox.document.querySelectorAll = (sel: string) => (sel === '#screen-settings .settings-group' ? [grpLook, grpTasbih] : []);
+  sandbox.DEFAULT_SETTINGS = { dailyGoal: 100 };
+  loadScript('js/components/settings.js', sandbox);
+
+  sandbox.filterSettingsRows('вибрация');
+  assert.equal(grpLook.hidden, true, 'Non-matching group hidden on row query');
+  assert.equal(grpTasbih.hidden, false, 'Group with matching row stays visible');
+  assert.equal(rGoal.hidden, true, 'Non-matching sibling row inside matching group is hidden');
+  assert.equal(rVib.hidden, false, 'Matching row stays visible');
+
+  sandbox.filterSettingsRows('тасбих');
+  assert.equal(grpTasbih.hidden, false, 'Group title match keeps group visible');
+  assert.equal(rGoal.hidden, false, 'Group title match reveals all rows in group');
+  assert.equal(rVib.hidden, false, 'Group title match reveals all rows in group');
+
+  sandbox.filterSettingsRows('');
+  assert.equal(grpLook.hidden, false);
+  assert.equal(grpTasbih.hidden, false);
+  assert.equal(rGoal.hidden, false);
+  assert.equal(rVib.hidden, false);
+  assert.equal(getEl('settings-search-empty').hidden, true);
+
+  // P2-P3 CSS tokens & rules check
+  const tokensCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/tokens.css'), 'utf8');
+  const layoutCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/layout.css'), 'utf8');
+  const compCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/components.css'), 'utf8');
+  const polishCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/polish.css'), 'utf8');
+
+  assert.ok(tokensCss.includes('--gold-text-light: #755408;'), 'tokens.css raises light gold contrast');
+  assert.ok(tokensCss.includes('--arabic-gold: var(--gold-fg);'), 'tokens.css fixes arabic gold contrast');
+  assert.ok(layoutCss.includes('min-height: calc(var(--nav-height) + var(--safe-bottom))'), 'layout.css enforces 64px nav height');
+  assert.ok(compCss.includes('min-height: 52px;') && /width:\s*52px;\s*height:\s*32px;/.test(compCss), 'components.css defines 52px primary CTA and 52x32 toggle');
+  assert.ok(/\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/.test(polishCss), 'polish.css preserves [hidden] behavior on flex rows');
+  assert.ok(tokensCss.includes('--container-settings: 640px;') && polishCss.includes('var(--container-settings)'), 'polish.css centers settings at 640px');
+});
+
 test('TZ-6 Design Audit: css-audit.mjs --strict passes with 0 errors', () => {
   const output = execFileSync('node', ['scripts/css-audit.mjs', '--strict'], {
     cwd: IQRA_ROOT,

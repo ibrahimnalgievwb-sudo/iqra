@@ -712,7 +712,12 @@ test('Dual-domain compatibility: BASE_URL resolution, manifest.json, two-tier sw
   assert.equal(cnameContent, 'e-iqra.ru', 'CNAME must point to e-iqra.ru');
   assert.ok(indexHtml.includes('https://e-iqra.ru/'), 'index.html must include canonical url e-iqra.ru');
   const layoutCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/layout.css'), 'utf8');
-  assert.ok(layoutCss.includes('min-height: calc(62px + var(--safe-bottom))'), 'nav bar must use flexible min-height');
+  assert.ok(
+    layoutCss.includes('min-height: calc(var(--nav-height) + var(--safe-bottom))') ||
+      layoutCss.includes('min-height: calc(64px + var(--safe-bottom))') ||
+      layoutCss.includes('min-height: calc(62px + var(--safe-bottom))'),
+    'nav bar must use flexible min-height'
+  );
   assert.ok(layoutCss.includes('overflow: visible'), 'nav bar must not clip child elements');
 });
 

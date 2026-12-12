@@ -22,6 +22,11 @@ function openSettings() {
   renderReminders();
   if (typeof _syncCloudVaultUI === 'function') _syncCloudVaultUI();
   if (typeof renderCorruptedRecoveryBanner === 'function') renderCorruptedRecoveryBanner();
+  var searchInp = document.getElementById('settings-search-input');
+  if (searchInp && searchInp.value) {
+    searchInp.value = '';
+    filterSettingsRows('');
+  }
   showScreen('screen-settings');
 }
 
@@ -199,7 +204,7 @@ function renderSmartReminderSettings() {
 
   var unmuteRow = document.getElementById('smart-unmute-row');
   if (unmuteRow) {
-    unmuteRow.style.display = (prefs.mutedDate && prefs.mutedDate === todayKey()) ? 'flex' : 'none';
+    unmuteRow.hidden = !(prefs.mutedDate && prefs.mutedDate === todayKey());
   }
 }
 
@@ -299,11 +304,11 @@ function renderReminders() {
   const el = document.getElementById('reminders-list');
   if (!el) return;
   if (!state.reminders.length) {
-    el.innerHTML = `<div style="padding:14px 16px;color:var(--muted);font-size:13px">Пока нет напоминаний</div>`;
+    el.innerHTML = '<div class="settings-reminders-empty">Пока нет напоминаний</div>';
     return;
   }
   el.innerHTML = state.reminders.map((r, i) =>
-    `<div class="reminder-row"><div class="rr-top"><input type="time" value="${escAttr(r.time)}" onchange="updateReminderField(${i},'time',this.value)"><label class="toggle"><input type="checkbox" ${r.on ? 'checked' : ''} onchange="toggleReminder(${i}, this.checked)"><span class="slider"></span></label><button class="del" onclick="deleteReminder(${i})" aria-label="Удалить"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div><input type="text" value="${escAttr(r.message || '')}" placeholder="Сообщение (необязательно)" maxlength="200" onchange="updateReminderField(${i},'message',this.value)"></div>`
+    `<div class="reminder-row"><div class="rr-top"><input type="time" aria-label="Время напоминания" value="${escAttr(r.time)}" onchange="updateReminderField(${i},'time',this.value)"><label class="toggle"><input type="checkbox" role="switch" aria-label="Включить напоминание" ${r.on ? 'checked' : ''} onchange="toggleReminder(${i}, this.checked)"><span class="slider"></span></label><button type="button" class="del" onclick="deleteReminder(${i})" aria-label="Удалить"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div><input type="text" aria-label="Сообщение напоминания" value="${escAttr(r.message || '')}" placeholder="Сообщение (необязательно)" maxlength="200" onchange="updateReminderField(${i},'message',this.value)"></div>`
   ).join('');
 }
 function addReminder() {
@@ -1203,12 +1208,31 @@ function filterSettingsRows(q) {
   var groups = document.querySelectorAll('#screen-settings .settings-group');
   var matchedCount = 0;
   groups.forEach(function (grp) {
-    var titleEl = grp.querySelector('.settings-group-title') || grp.querySelector('h3') || grp.querySelector('.sec-title');
-    var rows = grp.querySelectorAll('.settings-row, .setting-item, li, label, div');
-    var groupText = (titleEl ? titleEl.textContent : '') + ' ' + Array.from(rows).map(function(r){return r.textContent;}).join(' ');
-    var match = !query || groupText.toLowerCase().indexOf(query) !== -1;
-    grp.hidden = !match;
-    if (match) matchedCount++;
+    var titleEl = grp.querySelector('.sg-title') || grp.querySelector('.settings-group-title') || grp.querySelector('h3') || grp.querySelector('.sec-title');
+    var titleText = titleEl ? String(titleEl.textContent || '') : '';
+    var titleMatch = !query || titleText.toLowerCase().indexOf(query) !== -1;
+    var filterables = Array.from(grp.querySelectorAll('.setting-row, .cloud-vault-box, .settings-data-actions, .settings-reminder-composer, .plans-overview'));
+    if (!filterables.length) {
+      var fallbackRows = Array.from(grp.querySelectorAll('.settings-row, .setting-item, li, label, div') || []);
+      var groupText = titleText + ' ' + fallbackRows.map(function (r) { return r.textContent || ''; }).join(' ');
+      var fallbackMatch = !query || groupText.toLowerCase().indexOf(query) !== -1;
+      grp.hidden = !fallbackMatch;
+      if (fallbackMatch) matchedCount++;
+      return;
+    }
+    var anyItemMatch = false;
+    filterables.forEach(function (item) {
+      if (titleMatch) {
+        item.hidden = false;
+        anyItemMatch = true;
+      } else {
+        var rowMatch = String(item.textContent || '').toLowerCase().indexOf(query) !== -1;
+        item.hidden = !rowMatch;
+        if (rowMatch) anyItemMatch = true;
+      }
+    });
+    grp.hidden = !anyItemMatch;
+    if (anyItemMatch) matchedCount++;
   });
   var emptyEl = document.getElementById('settings-search-empty');
   if (emptyEl) {

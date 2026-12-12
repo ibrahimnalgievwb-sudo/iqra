@@ -140,23 +140,31 @@
   min-height: calc(56px + env(safe-area-inset-top, 0px));
   padding: calc(10px + env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 22px) 10px;
   gap: 12px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .header h1 {
-  color: var(--text);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.25;
+  color: var(--text-1);
+  font-size: var(--fs-title-s);
+  line-height: var(--lh-title-s);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.015em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Заголовок детального экрана остаётся точно по центру между действиями. */
+/* Заголовок детального экрана и настроек остаётся точно по центру между действиями. */
 #screen-quran-detail > .header,
 #screen-night-detail > .header,
 #screen-dua-detail > .header,
 #screen-hadith-detail > .header,
-#screen-path > .header {
+#screen-path > .header,
+#screen-settings > .header,
+#screen-library > .header,
+#screen-form > .header {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
 }
 
@@ -164,7 +172,10 @@
 #screen-night-detail > .header h1,
 #screen-dua-detail > .header h1,
 #screen-hadith-detail > .header h1,
-#screen-path > .header div {
+#screen-path > .header > div,
+#screen-settings > .header h1,
+#screen-library > .header h1,
+#screen-form > .header h1 {
   grid-column: 2;
   min-width: 0;
   text-align: center;
@@ -176,29 +187,35 @@
 #screen-night-detail > .header > :first-child,
 #screen-dua-detail > .header > :first-child,
 #screen-hadith-detail > .header > :first-child,
-#screen-path > .header > :first-child { grid-column: 1; grid-row: 1; }
+#screen-path > .header > :first-child,
+#screen-settings > .header > :first-child,
+#screen-library > .header > :first-child,
+#screen-form > .header > :first-child { grid-column: 1; grid-row: 1; }
 
 #screen-quran-detail > .header > :last-child,
 #screen-night-detail > .header > :last-child,
 #screen-dua-detail > .header > :last-child,
 #screen-hadith-detail > .header > :last-child,
-#screen-path > .header > :last-child { grid-column: 3; grid-row: 1; }
+#screen-path > .header > :last-child,
+#screen-settings > .header > :last-child,
+#screen-library > .header > :last-child,
+#screen-form > .header > :last-child { grid-column: 3; grid-row: 1; justify-self: end; }
 
 .header .icon-btn,
 .header .icon-btn.ghost,
 .fullscreen .fs-header .icon-btn,
 .fullscreen .fs-header .icon-btn.ghost {
-  background: var(--card);
-  border: 1px solid var(--border);
-  color: var(--gold-text-light);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  color: var(--text-1);
   box-shadow: none;
-  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
 }
 
 .header .icon-btn:hover,
 .fullscreen .fs-header .icon-btn:hover {
-  border-color: var(--gold-standard);
-  background: var(--card2);
+  border-color: var(--gold);
+  background: var(--surface-2);
 }
 
 [data-theme="dark"] .header .icon-btn,
@@ -209,33 +226,33 @@
 [data-theme="dark"] .fullscreen .fs-header .icon-btn.ghost,
 [data-theme="mono"] .fullscreen .fs-header .icon-btn,
 [data-theme="mono"] .fullscreen .fs-header .icon-btn.ghost {
-  background: var(--card);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: var(--gold-text-dark);
+  background: var(--surface-1);
+  border-color: var(--border-strong);
+  color: var(--text-1);
   box-shadow: none;
 }
 
-/* Нижняя навигация — спокойная стеклянная панель с ясным состоянием выбора. */
+/* Нижняя навигация (P2): сплошная панель 64px + safe-area, 5 равных пунктов, без размытия. */
 .nav {
   display: flex;
   flex-shrink: 0;
   box-sizing: border-box;
   position: relative;
-  isolation: isolate;
+  z-index: var(--z-nav);
   width: 100%;
-  max-width: 720px;
-  min-height: calc(62px + var(--safe-bottom));
+  max-width: 100%;
+  min-height: calc(var(--nav-height) + var(--safe-bottom));
   height: auto;
-  margin: 0 auto;
-  padding: 6px max(8px, var(--safe-left)) max(10px, calc(6px + var(--safe-bottom))) max(8px, var(--safe-right));
-  gap: clamp(2px, 1.2vw, 8px);
+  margin: 0;
+  padding: var(--sp-1) max(2px, var(--safe-left)) max(var(--sp-2), calc(var(--sp-1) + var(--safe-bottom))) max(2px, var(--safe-right));
+  gap: 0;
   background: var(--nav-surface);
-  border: 1px solid var(--nav-border);
-  border-bottom: 0;
-  border-radius: 22px 22px 0 0;
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.045);
-  backdrop-filter: blur(22px) saturate(1.15);
-  -webkit-backdrop-filter: blur(22px) saturate(1.15);
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   overflow: visible;
 }
 
@@ -247,39 +264,39 @@
   position: relative;
   flex: 1 1 0%;
   min-width: 0;
-  min-height: 46px;
-  padding: 5px 2px;
-  gap: 3px;
-  border: 1px solid transparent;
-  border-radius: 14px;
+  min-height: var(--tap-min);
+  padding: var(--sp-1) 0;
+  gap: var(--sp-1);
+  border: 0;
+  border-radius: var(--r-md);
   background: transparent;
-  color: var(--nav-muted);
+  color: var(--text-2);
   opacity: 1;
-  transition: color var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
   box-sizing: border-box;
   overflow: visible;
 }
 
 .nav button .ico {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   background: none;
   box-shadow: none;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.75;
-  opacity: 0.96;
+  opacity: 1;
   flex-shrink: 0;
-  transition: transform var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-standard);
 }
 
 .nav button .nav-label {
   max-width: 100%;
   color: currentColor;
-  font-size: clamp(10px, 2.7vw, 11px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-medium);
+  letter-spacing: -0.03em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -287,56 +304,55 @@
 }
 
 .nav button.active {
-  color: var(--gold-text-light);
+  color: var(--gold-fg);
   opacity: 1;
-  background: var(--nav-active-surface);
-  border-color: var(--nav-active-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 8px rgba(0, 0, 0, 0.045);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .nav button.active::before {
   content: "";
   position: absolute;
-  top: 2px;
+  top: 0;
   left: 50%;
-  width: 16px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--gold-standard);
+  width: 20px;
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: var(--gold-fg);
   transform: translateX(-50%);
-  box-shadow: 0 0 8px rgba(212, 175, 55, 0.22);
+  box-shadow: none;
 }
 
 .nav button.active .ico {
   color: currentColor;
-  transform: translateY(-1px);
+  transform: none;
 }
 
 .nav button.active .nav-label {
   color: currentColor;
-  font-weight: 700;
+  font-weight: var(--fw-medium);
 }
 
 .nav button:focus-visible {
-  outline: 2px solid var(--gold-standard);
+  outline: 2px solid var(--gold);
   outline-offset: -2px;
 }
 
 [data-theme="dark"] .nav button.active,
 [data-theme="mono"] .nav button.active {
-  color: var(--gold-text-dark);
+  color: var(--gold-fg);
 }
 
 [data-theme="dark"] .nav,
 [data-theme="mono"] .nav {
   background: var(--nav-surface);
-  border-color: var(--nav-border);
-  border-bottom: 0;
+  border-top: 1px solid var(--border-subtle);
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme]) .nav { background: var(--nav-surface); border-color: var(--nav-border); border-bottom: 0; }
-  html:not([data-theme]) .nav button.active { color: var(--gold-text-dark); }
+  html:not([data-theme]) .nav { background: var(--nav-surface); border-top: 1px solid var(--border-subtle); }
+  html:not([data-theme]) .nav button.active { color: var(--gold-fg); }
 }
 
 /* Кнопки управления в полноэкранном чтении — симметричная нижняя панель. */
@@ -390,18 +406,21 @@
 }
 
 @media (max-width: 380px) {
-  .nav { padding: 5px max(4px, var(--safe-left)) max(9px, calc(5px + var(--safe-bottom))) max(4px, var(--safe-right)); gap: 2px; }
-  .nav button { min-height: 46px; padding: 4px 1px; gap: 2px; }
-  .nav button .ico { width: 20px; height: 20px; }
-  .nav button .nav-label { font-size: var(--fs-xs); letter-spacing: -0.02em; }
+  .nav { padding: var(--sp-1) max(2px, var(--safe-left)) max(var(--sp-2), calc(var(--sp-1) + var(--safe-bottom))) max(2px, var(--safe-right)); gap: 0; }
+  .nav button { min-height: var(--tap-min); padding: var(--sp-1) 0; gap: var(--sp-1); }
+  .nav button .ico { width: 24px; height: 24px; }
+  .nav button .nav-label { font-size: var(--fs-caption); letter-spacing: -0.035em; }
   .header { padding-inline: 12px; }
 }
 @media (max-width: 340px) {
-  .nav button .nav-label { font-size: var(--fs-xs); }
+  .nav button .nav-label { font-size: var(--fs-caption); }
 }
 
 @media (min-width: 768px) {
-  .nav { border-left: 1px solid var(--nav-border); border-right: 1px solid var(--nav-border); }
+  .nav {
+    padding-left: max(var(--sp-4), calc((100% - 720px) / 2));
+    padding-right: max(var(--sp-4), calc((100% - 720px) / 2));
+  }
   .header {
     padding-left: max(var(--space-3), calc((100% - 720px) / 2));
     padding-right: max(var(--space-3), calc((100% - 720px) / 2));

@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = 'eefe012078e8';
+  window.IQRA_BUILD_HASH = '4ddfa4b0b352';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -495,68 +495,108 @@
 <div class="screen" id="screen-settings">
   <div class="header">
     <button class="icon-btn ghost" data-click='[["goHome"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <h1 style="font-size:18px">Настройки</h1>
+    <h1>Настройки</h1>
     <button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","settings"]]' aria-label="Справка по настройкам"><svg class="ico"><use href="#i-help"/></svg></button>
   </div>
   <div class="settings">
     <div id="guide-slot-settings"></div>
+    <div class="settings-search-wrap">
+      <label class="settings-search-label" for="settings-search-input">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="settings-search-input" type="search" placeholder="Поиск по настройкам…" aria-label="Поиск по настройкам" data-input='[["filterSettingsRows",{"$":"value"}]]' autocomplete="off">
+      </label>
+    </div>
+    <div id="settings-search-empty" class="settings-search-empty" hidden>По вашему запросу ничего не найдено.</div>
+
     <div class="settings-group">
-      <div class="sg-title">Внешний вид</div>
+      <div class="sg-title">Внешний вид и чтение</div>
       <div class="setting-row">
-        <div><div class="lbl">Тема</div></div>
-        <div class="seg" id="theme-seg">
-          <button data-theme-opt="light" data-click='[["setTheme","light"]]'>Светлая</button>
-          <button data-theme-opt="dark" data-click='[["setTheme","dark"]]'>Тёмная</button>
-          <button data-theme-opt="auto" data-click='[["setTheme","auto"]]'>Как в системе</button>
-          <button data-theme-opt="mono" data-click='[["setTheme","mono"]]'>Чёрно-белая</button>
+        <div>
+          <div class="lbl">Тема</div>
+          <div class="sub">«Как в системе» — тема меняется вслед за настройками телефона</div>
+        </div>
+        <div class="seg" id="theme-seg" role="group" aria-label="Выбор темы оформления">
+          <button type="button" data-theme-opt="light" data-click='[["setTheme","light"]]'>Светлая</button>
+          <button type="button" data-theme-opt="dark" data-click='[["setTheme","dark"]]'>Тёмная</button>
+          <button type="button" data-theme-opt="auto" data-click='[["setTheme","auto"]]'>Как в системе</button>
+          <button type="button" data-theme-opt="mono" data-click='[["setTheme","mono"]]'>Чёрно-белая</button>
         </div>
       </div>
-      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
+      <div class="setting-row setting-col">
         <div class="lbl">Размер арабского текста</div>
-        <div class="seg" id="size-seg">
-          <button data-size="0.85" data-click='[["setArSize",0.85]]'>S</button>
-          <button data-size="1" data-click='[["setArSize",1]]'>M</button>
-          <button data-size="1.2" data-click='[["setArSize",1.2]]'>L</button>
-          <button data-size="1.45" data-click='[["setArSize",1.45]]'>XL</button>
+        <div class="seg" id="size-seg" role="group" aria-label="Выбор размера арабского текста">
+          <button type="button" data-size="0.85" data-click='[["setArSize",0.85]]'>Мелкий</button>
+          <button type="button" data-size="1" data-click='[["setArSize",1]]'>Обычный</button>
+          <button type="button" data-size="1.2" data-click='[["setArSize",1.2]]'>Крупный</button>
+          <button type="button" data-size="1.45" data-click='[["setArSize",1.45]]'>Очень крупный</button>
         </div>
         <div class="ar-size-preview"><span class="ar ar-font" id="ar-preview" dir="rtl" lang="ar">سُبْحَانَ اللَّهِ</span></div>
       </div>
-      <div class="setting-row"><div><div class="lbl">Цвета таджвида</div><div class="sub">Встроены в режим чтения</div></div><span style="color:var(--gold-accent); font-weight:700;">Вкл.</span></div>
       <div class="setting-row">
-        <div><div class="lbl">Карточки и ярлыки</div><div class="sub">Карточки на главной и ярлыки быстрого запуска на экран «Домой»</div></div>
-        <button type="button" class="btn secondary btn-inline" style="margin:0;width:auto;" data-click='[["openWidgetsModal"]]'>Открыть</button>
-      </div>
-      <div class="setting-row">
-        <div><div class="lbl">Диагностика экрана и PWA</div><div class="sub">Измерение safe-area, геометрии окна, темы и хранилища</div></div>
-        <button type="button" class="btn secondary btn-inline" id="settings-pwa-diag-btn" style="margin:0;width:auto;" data-click='[["runPwaDiagnostics"]]'>Проверить</button>
-      </div>
-      <div class="setting-row">
-        <div><div class="lbl">Дизайн-система (UI Kit · P1)</div><div class="sub">Витрина токенов, тем и компонентов (#/ui-kit)</div></div>
-        <button type="button" class="btn secondary btn-inline" id="settings-uikit-btn" style="margin:0;width:auto;" data-click='[["openUiKit"]]'>Открыть</button>
+        <div>
+          <div class="lbl">Цвета таджвида</div>
+          <div class="sub">Встроены в режим чтения Корана</div>
+        </div>
+        <span class="settings-info-badge"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg><span>Встроено</span></span>
       </div>
     </div>
+
     <div class="settings-group">
-      <div class="sg-title">Счёт</div>
+      <div class="sg-title">Тасбих и цели</div>
       <div class="setting-row">
-        <div><div class="lbl">Дневная цель</div></div>
-        <input id="daily-goal-input" type="number" inputmode="numeric" min="0" max="1000000" style="width:100px; background:var(--card2); border:none; border-radius:10px; padding:10px 12px; text-align:right; font-size:17px; font-weight:700; outline:none; color:var(--text);" data-change='[["setDailyGoal",{"$":"value"}]]'>
+        <label for="daily-goal-input">
+          <div class="lbl">Дневная цель</div>
+          <div class="sub">Количество нажатий зикра на один день</div>
+        </label>
+        <input id="daily-goal-input" class="settings-daily-goal-input" type="number" inputmode="numeric" min="0" max="1000000" data-change='[["setDailyGoal",{"$":"value"}]]'>
       </div>
-      <div class="setting-row"><div><div class="lbl">Автопереход</div></div><label class="toggle"><input type="checkbox" id="opt-autonext"><span class="slider"></span></label></div>
-      <div class="setting-row"><div><div class="lbl">Не гасить экран</div></div><label class="toggle"><input type="checkbox" id="opt-wake"><span class="slider"></span></label></div>
-      <div class="setting-row"><div><div class="lbl">Уведомление о цели</div><div class="sub">Показать сообщение при достижении дневной цели</div></div><label class="toggle"><input type="checkbox" id="opt-goal-notify"><span class="slider"></span></label></div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Автопереход</div>
+          <div class="sub">Переходить к следующему зикру после завершения цикла</div>
+        </div>
+        <label class="toggle"><input type="checkbox" role="switch" aria-label="Автопереход" id="opt-autonext"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Не гасить экран</div>
+          <div class="sub">Удерживать экран активным во время счёта тасбиха</div>
+        </div>
+        <label class="toggle"><input type="checkbox" role="switch" aria-label="Не гасить экран" id="opt-wake"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Уведомление о цели</div>
+          <div class="sub">Показать сообщение при достижении дневной цели</div>
+        </div>
+        <label class="toggle"><input type="checkbox" role="switch" aria-label="Уведомление о цели" id="opt-goal-notify"><span class="slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Вибрация</div>
+          <div class="sub">Лёгкий тактильный отклик при нажатии на счётчик</div>
+        </div>
+        <label class="toggle"><input type="checkbox" role="switch" aria-label="Вибрация" id="opt-vibrate"><span class="slider"></span></label>
+      </div>
     </div>
+
     <div class="settings-group">
-      <div class="sg-title">Вибрация</div>
-            <div class="setting-row"><div><div class="lbl">Вибрация</div></div><label class="toggle"><input type="checkbox" id="opt-vibrate"><span class="slider"></span></label></div>
-    </div>
-    <div class="settings-group">
-      <div class="sg-title">Умные напоминания</div>
+      <div class="sg-title">Намаз и напоминания</div>
+      <div class="setting-row setting-col">
+        <label class="lbl" for="prayer-method-select">Метод расчёта времени молитвы</label>
+        <select id="prayer-method-select" class="prayer-select" data-change='[["setPrayerPref","method",{"$":"value"}]]'></select>
+      </div>
+      <div class="setting-row setting-col">
+        <label class="lbl" for="prayer-madhhab-select">Мазхаб для времени Аср</label>
+        <select id="prayer-madhhab-select" class="prayer-select" data-change='[["setPrayerPref","asrMadhhab",{"$":"value"}]]'></select>
+        <div class="sub">Параметры сохраняются заранее для офлайн-расчёта времени намаза по координатам устройства.</div>
+      </div>
       <div class="setting-row">
         <div>
           <div class="lbl">Тихая карточка на главной</div>
           <div class="sub">Азкары, тасбих и хадисы по времени суток и в пятницу</div>
         </div>
-        <label class="toggle"><input type="checkbox" id="opt-smart-enabled" data-change='[["setSmartReminderEnabled",{"$":"checked"}]]'><span class="slider"></span></label>
+        <label class="toggle"><input type="checkbox" role="switch" aria-label="Тихая карточка на главной" id="opt-smart-enabled" data-change='[["setSmartReminderEnabled",{"$":"checked"}]]'><span class="slider"></span></label>
       </div>
       <div id="smart-reminders-controls">
         <div class="setting-row">
@@ -564,23 +604,23 @@
             <div class="lbl">Уведомления браузера</div>
             <div class="sub" id="smart-notify-status">Ненавязчивое уведомление браузера (по одному на окно времени).</div>
           </div>
-          <label class="toggle"><input type="checkbox" id="opt-smart-notify" data-change='[["setSmartReminderNotify",{"$":"checked"}]]'><span class="slider"></span></label>
+          <label class="toggle"><input type="checkbox" role="switch" aria-label="Уведомления браузера" id="opt-smart-notify" data-change='[["setSmartReminderNotify",{"$":"checked"}]]'><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <div><div class="lbl">Утро и вечер (азкары и тасбих)</div><div class="sub">Слова таухида, истигфар и защитные суры</div></div>
-          <label class="toggle"><input type="checkbox" id="opt-smart-cat-adhkar" data-change='[["setSmartReminderCategory","adhkar",{"$":"checked"}]]'><span class="slider"></span></label>
+          <label class="toggle"><input type="checkbox" role="switch" aria-label="Утро и вечер" id="opt-smart-cat-adhkar" data-change='[["setSmartReminderCategory","adhkar",{"$":"checked"}]]'><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <div><div class="lbl">Ночное чтение перед сном</div><div class="sub">Аят аль-Курси, конец «Аль-Бакары», сура «Аль-Мульк»</div></div>
-          <label class="toggle"><input type="checkbox" id="opt-smart-cat-night" data-change='[["setSmartReminderCategory","night",{"$":"checked"}]]'><span class="slider"></span></label>
+          <label class="toggle"><input type="checkbox" role="switch" aria-label="Ночное чтение перед сном" id="opt-smart-cat-night" data-change='[["setSmartReminderCategory","night",{"$":"checked"}]]'><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <div><div class="lbl">Пятница (сура «Аль-Кахф» и салават)</div><div class="sub">Достоверные хадисы о пятничной Сунне</div></div>
-          <label class="toggle"><input type="checkbox" id="opt-smart-cat-friday" data-change='[["setSmartReminderCategory","friday",{"$":"checked"}]]'><span class="slider"></span></label>
+          <label class="toggle"><input type="checkbox" role="switch" aria-label="Пятница" id="opt-smart-cat-friday" data-change='[["setSmartReminderCategory","friday",{"$":"checked"}]]'><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <div><div class="lbl">Хадисы о награде за Коран и зикр</div><div class="sub">Напоминания со словами Пророка (да благословит его Аллах и приветствует) и указанием сборников</div></div>
-          <label class="toggle"><input type="checkbox" id="opt-smart-cat-motivation" data-change='[["setSmartReminderCategory","motivation",{"$":"checked"}]]'><span class="slider"></span></label>
+          <label class="toggle"><input type="checkbox" role="switch" aria-label="Хадисы о награде за Коран и зикр" id="opt-smart-cat-motivation" data-change='[["setSmartReminderCategory","motivation",{"$":"checked"}]]'><span class="slider"></span></label>
         </div>
         <div class="setting-row setting-col">
           <div>
@@ -592,87 +632,48 @@
             <label class="qh-field"><span>До</span><input type="time" id="smart-quiet-end" value="05:00" data-change='[["setSmartReminderQuiet","end",{"$":"value"}]]'></label>
           </div>
         </div>
-        <div class="setting-row" id="smart-unmute-row" style="display:none;">
+        <div class="setting-row" id="smart-unmute-row" hidden>
           <div><div class="lbl">Напоминание скрыто на сегодня</div><div class="sub">Завтра карточка появится автоматически</div></div>
-          <button type="button" class="btn secondary btn-inline" style="margin:0;width:auto;" data-click='[["unmuteSmartRemindersToday"]]'>Показать сегодня</button>
+          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["unmuteSmartRemindersToday"]]'>Показать сегодня</button>
         </div>
       </div>
-    </div>
-    <div class="settings-group">
-      <div class="sg-title">Напоминания по времени</div>
-      <div id="reminders-list"></div>
-      <div style="padding:12px 16px; border-top:1px solid var(--border);">
-        <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
-          <input type="time" id="new-reminder-time" value="08:00" style="flex:1; background:var(--card2); border:none; border-radius:10px; padding:10px 12px; font-size:16px; outline:none; color:var(--text);">
-          <button class="btn secondary" style="width:auto;margin:0;padding:10px 16px;font-size:14px" data-click='[["addReminder"]]'>Добавить</button>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Напоминания по времени</div>
+          <div class="sub">Срабатывают внутри приложения и при открытии в течение 30 минут после времени</div>
         </div>
-        <input type="text" id="new-reminder-msg" placeholder="Сообщение (необязательно)" maxlength="200" style="width:100%; background:var(--card2); border:none; border-radius:10px; padding:9px 12px; font-size:14px; outline:none; color:var(--text);">
+      </div>
+      <div id="reminders-list"></div>
+      <div class="settings-reminder-composer">
+        <div class="settings-reminder-row-top">
+          <input type="time" id="new-reminder-time" class="settings-reminder-time" aria-label="Время нового напоминания" value="08:00">
+          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["addReminder"]]'>Добавить</button>
+        </div>
+        <input type="text" id="new-reminder-msg" class="settings-reminder-msg" placeholder="Сообщение (необязательно)" aria-label="Текст напоминания" maxlength="200">
         <div class="reminder-preset-chips">
           <button type="button" class="filter-chip" data-click='[["setReminderPreset","05:30","Утренние азкары и зикр"]]'>Утро · 05:30</button>
           <button type="button" class="filter-chip" data-click='[["setReminderPreset","16:30","Вечерние азкары"]]'>Вечер · 16:30</button>
           <button type="button" class="filter-chip" data-click='[["setReminderPreset","21:30","Ночное чтение и тасбих перед сном"]]'>Сон · 21:30</button>
         </div>
-        <div style="margin-top:8px;">
-          <button type="button" class="btn secondary btn-inline" style="margin:0;width:auto;" data-click='[["testReminderNotification"]]'>Проверить уведомление</button>
-        </div>
-      </div>
-      <div class="setting-row"><div class="sub" style="line-height:1.5">Напоминания срабатывают внутри приложения и при открытии в течение 30 минут после времени (подходит и для офлайна на iOS).</div></div>
-    </div>
-    <div class="settings-group">
-      <div class="sg-title">Время намаза</div>
-      <div class="setting-row setting-col">
-        <label class="lbl" for="prayer-method-select">Метод расчёта времени молитвы</label>
-        <select id="prayer-method-select" class="prayer-select" data-change='[["setPrayerPref","method",{"$":"value"}]]'></select>
-      </div>
-      <div class="setting-row setting-col">
-        <label class="lbl" for="prayer-madhhab-select">Мазхаб для времени Аср</label>
-        <select id="prayer-madhhab-select" class="prayer-select" data-change='[["setPrayerPref","asrMadhhab",{"$":"value"}]]'></select>
-      </div>
-      <div class="setting-row"><div class="sub" style="line-height:1.5">Параметры сохраняются заранее для офлайн-расчёта времени намаза по координатам устройства.</div></div>
-    </div>
-    <div class="settings-group">
-      <div class="sg-title">Обучение и подсказки</div>
-      <div class="setting-row">
-        <div><div class="lbl">Подсказки по разделам</div><div class="sub">Показываются один раз при первом открытии вкладки</div></div>
-        <button type="button" class="btn secondary btn-inline" style="margin:0;width:auto;" data-click='[["resetAllScreenGuides"]]'>Показать снова</button>
-      </div>
-    </div>
-    <div class="settings-group">
-      <div class="sg-title">Планы и развитие проекта</div>
-      <div id="plans-overview-slot" class="plans-overview"></div>
-      <div class="setting-row">
-        <div>
-          <div class="lbl">Обезличенная статистика (Umami)</div>
-          <div class="sub">Общие счётчики разделов без cookies, IP-адресов и персональных данных</div>
-        </div>
-        <label class="toggle"><input type="checkbox" id="opt-analytics" data-change='[["setAnalyticsPref",{"$":"checked"}]]'><span class="slider"></span></label>
-      </div>
-      <div class="setting-row setting-col plans-legal-meta">
-        <div>
-          <div class="lbl">Открытые источники текстов и защита</div>
-          <div class="sub plans-sources-sub">Арабский текст Корана (Мединский мусхаф / Tanzil Uthmani) и разметка таджвида (Hafs V4), прямой перевод смыслов Э. Кулиева, достоверные сборники хадисов (аль-Бухари, Муслим, ат-Тирмизи, Абу Дауд, ан-Насаи, Ибн Маджа), тафсир Ибн Касира. Весь текст Корана и его прямой перевод защищены ст. 3.1 ФЗ-114.</div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-          <button type="button" class="btn secondary btn-inline" style="margin:0;width:auto;" data-click='[["openSourcesTransparencyModal"]]'>Источники и проверки</button>
-          <a class="plans-privacy-link" href="./privacy.html">Политика конфиденциальности</a>
+        <div class="settings-sub-actions">
+          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["testReminderNotification"]]'>Проверить уведомление</button>
         </div>
       </div>
     </div>
+
     <div class="settings-group">
-      <div class="sg-title">Поделиться приложением</div>
-      <div class="setting-row settings-share-row">
-        <div>
-          <div class="lbl">Пригласить близких</div>
-          <div class="sub">Готовое приглашение с описанием возможностей и ссылкой на e-iqra.ru</div>
-        </div>
-        <button type="button" class="btn secondary btn-inline settings-share-btn" id="settings-share-app-btn" data-click='[["openShareAppModal"]]'><svg class="ico ico-sm"><use href="#i-share"/></svg><span>Поделиться</span></button>
+      <div class="sg-title">Данные и копии</div>
+      <div class="settings-data-actions">
+        <div id="settings-corrupted-recovery-slot"></div>
+        <button type="button" class="btn secondary" data-click='[["exportData"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg>Сохранить в файл</button>
+        <button type="button" class="btn secondary" data-click='[["exportCSV"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg>Экспорт статистики (CSV)</button>
+        <button type="button" class="btn secondary" data-click='[["@click","import-file"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"/></svg>Загрузить из файла</button>
+        <input type="file" id="import-file" accept="application/json" hidden data-change='[["importData",{"$":"event"}]]'>
+        <button type="button" class="btn danger" data-click='[["resetAll"]]'>Сбросить всё</button>
       </div>
-    </div>
-    <div class="settings-group">
-      <div class="sg-title">Облачное хранилище (Синхронизация)</div>
       <div class="cloud-vault-box">
         <div class="cloud-vault-warning"><strong>Файловая копия надёжнее.</strong> Облачный сейф использует сторонний сервис textdb.dev без сквозного шифрования; для важных данных сохраняйте локальный файл (JSON).</div>
-        <p class="cloud-vault-desc">Добровольное резервное копирование. Снимок прогресса (тасбих, закладки, настройки) передается по запросу на внешний сервис textdb.dev под случайным ключом без дополнительного шифрования. Требуется подтверждение.</p>
+        <p class="cloud-vault-desc">Добровольное резервное копирование. Снимок прогресса (тасбих, закладки, настройки) передаётся по запросу на внешний сервис textdb.dev под случайным ключом без дополнительного шифрования. Требуется подтверждение.</p>
         <div class="cloud-vault-actions">
           <button type="button" class="btn secondary" id="cloud-vault-save-btn" data-click='[["saveToCloudVault"]]'>Сохранить в облако</button>
           <button type="button" class="btn secondary" id="cloud-vault-new-btn" data-click='[["createNewCloudVault"]]'>Новый код</button>
@@ -682,21 +683,71 @@
           <input type="text" id="cloud-vault-code-input" class="cloud-vault-input" aria-label="Код облачного сейфа или sync-код" placeholder="Код сейфа или sync-код" autocomplete="off" spellcheck="false">
           <div class="cloud-vault-row-btns">
             <button type="button" class="btn secondary btn-inline cloud-vault-load-btn" id="cloud-vault-load-btn" data-click='[["restoreFromCloudVault"]]'>Загрузить</button>
-            <button type="button" class="btn secondary btn-inline cloud-vault-copy-btn" id="cloud-vault-copy-btn" title="Копировать код" aria-label="Копировать код сейфа" data-click='[["copyCloudVaultCode"]]'><svg class="ico ico-sm"><use href="#i-copy"/></svg></button>
+            <button type="button" class="btn secondary btn-inline cloud-vault-copy-btn" id="cloud-vault-copy-btn" title="Копировать код" aria-label="Копировать код сейфа" data-click='[["copyCloudVaultCode"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-copy"/></svg></button>
           </div>
         </div>
         <div id="cloud-vault-status" class="cloud-vault-status" role="status" aria-live="polite"></div>
       </div>
     </div>
+
     <div class="settings-group">
-      <div class="sg-title">Данные</div>
-      <div style="padding: 12px 16px;">
-        <div id="settings-corrupted-recovery-slot"></div>
-        <button class="btn secondary" data-click='[["exportData"]]'><svg class="ico ico-sm" style="display:inline-block;vertical-align:-3px;margin-right:8px"><use href="#i-download"/></svg>Сохранить в файл</button>
-        <button class="btn secondary" data-click='[["exportCSV"]]'><svg class="ico ico-sm" style="display:inline-block;vertical-align:-3px;margin-right:8px"><use href="#i-download"/></svg>Экспорт статистики (CSV)</button>
-        <button class="btn secondary" data-click='[["@click","import-file"]]'><svg class="ico ico-sm" style="display:inline-block;vertical-align:-3px;margin-right:8px"><use href="#i-upload"/></svg>Загрузить из файла</button>
-        <input type="file" id="import-file" accept="application/json" style="display:none" data-change='[["importData",{"$":"event"}]]'>
-        <button class="btn danger" data-click='[["resetAll"]]'>Сбросить всё</button>
+      <div class="sg-title">Главная и ярлыки</div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Карточки и ярлыки</div>
+          <div class="sub">Карточки на главной и ярлыки быстрого запуска на экран «Домой»</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openWidgetsModal"]]'>Открыть</button>
+      </div>
+      <div class="setting-row settings-share-row">
+        <div>
+          <div class="lbl">Пригласить близких</div>
+          <div class="sub">Готовое приглашение с описанием возможностей и ссылкой на e-iqra.ru</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-share-btn" id="settings-share-app-btn" data-click='[["openShareAppModal"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-share"/></svg><span>Поделиться</span></button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="sg-title">Помощь и доверие</div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Подсказки по разделам</div>
+          <div class="sub">Показываются один раз при первом открытии вкладки</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["resetAllScreenGuides"]]'>Показать снова</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Обезличенная статистика (Umami)</div>
+          <div class="sub">Общие счётчики разделов без cookies, IP-адресов и персональных данных</div>
+        </div>
+        <label class="toggle"><input type="checkbox" role="switch" aria-label="Обезличенная статистика" id="opt-analytics" data-change='[["setAnalyticsPref",{"$":"checked"}]]'><span class="slider"></span></label>
+      </div>
+      <div class="setting-row setting-col plans-legal-meta">
+        <div>
+          <div class="lbl">Открытые источники текстов и защита</div>
+          <div class="sub plans-sources-sub">Арабский текст Корана (Мединский мусхаф / Tanzil Uthmani) и разметка таджвида (Hafs V4), прямой перевод смыслов Э. Кулиева, достоверные сборники хадисов (аль-Бухари, Муслим, ат-Тирмизи, Абу Дауд, ан-Насаи, Ибн Маджа), тафсир Ибн Касира. Весь текст Корана и его прямой перевод защищены ст. 3.1 ФЗ-114.</div>
+        </div>
+        <div class="settings-sub-actions">
+          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openSourcesTransparencyModal"]]'>Источники и проверки</button>
+          <a class="plans-privacy-link" href="./privacy.html">Политика конфиденциальности</a>
+        </div>
+      </div>
+      <div id="plans-overview-slot" class="plans-overview"></div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Диагностика экрана и PWA</div>
+          <div class="sub">Измерение safe-area, геометрии окна, темы и хранилища</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-pwa-diag-btn" data-click='[["runPwaDiagnostics"]]'>Проверить</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Дизайн-система (UI Kit · P1)</div>
+          <div class="sub">Витрина токенов, тем и компонентов (#/ui-kit)</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-uikit-btn" data-click='[["openUiKit"]]'>Открыть</button>
       </div>
     </div>
   </div>
