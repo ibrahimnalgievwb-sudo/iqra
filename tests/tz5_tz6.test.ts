@@ -56,6 +56,8 @@ function createDomSandbox() {
         querySelector() { return null; },
         querySelectorAll() { return []; },
         appendChild(ch: any) { this.children.push(ch); return ch; },
+        addEventListener() {},
+        removeEventListener() {},
       };
     }
     return elements[id];
@@ -453,3 +455,221 @@ test('TZ-6 Design Audit: css-audit.mjs --strict passes with 0 errors', () => {
   });
   assert.ok(output.includes('STRICT AUDIT PASSED'), `Expected STRICT AUDIT PASSED, got:\n${output}`);
 });
+
+test('TZ-6 P5-P8 CSS: zero dashed borders, reading sizes, tafsir rules, GPU transitions', () => {
+  const compCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/components.css'), 'utf8');
+  const polishCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/polish.css'), 'utf8');
+  const layoutCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/layout.css'), 'utf8');
+  const tajweedCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/tajweed.css'), 'utf8');
+
+  assert.equal(/:\s*[^;]*\bdashed\b/i.test(compCss), false, 'components.css has no dashed borders');
+  assert.equal(/:\s*[^;]*\bdashed\b/i.test(polishCss), false, 'polish.css has no dashed borders');
+  assert.equal(/:\s*[^;]*\bdashed\b/i.test(tajweedCss), false, 'tajweed.css has no dashed borders');
+
+  assert.ok(compCss.includes('--fs-body-lg') && compCss.includes('--lh-body-lg'), 'P6 .read-ayah-trn uses body-lg typography');
+  assert.ok(/\.read-audio-bar[\s\S]*var\(--e2\)/.test(polishCss) && /\.rab-btn[\s\S]*var\(--tap-min\)/.test(polishCss), 'P6 floating audio bar uses elevated surface and >=44px controls');
+
+  assert.ok(polishCss.includes('--fs-tafsir-ru') && polishCss.includes('hyphens: auto'), 'P7 Tafsir RU typography & hyphenation');
+  assert.ok(/\.tafsir-tabs[\s\S]*position:\s*sticky/.test(polishCss), 'P7 Tafsir tabs are sticky');
+  assert.ok(/\.tafsir-return-banner[\s\S]*min-height:\s*44px/.test(polishCss), 'P7 return banner >=44px sticky height');
+  assert.ok(/\.screen\.is-entering\s*\{[^}]*animation:/.test(polishCss) && polishCss.includes('translate3d'), 'P8 GPU entrance animation uses .screen.is-entering and translate3d');
+  assert.equal(/\.screen\.active\s*\{[^}]*animation:/.test(layoutCss), false, 'layout.css keeps .screen.active animation-free');
+});
+
+test('TZ-6 P7 Tafsir & P5 Dashboard: scales, linkification, lang=ru, single CTA, tr-scroll', () => {
+  const { sandbox, getEl } = createDomSandbox();
+  getEl('modal-content');
+  getEl('modal-bg');
+  getEl('modal-sheet');
+  getEl('dash-continue-block');
+  getEl('dash-continue-title');
+  getEl('dash-continue-sub');
+  getEl('dash-hero-greet');
+  getEl('dash-hero-hijri');
+  getEl('dash-hero-date');
+  getEl('dash-spiritual');
+  getEl('dash-quote');
+  getEl('dash-today-num');
+  getEl('dash-streak');
+  getEl('dash-goal-bar');
+  getEl('dash-goal-fill');
+
+  sandbox.esc = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  sandbox.escAttr = (s: any) => String(s ?? '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  sandbox.escNl = (s: any) => sandbox.esc(s).replace(/\n/g, '<br>');
+  sandbox.QURAN = [
+    { id: 'q1', type: 'surah', number: 1, title: 'Аль-Фатиха', subtitle: 'Открывающая', arabic: 'بِسْمِ', translation: 'Во имя', ayahs: [{ num: '1', ar: 'بِسْمِ', tr: 'Bismi', trn: 'Во имя' }] },
+    { id: 'q96', type: 'surah', number: 96, title: 'Аль-Аляк', subtitle: 'Сгусток', arabic: 'ٱقْرَأْ\nخَلَقَ', transcription: 'Икра\nХалака', translation: 'Читай\nСотворил', ayahs: [{ num: '1', ar: 'ٱقْرَأْ', tr: 'Икра', trn: 'Читай' }] },
+  ];
+  sandbox.DEFAULT_QURAN = sandbox.QURAN;
+  sandbox.BISMILLAH = { arabic: 'بِسْمِ اللَّهِ', transcription: 'БисмиЛлях', translation: 'Во имя Аллаха' };
+  sandbox.DUA = [];
+  sandbox.HADITH = [];
+  sandbox.state = {
+    settings: { lastRead: { type: 'quran', id: 'q1' }, tafsirLang: 'ru', dailyGoal: 100 },
+    history: {},
+    items: [],
+    quran: sandbox.QURAN,
+    hadiths: [],
+    duas: [],
+    tasbihs: [],
+  };
+  sandbox.getQuranById = (id: string) => sandbox.QURAN.find((x: any) => x.id === id) || null;
+  sandbox.getDuaById = () => null;
+  sandbox.getHadithById = () => null;
+  sandbox.getTafsirForAyah = () => ({
+    key: '1:1',
+    surah: 1,
+    ayah: 1,
+    verseAr: 'بِسْمِ اللَّهِ',
+    tafsir_text: 'Толкование с ссылкой на 2:255.',
+    status: 'verified',
+    source: { scholar_id: 'ibn_kathir', book: 'Тафсир аль-Куран аль-Азим' },
+    secondary_arabic_ibn_kathir: { scholar: 'Ибн Касир', book: 'تفسير القرآن العظيم', text: 'تفسير ابن كثير' },
+  });
+  sandbox.getTafsirEntry = sandbox.getTafsirForAyah;
+  sandbox.todayKey = () => '2026-12-12';
+  sandbox.formatHijri = () => '1448 г. х.';
+  sandbox.formatRuDate = () => '12 декабря 2026';
+
+  loadScript('js/components/tafsir.js', sandbox);
+  loadScript('js/components/dashboard.js', sandbox);
+
+  const scales = vm.runInContext('Array.from(_TAFSIR_READER_SCALES)', sandbox);
+  assert.deepEqual(scales, [0.91, 1, 1.14, 1.27], 'P7 AR Tafsir reader scale steps (~20/22/25/28px)');
+
+  const linkified = sandbox._linkifyAyahCitations('См. 2:255');
+  assert.ok(linkified.includes('navigateToAyahFromTafsir(2,255'), 'Citation link uses navigateToAyahFromTafsir');
+  assert.ok(linkified.includes("openQuran('q2',254)"), 'Fallback call retains openQuran compatibility string');
+
+  const cardHtml = sandbox.getSmartTafsirHtml(sandbox.QURAN[0], 1);
+  assert.ok(cardHtml.includes('data-anchor="tafsir-1-1"'), 'Tafsir card exposes data-anchor');
+  assert.ok(cardHtml.includes('<div class="tafsir-ru-body" lang="ru">'), 'Tafsir RU body includes lang="ru"');
+
+  sandbox.openTafsirReader(1, 1);
+  const mc = getEl('modal-content');
+  assert.equal(mc.attrs['data-tafsir-surah'], '1', 'Reader sets data-tafsir-surah');
+  assert.equal(mc.attrs['data-tafsir-ayah'], '1', 'Reader sets data-tafsir-ayah');
+  assert.ok(mc.innerHTML.includes('id="tr-scroll"'), 'Reader body exposes #tr-scroll container');
+  assert.ok(mc.innerHTML.includes('class="tr-body" lang="ru"'), 'Reader RU body includes lang="ru"');
+
+  sandbox._dashQuote = null;
+  sandbox.renderDashboard();
+  const contHtml = getEl('dash-continue-block').innerHTML;
+  const quoteHtml = getEl('dash-spiritual').innerHTML;
+  assert.ok(quoteHtml.includes('class="sc-kicker"'), 'Dashboard spiritual card renders kicker');
+  assert.ok(contHtml.includes('class="cc-cta-btn"'), 'Dashboard continue block uses single explicit CTA pill/button');
+});
+
+test('TZ-6 N1/N5/N6 Nav-Stack: inner scroll containers, reduced motion, and tab state preservation', async () => {
+  const { sandbox, getEl } = createDomSandbox();
+
+  // Inner scroll containers & screens
+  const scrDash = getEl('screen-dashboard');
+  scrDash.classList.add('active');
+  const scrQuran = getEl('screen-quran');
+  const scrQDetail = getEl('screen-quran-detail');
+  const scrLib = getEl('screen-library');
+  const scrDuaDetail = getEl('screen-dua-detail');
+  const scrPath = getEl('screen-path');
+  const scrTasbih = getEl('screen-tasbih');
+
+  const qList = getEl('quran-list');
+  qList.scrollHeight = 1200; qList.clientHeight = 600; qList.scrollTop = 340;
+  qList.scrollTo = (opts: any) => { qList.scrollTop = typeof opts === 'object' ? opts.top : opts; };
+
+  const qDet = getEl('quran-detail-content');
+  qDet.scrollHeight = 1400; qDet.clientHeight = 600; qDet.scrollTop = 210;
+  qDet.scrollTo = (opts: any) => { qDet.scrollTop = typeof opts === 'object' ? opts.top : opts; };
+
+  const libDuaList = getEl('library-dua-list');
+  libDuaList.style.display = 'flex';
+  libDuaList.scrollHeight = 900; libDuaList.clientHeight = 500; libDuaList.scrollTop = 180;
+  libDuaList.scrollTo = (opts: any) => { libDuaList.scrollTop = typeof opts === 'object' ? opts.top : opts; };
+
+  const trScroll = getEl('tr-scroll');
+  trScroll.scrollHeight = 1000; trScroll.clientHeight = 500; trScroll.scrollTop = 415;
+  trScroll.scrollTo = (opts: any) => { trScroll.scrollTop = typeof opts === 'object' ? opts.top : opts; };
+
+  const screens = [scrDash, scrQuran, scrQDetail, scrLib, scrDuaDetail, scrPath, scrTasbih];
+  sandbox.document.readyState = 'loading';
+  sandbox.document.querySelector = (sel: string) => {
+    if (sel === '.screen.active') return screens.find((s) => s.classList.contains('active')) || null;
+    return null;
+  };
+  sandbox.document.querySelectorAll = (sel: string) => {
+    if (sel === '.screen') return screens;
+    return [];
+  };
+  sandbox.document.startViewTransition = () => { throw new Error('Should not run ViewTransition when reduced motion enabled'); };
+  sandbox.window.matchMedia = () => ({ matches: true });
+  sandbox.window.scrollY = 0;
+  sandbox.window.scrollTo = () => {};
+  sandbox.requestAnimationFrame = (cb: () => void) => cb();
+
+  loadScript('js/core/nav-stack.js', sandbox);
+
+  const qHost = sandbox.IqraNavStack.resolveScreenScrollContainer('screen-quran');
+  assert.equal(qHost.id, 'quran-list', 'Resolves #quran-list as inner scroll host for screen-quran');
+
+  const libHost = sandbox.IqraNavStack.resolveScreenScrollContainer('screen-library');
+  assert.equal(libHost.id, 'library-dua-list', 'Resolves visible library inner scroll list');
+
+  const modalBg = getEl('modal-bg');
+  modalBg.classList.add('active');
+  const modalSnap = sandbox.IqraNavStack.captureDomSnapshot({ screenId: 'screen-quran-detail', modalOpen: true });
+  assert.equal(modalSnap.scrollTop, 415, 'Captures #tr-scroll scrollTop while tafsir modal is active');
+  trScroll.scrollTop = 0;
+  sandbox.IqraNavStack.restoreDomPosition(modalSnap);
+  assert.equal(trScroll.scrollTop, 415, 'Restores #tr-scroll scrollTop precisely');
+  modalBg.classList.remove('active');
+
+  // Test app.js reduced-motion guard + tab state restoration
+  sandbox.state = {
+    settings: { dailyGoal: 100, vibrate: false, wakeLock: false, lastScreen: 'screen-dashboard' },
+    history: {},
+    items: [],
+  };
+  sandbox.save = () => {};
+  sandbox.trackEvent = () => {};
+  sandbox.renderDashboard = () => {};
+  sandbox.renderQuranList = () => {};
+  sandbox.renderDuaList = () => {};
+  sandbox.renderHadithList = () => {};
+  sandbox.renderPath = () => {};
+  sandbox.renderTasbih = () => {};
+  sandbox.renderProgress = () => {};
+  sandbox.setQuranFilter = (f: string) => { sandbox.quranFilter = f; };
+  loadScript('js/app.js', sandbox);
+  vm.runInContext(
+    `openQuran = function(id, _a, _k, opts) { activeQuranId = id; showScreen('screen-quran-detail', opts); };`,
+    sandbox
+  );
+
+  let called = false;
+  sandbox.iqraRunTransition(() => { called = true; }, { useViewTransition: true });
+  assert.equal(called, true, 'iqraRunTransition falls back synchronously under prefers-reduced-motion');
+
+  // Switch to quran tab, scroll list, open surah, switch to path tab, switch back to quran tab
+  await sandbox.switchTab('quran');
+  assert.equal(scrQuran.classList.contains('active'), true);
+  qList.scrollTop = 340;
+  sandbox._captureScreenScroll('screen-quran');
+  sandbox.openQuran('q2');
+  assert.equal(scrQDetail.classList.contains('active'), true);
+  qDet.scrollTop = 210;
+
+  await sandbox.switchTab('path');
+  assert.equal(scrPath.classList.contains('active'), true);
+
+  // Switch back to quran tab -> must restore screen-quran-detail at scroll 210
+  await sandbox.switchTab('quran');
+  assert.equal(scrQDetail.classList.contains('active'), true, 'Returning to Quran tab restores nested detail screen');
+  assert.equal(qDet.scrollTop, 210, 'Returning to Quran tab restores nested detail scrollTop');
+
+  // Re-tap active quran tab -> pops to root screen-quran and restores list scrollTop 340
+  await sandbox.switchTab('quran');
+  assert.equal(scrQuran.classList.contains('active'), true, 'Re-tapping active tab pops back to root screen');
+  assert.equal(qList.scrollTop, 340, 'Re-tapping active tab restores root list scrollTop');
+});
+

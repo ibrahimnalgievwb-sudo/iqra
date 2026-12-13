@@ -96,6 +96,7 @@ function renderTasbih() {
     const card = document.createElement('div');
     card.className = 'tasbih-card';
     card.dataset.id = t.id;
+    card.setAttribute('data-anchor', 'tasbih-card-' + t.id);
     card.tabIndex = 0;
     
     card.addEventListener('click', (e) => cardClick(e, t.id));
@@ -238,7 +239,7 @@ function cardPointerUp(e) {
   setTimeout(() => { suppressNextClick = false; }, 400);
 }
 
-function openCounter(id) {
+function openCounter(id, showOpts) {
   activeId = id;
   const t = getById(id);
   if (!t) return;
@@ -272,7 +273,7 @@ function openCounter(id) {
       : '';
   }
   updateCounterUI();
-  showScreen('screen-counter');
+  showScreen('screen-counter', showOpts);
   if (state.settings.wakeLock) requestWakeLock();
 }
 

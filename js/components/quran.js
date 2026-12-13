@@ -172,7 +172,7 @@ function renderQuranList() {
       '<span class="c-title-text">' + esc(item.title) + '</span>' +
       (item.name_ar ? '<span class="c-name-ar ar-font" dir="rtl" lang="ar">' + esc(item.name_ar) + '</span>' : '') +
     '</div>';
-    return '<div class="content-card' + hasNum + '" role="button" tabindex="0" onclick="openQuran(\'' + escAttr(item.id) + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openQuran(\'' + escAttr(item.id) + '\')}">' +
+    return '<div class="content-card' + hasNum + '" data-anchor="quran-card-' + escAttr(item.id) + '" role="button" tabindex="0" onclick="openQuran(\'' + escAttr(item.id) + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openQuran(\'' + escAttr(item.id) + '\')}">' +
       numHtml + star + readBadge +
       titleHtml +
       (subText ? '<div class="c-sub">' + esc(subText) + '</div>' : '') +
@@ -189,7 +189,21 @@ function setQuranFilter(f) {
   document.querySelectorAll('[data-q-filter]').forEach(function (b) {
     b.classList.toggle('active', b.dataset.qFilter === f);
   });
+  if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.quran) {
+    _tabSession.quran.filter = f;
+  }
   if (typeof renderQuranList === 'function') renderQuranList();
+  var activeScr = typeof document !== 'undefined' ? document.querySelector('.screen.active') : null;
+  if (activeScr && activeScr.id === 'screen-quran-detail' && typeof showScreen === 'function') {
+    activeQuranId = null;
+    if (typeof activeQuranAyahIdx !== 'undefined') activeQuranAyahIdx = null;
+    if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.quran) {
+      _tabSession.quran.screenId = 'screen-quran';
+      _tabSession.quran.quranId = null;
+      _tabSession.quran.ayahIdx = null;
+    }
+    showScreen('screen-quran');
+  }
 }
 
 function _quranFormatSacred(safeHtml) {
@@ -221,7 +235,7 @@ function _buildQuranDetailAyahHtml(item, a, idx) {
             '<div class="ayah-tr-body"><div class="read-ayah-tr">' + esc(a.tr) + '</div></div>' +
           '</details>'))
     : '';
-  return '<div class="read-ayah ' + (item.type === 'ayat' ? 'ayat-mode' : '') + '" id="q-detail-ayah-' + idx + '" data-verse-key="' + escAttr(verseKey) + '">' +
+  return '<div class="read-ayah ' + (item.type === 'ayat' ? 'ayat-mode' : '') + '" id="q-detail-ayah-' + idx + '" data-verse-key="' + escAttr(verseKey) + '" data-anchor="qdetail-ayah-' + escAttr(verseKey || ('idx-' + idx)) + '">' +
     '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
     '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '">' + esc(a.ar) + (item.type === 'surah' ? '\u00A0<span class="read-ayah-marker">' + ayahMarker(a.num) + '</span>' : '') + '</div>' +
     trPlaqueHtml +
@@ -258,7 +272,7 @@ function jumpQuranDetailAyah(ayahNumVal) {
   if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
-function openQuran(id, targetAyahIdx, keepLimit) {
+function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
   activeQuranId = id;
   if (typeof activeQuranAyahIdx !== 'undefined') {
     activeQuranAyahIdx = (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) ? targetAyahIdx : null;
@@ -360,8 +374,8 @@ function openQuran(id, targetAyahIdx, keepLimit) {
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection('quran:' + item.id, { title: 'Связи в Умной книге', inReader: false }) : '') +
     transcriptionNote();
 
-  showScreen('screen-quran-detail');
-  if (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) {
+  showScreen('screen-quran-detail', showOpts);
+  if (!(showOpts && showOpts.restoreScroll) && typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) {
     requestAnimationFrame(function () {
       var targetEl = document.getElementById('q-detail-ayah-' + targetAyahIdx);
       if (targetEl) {
@@ -398,4 +412,15 @@ function toggleQuranLearned(id) {
   }
   openQuran(id, null, true);
 }
-function goQuranList() { activeQuranId = null; if (typeof activeQuranAyahIdx !== 'undefined') activeQuranAyahIdx = null; renderQuranList(); showScreen('screen-quran'); }
+function goQuranList() {
+  activeQuranId = null;
+  if (typeof activeQuranAyahIdx !== 'undefined') activeQuranAyahIdx = null;
+  if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.quran) {
+    _tabSession.quran.screenId = 'screen-quran';
+    _tabSession.quran.quranId = null;
+    _tabSession.quran.ayahIdx = null;
+  }
+  renderQuranList();
+  var snap = typeof _screenScrollSnapshots !== 'undefined' ? _screenScrollSnapshots['screen-quran'] : null;
+  showScreen('screen-quran', snap ? { restoreScroll: snap } : undefined);
+}

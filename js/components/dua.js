@@ -70,7 +70,7 @@ function renderDuaList() {
     const arPrev = _duaPreview(d.arabic, true);
     const trnPrev = _duaPreview(d.translation, false);
     const arHtml = arPrev ? `<div class="c-ar ar-font" dir="rtl" lang="ar">${esc(arPrev)}</div>` : '';
-    return `<div class="content-card" role="button" tabindex="0" onclick="openDua('${escAttr(d.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDua('${escAttr(d.id)}')}">${star}${learnedMark}<div class="c-title">${esc(d.title)}</div>${subHtml}${arHtml}<div class="c-tr">${esc(trnPrev)}</div></div>`;
+    return `<div class="content-card" data-anchor="dua-card-${escAttr(d.id)}" role="button" tabindex="0" onclick="openDua('${escAttr(d.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDua('${escAttr(d.id)}')}">${star}${learnedMark}<div class="c-title">${esc(d.title)}</div>${subHtml}${arHtml}<div class="c-tr">${esc(trnPrev)}</div></div>`;
   }).join('');
 }
 
@@ -84,7 +84,7 @@ function _duaLinkify(html) {
   return out;
 }
 
-function openDua(id) {
+function openDua(id, showOpts) {
   activeDuaId = id; const d = getDuaById(id); if (!d) return;
   trackEvent('dua/' + id, 'Дуа: ' + d.title);
   saveLastRead('dua', id);
@@ -117,7 +117,7 @@ function openDua(id) {
     ${typeof renderEcosystemSection === 'function' ? renderEcosystemSection('dua:' + d.id, { title: 'Связи в Умной книге' }) : ''}
     ${transcriptionNote()}
   `;
-  showScreen('screen-dua-detail');
+  showScreen('screen-dua-detail', showOpts);
 }
 
 function toggleDuaLearned(id) {
@@ -129,6 +129,16 @@ function toggleDuaLearned(id) {
   }
   openDua(id);
 }
-function goDuaList() { activeDuaId=null; switchTab('library'); setLibraryTab('dua'); }
+function goDuaList() {
+  activeDuaId = null;
+  if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.library) {
+    _tabSession.library.screenId = 'screen-library';
+    _tabSession.library.subTab = 'dua';
+    _tabSession.library.duaId = null;
+  }
+  if (typeof setLibraryTab === 'function') setLibraryTab('dua');
+  var snap = typeof _screenScrollSnapshots !== 'undefined' ? _screenScrollSnapshots['screen-library'] : null;
+  showScreen('screen-library', snap ? { restoreScroll: snap } : undefined);
+}
 
 window.setDuaFilter = setDuaFilter;

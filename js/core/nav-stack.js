@@ -83,6 +83,63 @@
     } catch (e) {}
   }
 
+  var _SCREEN_SCROLL_HOST = {
+    'screen-dashboard': 'dashboard-list',
+    'screen-tasbih': 'home-list',
+    'screen-counter': 'counter-area',
+    'screen-quran': 'quran-list',
+    'screen-quran-detail': 'quran-detail-content',
+    'screen-night': 'night-list',
+    'screen-night-detail': 'night-detail-content',
+    'screen-dua': 'dua-list',
+    'screen-dua-detail': 'dua-detail-content',
+    'screen-hadith': 'hadith-list',
+    'screen-hadith-detail': 'hadith-detail-content',
+    'screen-path': 'path-results',
+    'screen-ui-kit': 'ui-kit-body'
+  };
+
+  function _resolveScreenScrollContainer(screenId) {
+    if (typeof document === 'undefined') return { id: '', el: null };
+    if (screenId === 'screen-library') {
+      var hadEl = document.getElementById('library-hadith-list');
+      if (hadEl && hadEl.style && hadEl.style.display && hadEl.style.display !== 'none') {
+        return { id: 'library-hadith-list', el: hadEl };
+      }
+      var duaEl = document.getElementById('library-dua-list');
+      if (duaEl) return { id: 'library-dua-list', el: duaEl };
+    }
+    var mappedId = screenId && _SCREEN_SCROLL_HOST[screenId];
+    if (mappedId) {
+      var mappedEl = document.getElementById(mappedId);
+      if (mappedEl) return { id: mappedId, el: mappedEl };
+    }
+    if (typeof document.querySelector === 'function') {
+      var activeScr = screenId ? document.getElementById(screenId) : document.querySelector('.screen.active');
+      if (activeScr && typeof activeScr.querySelector === 'function') {
+        var host = activeScr.querySelector('.detail-body, .content-list, .list, .cal, .settings, .counter');
+        if (host) return { id: host.id || '', el: host };
+      }
+    }
+    return { id: '', el: null };
+  }
+
+  function _setScrollTopInstant(el, topVal) {
+    var top = Math.max(0, Number(topVal) || 0);
+    if (!el) return;
+    var prevBehavior = el.style ? el.style.scrollBehavior : '';
+    if (el.style) el.style.scrollBehavior = 'auto';
+    if (typeof el.scrollTo === 'function') {
+      try {
+        el.scrollTo({ top: top, behavior: 'instant' });
+        if (el.style) el.style.scrollBehavior = prevBehavior;
+        return;
+      } catch (e) {}
+    }
+    el.scrollTop = top;
+    if (el.style) el.style.scrollBehavior = prevBehavior;
+  }
+
   function captureDomSnapshot(overrides) {
     var o = overrides || {};
     var scrollTop = 0;
@@ -96,11 +153,21 @@
         var modalBg = document.getElementById('modal-bg');
         var readMode = document.getElementById('read-mode');
         if (modalBg && modalBg.classList && modalBg.classList.contains('active')) {
-          containerEl = document.getElementById('modal-content');
-          scrollContainerId = 'modal-content';
+          var trScroll = document.getElementById('tr-scroll');
+          if (trScroll) {
+            containerEl = trScroll;
+            scrollContainerId = 'tr-scroll';
+          } else {
+            containerEl = document.getElementById('modal-content');
+            scrollContainerId = 'modal-content';
+          }
         } else if (readMode && readMode.classList && readMode.classList.contains('active')) {
           containerEl = document.getElementById('read-body');
           scrollContainerId = 'read-body';
+        } else {
+          var resolved = _resolveScreenScrollContainer(o.screenId || '');
+          containerEl = resolved.el;
+          scrollContainerId = resolved.id;
         }
       }
       if (containerEl && typeof containerEl.scrollTop === 'number') {
@@ -151,7 +218,15 @@
     // Active RU/AR tafsir tab in modal or inline panel
     var tafsirTab = o.tafsirTab || '';
     if (!tafsirTab && typeof document !== 'undefined') {
-      var activeTabBtn = document.querySelector('.tafsir-tab.is-active[data-tab-target]');
+      var modalBgNow = document.getElementById('modal-bg');
+      var modalOpenNow = !!(modalBgNow && modalBgNow.classList && modalBgNow.classList.contains('active'));
+      var modalRoot = modalOpenNow ? document.getElementById('modal-content') : null;
+      var activeTabBtn = (modalRoot && typeof modalRoot.querySelector === 'function')
+        ? modalRoot.querySelector('.tafsir-tab.is-active[data-tab-target]')
+        : null;
+      if (!activeTabBtn && typeof document.querySelector === 'function') {
+        activeTabBtn = document.querySelector('.tafsir-tab.is-active[data-tab-target]');
+      }
       if (activeTabBtn) tafsirTab = activeTabBtn.getAttribute('data-tab-target') || '';
     }
 
@@ -287,7 +362,10 @@
 
       // 2. Restore Tafsir RU/AR active tab
       if (snap.tafsirTab) {
-        var tabBtns = document.querySelectorAll('.tafsir-tab[data-tab-target="' + snap.tafsirTab + '"]');
+        var scopeEl = snap.isModalOrigin ? document.getElementById('modal-content') : document;
+        var tabBtns = (scopeEl && typeof scopeEl.querySelectorAll === 'function')
+          ? scopeEl.querySelectorAll('.tafsir-tab[data-tab-target="' + snap.tafsirTab + '"]')
+          : document.querySelectorAll('.tafsir-tab[data-tab-target="' + snap.tafsirTab + '"]');
         for (var t = 0; t < tabBtns.length; t++) {
           if (typeof global.toggleTafsirTab === 'function') {
             global.toggleTafsirTab(tabBtns[t]);
@@ -296,22 +374,24 @@
       }
 
       // 3. Scroll restoration: prefer anchor + offset, fallback to raw scrollTop
-      var containerEl = snap.scrollContainerId ? document.getElementById(snap.scrollContainerId) : null;
+      var containerEl = snap.scrollContainerId
+        ? document.getElementById(snap.scrollContainerId)
+        : (snap.screenId ? _resolveScreenScrollContainer(snap.screenId).el : null);
       var anchorEl = snap.anchorId ? document.querySelector('[data-anchor="' + snap.anchorId + '"]') : null;
       if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
         if (containerEl && typeof containerEl.getBoundingClientRect === 'function') {
           var cTop = containerEl.getBoundingClientRect().top;
           var aTop = anchorEl.getBoundingClientRect().top;
-          containerEl.scrollTop += (aTop - cTop) - (snap.anchorOffsetPx || 0);
+          _setScrollTopInstant(containerEl, (containerEl.scrollTop || 0) + (aTop - cTop) - (snap.anchorOffsetPx || 0));
         } else if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
           var targetY = (window.scrollY || 0) + anchorEl.getBoundingClientRect().top - (snap.anchorOffsetPx || 0);
-          window.scrollTo({ top: Math.max(0, targetY), behavior: 'auto' });
+          window.scrollTo({ top: Math.max(0, targetY), behavior: 'instant' });
         }
       } else if (typeof snap.scrollTop === 'number') {
         if (containerEl) {
-          containerEl.scrollTop = snap.scrollTop;
+          _setScrollTopInstant(containerEl, snap.scrollTop);
         } else if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-          window.scrollTo({ top: Math.max(0, snap.scrollTop), behavior: 'auto' });
+          window.scrollTo({ top: Math.max(0, snap.scrollTop), behavior: 'instant' });
         }
       }
 
@@ -326,13 +406,12 @@
       }
     };
 
+    apply();
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(function () {
         apply();
         setTimeout(apply, 60);
       });
-    } else {
-      apply();
     }
   }
 
@@ -352,7 +431,8 @@
     getStack: getStack,
     peekReturnBanner: peekReturnBanner,
     dismissReturnBanner: dismissReturnBanner,
-    restoreDomPosition: restoreDomPosition
+    restoreDomPosition: restoreDomPosition,
+    resolveScreenScrollContainer: _resolveScreenScrollContainer
   };
 
   if (typeof module !== 'undefined' && module.exports) {

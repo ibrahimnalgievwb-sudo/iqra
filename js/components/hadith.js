@@ -73,7 +73,7 @@ function renderHadithList() {
     const arPrev = _hadithPreview(h.arabic, true);
     const trnPrev = _hadithPreview(h.translation, false);
     const arHtml = arPrev ? `<div class="c-ar ar-font" dir="rtl" lang="ar">${esc(arPrev)}</div>` : '';
-    return `<div class="content-card" role="button" tabindex="0" onclick="openHadith('${escAttr(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHadith('${escAttr(h.id)}')}">${star}${learnedMark}<div class="c-title">${esc(h.title)}</div>${subHtml}${arHtml}<div class="c-tr">${esc(trnPrev)}</div></div>`;
+    return `<div class="content-card" data-anchor="hadith-card-${escAttr(h.id)}" role="button" tabindex="0" onclick="openHadith('${escAttr(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHadith('${escAttr(h.id)}')}">${star}${learnedMark}<div class="c-title">${esc(h.title)}</div>${subHtml}${arHtml}<div class="c-tr">${esc(trnPrev)}</div></div>`;
   }).join('');
 }
 
@@ -87,7 +87,7 @@ function _hadithLinkify(html) {
   return out;
 }
 
-function openHadith(id) {
+function openHadith(id, showOpts) {
   activeHadithId = id; const h = getHadithById(id); if (!h) return;
   trackEvent('hadith/' + id, 'Хадис: ' + h.title);
   saveLastRead('hadith', id);
@@ -119,7 +119,7 @@ function openHadith(id) {
     ${typeof renderEcosystemSection === 'function' ? renderEcosystemSection('hadith:' + h.id, { title: 'Связи в Умной книге' }) : ''}
     ${transcriptionNote()}
   `;
-  showScreen('screen-hadith-detail');
+  showScreen('screen-hadith-detail', showOpts);
 }
 
 function toggleHadithLearned(id) {
@@ -131,6 +131,16 @@ function toggleHadithLearned(id) {
   }
   openHadith(id);
 }
-function goHadithList() { activeHadithId=null; switchTab('library'); setLibraryTab('hadith'); }
+function goHadithList() {
+  activeHadithId = null;
+  if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.library) {
+    _tabSession.library.screenId = 'screen-library';
+    _tabSession.library.subTab = 'hadith';
+    _tabSession.library.hadithId = null;
+  }
+  if (typeof setLibraryTab === 'function') setLibraryTab('hadith');
+  var snap = typeof _screenScrollSnapshots !== 'undefined' ? _screenScrollSnapshots['screen-library'] : null;
+  showScreen('screen-library', snap ? { restoreScroll: snap } : undefined);
+}
 
 window.setHadithFilter = setHadithFilter;

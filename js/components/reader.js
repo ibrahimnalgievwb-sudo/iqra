@@ -358,7 +358,7 @@ function _buildReadAyahHtml(item, a, idx) {
   var playBtnHtml = item.type === 'surah'
     ? '<button type="button" class="ayah-play-btn" onclick="playAyahAudio(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Слушать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-play"/></svg>Слушать</button>'
     : '';
-  return '<div class="read-ayah ' + (item.type === 'ayat' || item.type === 'ruqyah' ? 'ayat-mode' : '') + '" id="ayah-' + idx + '" data-verse-key="' + escAttr(verseKey) + '">' +
+  return '<div class="read-ayah ' + (item.type === 'ayat' || item.type === 'ruqyah' ? 'ayat-mode' : '') + '" id="ayah-' + idx + '" data-verse-key="' + escAttr(verseKey) + '" data-anchor="read-ayah-' + escAttr(verseKey || ('idx-' + idx)) + '">' +
     '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
     '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (markerTxt ? ' data-marker="' + escAttr(markerTxt) + '"' : '') + '>' + esc(a.ar) + (markerTxt ? '\u00A0<span class="read-ayah-marker">' + markerTxt + '</span>' : '') + '</div>' +
     buildAyahTranscriptionDisclosureHtml(a.tr) +

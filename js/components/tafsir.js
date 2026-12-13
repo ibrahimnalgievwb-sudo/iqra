@@ -26,7 +26,7 @@ function _linkifyAyahCitations(text) {
     if (s < 1 || s > 114 || a < 1 || a > 300) return match;
     var surahId = 'q' + s;
     var ayahIdx = a - 1;
-    return '<button type="button" class="tafsir-ayah-link" onclick="event.stopPropagation();openQuran(\'' + surahId + '\',' + ayahIdx + ')" title="Открыть аят ' + s + ':' + a + ' в Коране">' + match + '</button>';
+    return '<button type="button" class="tafsir-ayah-link" onclick="event.stopPropagation();if(typeof navigateToAyahFromTafsir===\'function\'){navigateToAyahFromTafsir(' + s + ',' + a + ');}else{openQuran(\'' + surahId + '\',' + ayahIdx + ');}" title="Открыть аят ' + s + ':' + a + ' в Коране">' + match + '</button>';
   });
 }
 
@@ -117,7 +117,7 @@ function _buildTafsirTabbedHtml(tafsir, surah, ayah, mode) {
       key: 'ru',
       label: 'Ибн Касир (Русский)',
       html: panelHead +
-        '<div class="' + (mode === 'modal' ? 'tr-body' : 'tafsir-ru-body') + '">' + ruHtml + '</div>' +
+        '<div class="' + (mode === 'modal' ? 'tr-body' : 'tafsir-ru-body') + '" lang="ru">' + ruHtml + '</div>' +
         disclaimerHtml
     }
   ];
@@ -217,7 +217,7 @@ function getSmartTafsirHtml(item, ayahNum) {
   var isPlaceholder = tafsir.status === 'placeholder' || !tafsir.tafsir_text ||
     String(tafsir.tafsir_text).indexOf('Ин ша Аллах, здесь скоро появится тафсир') !== -1;
   if (isPlaceholder) {
-    return '<details class="tafsir-card tafsir-placeholder">' +
+    return '<details class="tafsir-card tafsir-placeholder" data-anchor="tafsir-' + Number(surah) + '-' + Number(ayah) + '">' +
       '<summary class="tafsir-summary" aria-expanded="false" onclick="toggleTafsirDisclosure(this,event)">' +
         '<span class="tafsir-arrow" aria-hidden="true"></span>' +
         '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg>' +
@@ -252,7 +252,7 @@ function getSmartTafsirHtml(item, ayahNum) {
     ? renderAyahEcosystemDetails('ayah:' + surahId + '#' + ayah, { compact: true })
     : '';
 
-  return '<details class="tafsir-card tafsir-full">' +
+  return '<details class="tafsir-card tafsir-full" data-anchor="tafsir-' + Number(surah) + '-' + Number(ayah) + '">' +
     summaryHtml +
     '<div class="tafsir-body">' +
       tabbedHtml +
@@ -263,7 +263,7 @@ function getSmartTafsirHtml(item, ayahNum) {
 }
 
 /* ---------- ПОЛНОЭКРАННОЕ ОКНО ЧТЕНИЯ ТАФСИРА ---------- */
-var _TAFSIR_READER_SCALES = [0.92, 1, 1.12, 1.26];
+var _TAFSIR_READER_SCALES = [0.91, 1, 1.14, 1.27];
 var _tafsirReaderScale = 1;
 var _activeTafsirNav = { prev: null, next: null };
 var _tafsirKeyBound = false;
@@ -421,6 +421,10 @@ function openTafsirReader(surah, ayah) {
   var kickerText = 'Тафсир · ' + sNum + ':' + aNum + (surahTotalAyahs > 0 ? (' · аят ' + aNum + ' из ' + surahTotalAyahs) : '');
 
   modal.className = 'modal tafsir-reader-modal';
+  if (typeof modal.setAttribute === 'function') {
+    modal.setAttribute('data-tafsir-surah', String(sNum));
+    modal.setAttribute('data-tafsir-ayah', String(aNum));
+  }
   modal.style.setProperty('--tafsir-scale', String(_tafsirReaderScale));
   modal.innerHTML =
     '<div class="tr-head">' +
@@ -437,7 +441,7 @@ function openTafsirReader(surah, ayah) {
         '<button type="button" class="sm-close" aria-label="Закрыть" onclick="closeModal()"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
       '</div>' +
     '</div>' +
-    '<div class="tr-scroll">' +
+    '<div class="tr-scroll" id="tr-scroll">' +
       (ayahInfo ? (
         '<div class="tr-ayah-quote">' +
           '<div class="tr-ayah-ar ar-font" dir="rtl" lang="ar">' + esc(ayahInfo.ar) + '</div>' +

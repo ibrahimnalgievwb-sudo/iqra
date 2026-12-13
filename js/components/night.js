@@ -153,7 +153,7 @@ function renderNightList() {
     '</div>';
 
     html +=
-      '<div class="content-card has-num night-card ' + (done ? 'is-done' : '') + '" role="button" tabindex="0" onclick="openNight(' + i + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openNight(' + i + ')}">' +
+      '<div class="content-card has-num night-card ' + (done ? 'is-done' : '') + '" data-anchor="night-card-' + i + '" role="button" tabindex="0" onclick="openNight(' + i + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openNight(' + i + ')}">' +
         '<div class="c-num">' + (i + 1) + '</div>' +
         '<button type="button" class="night-check-btn ' + (done ? 'done' : '') + '" aria-label="' + (done ? 'Снять отметку выполнения' : 'Отметить выполненным сегодня') + ': ' + escAttr(it.title) + '" onclick="event.stopPropagation();toggleNightChecklist(' + i + ',false)">' +
           '<svg class="ico ico-sm"><use href="#i-check"/></svg>' +
@@ -237,7 +237,7 @@ function resetFatimaNightTasbih(idx) {
   openNight(idx);
 }
 
-function openNight(idx) {
+function openNight(idx, showOpts) {
   activeNightId = idx;
   var n = NIGHT_ORDER[idx];
   if (!n) return;
@@ -281,7 +281,7 @@ function openNight(idx) {
                 '<div class="ayah-tr-body"><div class="read-ayah-tr">' + esc(a.tr) + '</div></div>' +
               '</details>'))
         : '';
-      return '<div class="read-ayah ' + (item.type === 'ayat' ? 'ayat-mode' : '') + '">' +
+      return '<div class="read-ayah ' + (item.type === 'ayat' ? 'ayat-mode' : '') + '" data-anchor="night-ayah-' + idx + '-' + aIdx + '">' +
         '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
         '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar">' + esc(a.ar) + (item.type === 'surah' ? '\u00A0<span class="read-ayah-marker">' + ayahMarker(a.num) + '</span>' : '') + '</div>' +
         trPlaqueHtml +
@@ -325,7 +325,7 @@ function openNight(idx) {
       (hasNext ? '<button type="button" class="btn secondary" onclick="openNight(' + (idx + 1) + ')">Следующее<svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>' : '<span></span>') +
     '</div>';
 
-  showScreen('screen-night-detail');
+  showScreen('screen-night-detail', showOpts);
 }
 
 function memorizeFromNight(idx) {
@@ -335,7 +335,16 @@ function memorizeFromNight(idx) {
   if (item && !n.nightTasbih) openMemorizeFor(item);
 }
 
-function goNightList() { activeNightId = null; renderNightList(); showScreen('screen-night'); }
+function goNightList() {
+  activeNightId = null;
+  if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.dashboard) {
+    _tabSession.dashboard.screenId = 'screen-night';
+    _tabSession.dashboard.nightId = null;
+  }
+  renderNightList();
+  var snap = typeof _screenScrollSnapshots !== 'undefined' ? _screenScrollSnapshots['screen-night'] : null;
+  showScreen('screen-night', snap ? { restoreScroll: snap } : undefined);
+}
 
 window.toggleNightChecklist = toggleNightChecklist;
 window.tapFatimaNightTasbih = tapFatimaNightTasbih;

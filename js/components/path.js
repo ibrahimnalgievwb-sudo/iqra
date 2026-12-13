@@ -774,7 +774,7 @@ function renderPathResultCard(item) {
     : '';
 
   return (
-    '<div class="content-card path-result-card" role="button" tabindex="0" onclick="' + openAction + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();' + openAction + '}">' +
+    '<div class="content-card path-result-card" data-anchor="path-card-' + escAttr(item._type + '-' + (item._id || item._surahId || '') + '-' + (typeof item._ayahIdx === 'number' ? item._ayahIdx : 0)) + '" role="button" tabindex="0" onclick="' + openAction + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();' + openAction + '}">' +
       '<div class="path-card-head">' +
         '<div class="path-card-type">' +
           '<svg class="ico ico-sm"><use href="' + icon + '"/></svg>' +

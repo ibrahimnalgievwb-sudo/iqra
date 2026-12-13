@@ -161,6 +161,7 @@ function renderDashSpiritual() {
 
   el.innerHTML = `
     <div class="spiritual-card">
+      <div class="sc-kicker">Бисмиллях · Аят дня</div>
       <div class="sc-ar-bismillah ar-font" dir="rtl" lang="ar">${esc(BISMILLAH.arabic)}</div>
       <div class="sc-tr-bismillah">${esc(BISMILLAH.transcription)}</div>
       <div class="sc-trn-bismillah">${esc(BISMILLAH.translation)}</div>
@@ -204,7 +205,7 @@ function renderDashboard() {
         contSub = typeof formatSurahSubtitle === 'function' ? formatSurahSubtitle(q) : (q.subtitle || '');
       }
     }
-    contEl.innerHTML = `<button type="button" class="continue-card continue-card-btn" onclick="openRead('${escAttr(contId)}')"><div class="cc-top-row"><span class="cc-label">${esc(contLabel)}</span>${contNameAr ? `<span class="cc-ar ar-font" dir="rtl" lang="ar">${esc(contNameAr)}</span>` : ''}</div><div class="cc-title">${esc(contTitle)}</div>${contSub ? `<div class="cc-sub">${esc(contSub)}</div>` : ''}</button>`;
+    contEl.innerHTML = `<button type="button" class="continue-card continue-card-btn" onclick="openRead('${escAttr(contId)}')"><div class="cc-top-row"><span class="cc-label">${esc(contLabel)}</span>${contNameAr ? `<span class="cc-ar ar-font" dir="rtl" lang="ar">${esc(contNameAr)}</span>` : ''}</div><div class="cc-title">${esc(contTitle)}</div><div class="cc-cta-row"><span class="cc-cta-btn"><span>Продолжить</span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>${contSub ? `<span class="cc-sub">${esc(contSub)}</span>` : ''}</div></button>`;
   }
 
   renderDashSmartReminder();

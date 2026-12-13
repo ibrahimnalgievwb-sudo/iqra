@@ -380,6 +380,10 @@ function showModal(html, opts) {
 }
 
 function returnToPreviousContext() {
+  if (typeof dismissTafsirReturnBanner === 'function') {
+    var existingBanner = document.getElementById('tafsir-return-banner');
+    if (existingBanner && existingBanner.parentNode) existingBanner.parentNode.removeChild(existingBanner);
+  }
   if (typeof IqraNavStack === 'undefined') {
     if (typeof history !== 'undefined' && typeof history.back === 'function') {
       history.back();
@@ -407,16 +411,36 @@ function returnToPreviousContext() {
 
   closeModal({ skipHistoryBack: true });
 
-  if (snap.tab && typeof switchTab === 'function' && snap.tab !== IqraNavStack.getActiveTab()) {
-    switchTab(snap.tab);
+  var _restoreTabOnly = function (t) {
+    if (!t) return;
+    if (typeof IqraNavStack !== 'undefined') IqraNavStack.setActiveTab(t);
+    if (typeof setNav === 'function') setNav(t);
+    _currentNavTab = t;
+  };
+
+  if (snap.tab && snap.tab !== IqraNavStack.getActiveTab()) {
+    _restoreTabOnly(snap.tab);
   }
 
   if (snap.isModalOrigin && snap.surah && snap.ayah && typeof openTafsirReader === 'function') {
+    if (snap.screenId === 'screen-quran-detail' && snap.quranId && snap.quranId !== activeQuranId && typeof openQuran === 'function') {
+      openQuran(snap.quranId, snap.ayahIdx >= 0 ? snap.ayahIdx : null, false, { restoreScroll: snap });
+    } else if (snap.screenId && typeof showScreen === 'function') {
+      showScreen(snap.screenId, { skipScrollReset: true });
+    }
     openTafsirReader(snap.surah, snap.ayah);
+  } else if (snap.extra && snap.extra.fromReadMode && snap.quranId && typeof openRead === 'function') {
+    openRead(snap.quranId, null, null, { skipScrollReset: true });
+  } else if (snap.screenId === 'screen-quran-detail' && snap.quranId && typeof openQuran === 'function') {
+    if (snap.quranId !== activeQuranId) {
+      openQuran(snap.quranId, snap.ayahIdx >= 0 ? snap.ayahIdx : null, false, { restoreScroll: snap });
+    } else if (typeof showScreen === 'function') {
+      showScreen('screen-quran-detail', { restoreScroll: snap });
+    }
   } else if (snap.screenId && typeof showScreen === 'function') {
-    showScreen(snap.screenId);
+    showScreen(snap.screenId, { restoreScroll: snap });
   } else if (snap.quranId && typeof openQuran === 'function') {
-    openQuran(snap.quranId, snap.ayahIdx >= 0 ? snap.ayahIdx : 0);
+    openQuran(snap.quranId, snap.ayahIdx >= 0 ? snap.ayahIdx : 0, false, { restoreScroll: snap });
   }
 
   if (typeof IqraNavStack.restoreDomPosition === 'function') {
@@ -475,20 +499,40 @@ function navigateToAyahFromTafsir(surah, ayahFrom, ayahTo) {
   var modalBg = document.getElementById('modal-bg');
   var modalEl = document.getElementById('modal-content');
   var isTafsirModal = !!(modalBg && modalBg.classList.contains('active') && modalEl && modalEl.classList.contains('tafsir-reader-modal'));
+  var readEl = document.getElementById('read-mode');
+  var isReadMode = !!(readEl && readEl.classList.contains('active'));
   var activeScr = document.querySelector('.screen.active');
   var activeScrId = activeScr ? activeScr.id : 'screen-dashboard';
 
   if (typeof IqraNavStack !== 'undefined' && typeof IqraNavStack.pushSnapshot === 'function') {
-    var srcLabel = activeScrId === 'screen-ui-kit'
-      ? 'UI Kit · Образец тафсира'
-      : ('Тафсир · Сура ' + (typeof activeQuranId === 'string' ? activeQuranId.replace(/^q/, '') : sNum));
+    var modalSurah = isTafsirModal && modalEl && typeof modalEl.getAttribute === 'function'
+      ? (parseInt(modalEl.getAttribute('data-tafsir-surah') || '0', 10) || 0)
+      : 0;
+    var modalAyah = isTafsirModal && modalEl && typeof modalEl.getAttribute === 'function'
+      ? (parseInt(modalEl.getAttribute('data-tafsir-ayah') || '0', 10) || 0)
+      : 0;
+    var srcSurah = modalSurah || (typeof activeReadId === 'string' && activeReadId ? parseInt(activeReadId.replace(/^q/, ''), 10) : 0) || (typeof activeQuranId === 'string' && activeQuranId ? parseInt(activeQuranId.replace(/^q/, ''), 10) : 0) || sNum;
+    var srcLabel = 'Назад · Сура ' + srcSurah;
+    if (isTafsirModal && modalSurah && modalAyah) {
+      srcLabel = 'К тафсиру ' + modalSurah + ':' + modalAyah;
+    } else if (activeScrId === 'screen-ui-kit') {
+      srcLabel = 'UI Kit · Образец тафсира';
+    } else if (activeScrId === 'screen-path') {
+      srcLabel = 'Назад в «Путь»';
+    } else if (isReadMode) {
+      srcLabel = 'К чтению · Сура ' + srcSurah;
+    }
     IqraNavStack.pushSnapshot({
+      tab: (typeof _currentNavTab === 'string' && _currentNavTab) ? _currentNavTab : IqraNavStack.getActiveTab(),
       screenId: activeScrId,
-      quranId: typeof activeQuranId === 'string' ? activeQuranId : '',
+      surah: modalSurah,
+      ayah: modalAyah,
+      quranId: isReadMode ? (activeReadId || '') : (typeof activeQuranId === 'string' ? activeQuranId : ''),
       ayahIdx: typeof activeQuranAyahIdx === 'number' ? activeQuranAyahIdx : -1,
+      scrollContainerId: isTafsirModal ? 'tr-scroll' : (isReadMode ? 'read-body' : ''),
       isModalOrigin: isTafsirModal,
       sourceLabel: srcLabel,
-      extra: { toSurah: sNum, toAyahFrom: aNum, toAyahTo: parseInt(ayahTo, 10) || aNum }
+      extra: { fromReadMode: isReadMode, toSurah: sNum, toAyahFrom: aNum, toAyahTo: parseInt(ayahTo, 10) || aNum }
     });
   }
 
@@ -548,8 +592,136 @@ function openDay(key) {
   document.getElementById('modal-bg').classList.add('active');
 }
 
-/* ---------- NAVIGATION ---------- */
-function showScreen(id) {
+/* ---------- NAVIGATION (N1, N5, N6) ---------- */
+var _BOTTOM_TABS = ['dashboard', 'quran', 'path', 'library', 'tasbih'];
+var _TAB_ROOT_SCREEN = {
+  dashboard: 'screen-dashboard',
+  quran: 'screen-quran',
+  path: 'screen-path',
+  library: 'screen-library',
+  tasbih: 'screen-tasbih'
+};
+var _currentNavTab = 'dashboard';
+var _screenScrollSnapshots = {};
+var _tabSession = {
+  dashboard: { initialized: true, screenId: 'screen-dashboard', nightId: null, scroll: null },
+  quran: { initialized: false, screenId: 'screen-quran', quranId: null, ayahIdx: null, filter: 'all', search: '', scroll: null },
+  path: { initialized: false, screenId: 'screen-path', mode: 'all', tag: null, typeFilter: 'all', showAll: false, search: '', scroll: null },
+  library: { initialized: false, screenId: 'screen-library', subTab: 'dua', duaFilter: 'all', hadithFilter: 'all', search: '', duaId: null, hadithId: null, scroll: null },
+  tasbih: { initialized: false, screenId: 'screen-tasbih', tasbihId: null, search: '', sort: 'manual', scroll: null }
+};
+
+function _prefersReducedMotion() {
+  try {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (e) { return false; }
+}
+
+function iqraRunTransition(fn, opts) {
+  if (typeof fn !== 'function') return;
+  var o = opts || {};
+  if (o.useViewTransition && !_prefersReducedMotion() && typeof document !== 'undefined' && typeof document.startViewTransition === 'function') {
+    try {
+      document.startViewTransition(fn);
+      return;
+    } catch (e) {}
+  }
+  fn();
+}
+
+function _ownerTabForScreen(screenId) {
+  if (screenId === 'screen-quran' || screenId === 'screen-quran-detail') return 'quran';
+  if (screenId === 'screen-path') return 'path';
+  if (screenId === 'screen-library' || screenId === 'screen-dua' || screenId === 'screen-dua-detail' || screenId === 'screen-hadith' || screenId === 'screen-hadith-detail') return 'library';
+  if (screenId === 'screen-tasbih' || screenId === 'screen-counter' || screenId === 'screen-form') return 'tasbih';
+  return 'dashboard';
+}
+
+function _captureScreenScroll(screenId) {
+  if (!screenId || typeof document === 'undefined') return null;
+  var snap = null;
+  if (typeof IqraNavStack !== 'undefined' && typeof IqraNavStack.captureDomSnapshot === 'function') {
+    snap = IqraNavStack.captureDomSnapshot({ screenId: screenId });
+  } else {
+    snap = { screenId: screenId, scrollTop: typeof window !== 'undefined' ? (window.scrollY || 0) : 0 };
+  }
+  _screenScrollSnapshots[screenId] = snap;
+  return snap;
+}
+
+function _restoreScreenScroll(screenId, explicitSnap) {
+  var snap = explicitSnap || _screenScrollSnapshots[screenId];
+  if (!snap) return false;
+  if (typeof IqraNavStack !== 'undefined' && typeof IqraNavStack.restoreDomPosition === 'function') {
+    IqraNavStack.restoreDomPosition(snap);
+    return true;
+  }
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    window.scrollTo(0, snap.scrollTop || 0);
+    return true;
+  }
+  return false;
+}
+
+function _resetScreenScroll(screenId) {
+  if (typeof IqraNavStack !== 'undefined' && typeof IqraNavStack.resolveScreenScrollContainer === 'function') {
+    var host = IqraNavStack.resolveScreenScrollContainer(screenId);
+    if (host && host.el) {
+      var prevBehavior = host.el.style ? host.el.style.scrollBehavior : '';
+      if (host.el.style) host.el.style.scrollBehavior = 'auto';
+      if (typeof host.el.scrollTo === 'function') {
+        try { host.el.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { host.el.scrollTop = 0; }
+      } else {
+        host.el.scrollTop = 0;
+      }
+      if (host.el.style) host.el.style.scrollBehavior = prevBehavior;
+    }
+  }
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
+  }
+}
+
+function _captureTabSessionState(tabName, screenId) {
+  var sess = _tabSession[tabName];
+  if (!sess) return;
+  sess.initialized = true;
+  sess.screenId = screenId || _TAB_ROOT_SCREEN[tabName];
+  sess.scroll = _captureScreenScroll(sess.screenId);
+  if (tabName === 'quran') {
+    var qSearchEl = document.getElementById('quran-search');
+    sess.filter = typeof quranFilter === 'string' ? quranFilter : 'all';
+    sess.search = qSearchEl ? (qSearchEl.value || '') : '';
+    sess.quranId = activeQuranId || null;
+    sess.ayahIdx = typeof activeQuranAyahIdx === 'number' ? activeQuranAyahIdx : null;
+  } else if (tabName === 'path') {
+    var pSearchEl = document.getElementById('path-search');
+    sess.mode = typeof pathMode === 'string' ? pathMode : 'all';
+    sess.tag = activePathTag || null;
+    sess.typeFilter = typeof pathTypeFilter === 'string' ? pathTypeFilter : 'all';
+    sess.showAll = !!pathShowAll;
+    sess.search = pSearchEl ? (pSearchEl.value || '') : '';
+  } else if (tabName === 'library') {
+    var lSearchEl = document.getElementById('library-search');
+    sess.subTab = _activeLibraryTab || 'dua';
+    sess.duaFilter = typeof _duaFilter === 'string' ? _duaFilter : 'all';
+    sess.hadithFilter = typeof _hadithFilter === 'string' ? _hadithFilter : 'all';
+    sess.search = lSearchEl ? (lSearchEl.value || '') : '';
+    sess.duaId = activeDuaId || null;
+    sess.hadithId = activeHadithId || null;
+  } else if (tabName === 'tasbih') {
+    var tSearchEl = document.getElementById('search');
+    var tSortEl = document.getElementById('sort');
+    sess.tasbihId = activeId || null;
+    sess.search = tSearchEl ? (tSearchEl.value || '') : '';
+    sess.sort = tSortEl ? (tSortEl.value || 'manual') : 'manual';
+  } else if (tabName === 'dashboard') {
+    sess.nightId = (typeof activeNightId === 'number') ? activeNightId : null;
+  }
+}
+
+function showScreen(id, opts) {
+  var o = opts || {};
   var readModeEl = document.getElementById('read-mode');
   if (readModeEl && readModeEl.classList.contains('active') && typeof closeRead === 'function') {
     closeRead({ skipHistoryBack: true });
@@ -571,6 +743,10 @@ function showScreen(id) {
   if (modalBgEl && modalBgEl.classList.contains('active') && !_pendingConfirmResolve) {
     closeModal({ skipHistoryBack: true });
   }
+  var prevEl = document.querySelector('.screen.active');
+  if (prevEl && prevEl.id && prevEl.id !== id) {
+    _captureScreenScroll(prevEl.id);
+  }
   if (_lastScreenName && _lastScreenTs) {
     const dur = Math.round((Date.now() - _lastScreenTs) / 1000);
     if (dur >= 2) trackEvent('duration/' + _lastScreenName, 'Экран ' + _lastScreenName + ': ' + dur + ' сек');
@@ -579,8 +755,22 @@ function showScreen(id) {
   state.settings.lastScreen = id; save();
   const targetEl = document.getElementById(id);
   if (!targetEl) return;
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  var shouldAnimateEnter = !!(prevEl && prevEl !== targetEl && !_prefersReducedMotion());
+  document.querySelectorAll('.screen').forEach(function (s) {
+    s.classList.remove('active');
+    s.classList.remove('is-entering');
+  });
   targetEl.classList.add('active');
+  if (shouldAnimateEnter) {
+    targetEl.classList.add('is-entering');
+    var clearEnter = function () {
+      targetEl.classList.remove('is-entering');
+    };
+    if (typeof targetEl.addEventListener === 'function') {
+      targetEl.addEventListener('animationend', clearEnter, { once: true });
+    }
+    setTimeout(clearEnter, 240);
+  }
   const nav = document.getElementById('nav');
   const tabs = ['screen-dashboard','screen-tasbih','screen-quran','screen-night','screen-dua','screen-hadith','screen-cal','screen-path','screen-library','screen-ui-kit'];
   nav.style.display = tabs.includes(id) ? 'flex' : 'none';
@@ -593,6 +783,12 @@ function showScreen(id) {
   if (id==='screen-cal') setNav('cal');
   if (id==='screen-path') setNav('path');
   if (id==='screen-library') setNav('library');
+  if (typeof IqraNavStack !== 'undefined' && typeof IqraNavStack.setActiveTab === 'function') {
+    _currentNavTab = _ownerTabForScreen(id);
+    IqraNavStack.setActiveTab(_currentNavTab);
+  } else {
+    _currentNavTab = _ownerTabForScreen(id);
+  }
   var guideMap = {
     'screen-dashboard': 'dashboard',
     'screen-quran': 'quran',
@@ -611,7 +807,11 @@ function showScreen(id) {
   if (typeof trackScreenView === 'function') {
     trackScreenView(id);
   }
-  window.scrollTo(0,0);
+  if (o.restoreScroll) {
+    _restoreScreenScroll(id, o.restoreScroll);
+  } else if (!o.skipScrollReset) {
+    _resetScreenScroll(id);
+  }
   saveNavContext();
 }
 function setNav(tab) {
@@ -700,23 +900,159 @@ function setLibraryTab(tab) {
   if (_activeLibraryTab === 'dua') renderDuaList();
   else renderHadithList();
 }
-async function switchTab(tab) {
+async function switchTab(tab, opts) {
+  var o = opts || {};
   trackEvent('tab/' + tab, 'Вкладка: ' + tab);
   _appSafeVibrate(10);
 
+  if (tab === 'cal') {
+    var activeScrCal = document.querySelector('.screen.active');
+    if (activeScrCal && activeScrCal.id && _BOTTOM_TABS.indexOf(_ownerTabForScreen(activeScrCal.id)) !== -1) {
+      _captureTabSessionState(_ownerTabForScreen(activeScrCal.id), activeScrCal.id);
+    }
+    calDate = new Date();
+    renderProgress();
+    showScreen('screen-cal', o);
+    return;
+  }
+
+  var curEl = document.querySelector('.screen.active');
+  var curScreenId = curEl ? curEl.id : 'screen-dashboard';
+  var curOwnerTab = _ownerTabForScreen(curScreenId);
+  var rootScreen = _TAB_ROOT_SCREEN[tab];
+  var isBottomTab = _BOTTOM_TABS.indexOf(tab) !== -1;
+
+  if (isBottomTab && curOwnerTab === tab && !o.forcePreserve) {
+    // Re-tap on already active tab: pop back to root screen (preserving list scroll if returning from detail)
+    var readEl = document.getElementById('read-mode');
+    var memEl = document.getElementById('memorize-mode');
+    var hasOverlay = !!((readEl && readEl.classList.contains('active')) || (memEl && memEl.classList.contains('active')));
+    if (hasOverlay || curScreenId !== rootScreen) {
+      if (tab === 'quran') {
+        activeQuranId = null; activeQuranAyahIdx = null;
+        if (typeof renderQuranList === 'function') renderQuranList();
+      } else if (tab === 'library') {
+        activeDuaId = null; activeHadithId = null;
+        setLibraryTab(_activeLibraryTab || 'dua');
+      } else if (tab === 'tasbih') {
+        if (activeId && typeof saveNow === 'function') saveNow();
+        activeId = null; releaseWakeLock();
+        if (typeof renderTasbih === 'function') renderTasbih();
+      } else if (tab === 'dashboard') {
+        activeNightId = null;
+        if (typeof renderDashboard === 'function') renderDashboard();
+      } else if (tab === 'path') {
+        if (typeof renderPath === 'function') renderPath();
+      }
+      _tabSession[tab].screenId = rootScreen;
+      showScreen(rootScreen, { restoreScroll: _screenScrollSnapshots[rootScreen] });
+      return;
+    }
+    // Already at root: scroll to top cleanly
+    _resetScreenScroll(rootScreen);
+    _screenScrollSnapshots[rootScreen] = null;
+    if (_tabSession[tab]) _tabSession[tab].scroll = null;
+    return;
+  }
+
+  if (isBottomTab && curOwnerTab !== tab) {
+    _captureTabSessionState(curOwnerTab, curScreenId);
+  }
+
+  var sess = _tabSession[tab];
+  if (isBottomTab && sess && sess.initialized && !o.resetTab) {
+    if (tab === 'dashboard') {
+      if (sess.screenId === 'screen-night-detail' && typeof sess.nightId === 'number' && typeof openNight === 'function') {
+        openNight(sess.nightId, { restoreScroll: sess.scroll });
+      } else if (sess.screenId === 'screen-night' && typeof renderNightList === 'function') {
+        renderNightList();
+        showScreen('screen-night', { restoreScroll: sess.scroll });
+      } else if (sess.screenId === 'screen-settings') {
+        showScreen('screen-settings', { restoreScroll: sess.scroll });
+      } else if (sess.screenId === 'screen-cal' && typeof renderProgress === 'function') {
+        renderProgress();
+        showScreen('screen-cal', { restoreScroll: sess.scroll });
+      } else {
+        renderDashboard();
+        showScreen('screen-dashboard', { restoreScroll: sess.scroll });
+      }
+      return;
+    }
+
+    if (tab === 'quran') {
+      quranFilter = sess.filter || 'all';
+      var qSearchInp = document.getElementById('quran-search');
+      if (qSearchInp) qSearchInp.value = sess.search || '';
+      document.querySelectorAll('[data-q-filter]').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.qFilter === quranFilter);
+      });
+      if (sess.screenId === 'screen-quran-detail' && sess.quranId && typeof openQuran === 'function') {
+        openQuran(sess.quranId, sess.ayahIdx, false, { restoreScroll: sess.scroll });
+      } else {
+        if (typeof renderQuranList === 'function') renderQuranList();
+        showScreen('screen-quran', { restoreScroll: sess.scroll });
+      }
+      return;
+    }
+
+    if (tab === 'path') {
+      pathMode = sess.mode || 'all';
+      activePathTag = sess.tag || null;
+      pathTypeFilter = sess.typeFilter || 'all';
+      pathShowAll = !!sess.showAll;
+      var pInp = document.getElementById('path-search');
+      if (pInp) pInp.value = sess.search || '';
+      if (typeof renderPath === 'function') renderPath();
+      showScreen('screen-path', { restoreScroll: sess.scroll });
+      return;
+    }
+
+    if (tab === 'library') {
+      if (typeof _duaFilter !== 'undefined') _duaFilter = sess.duaFilter || 'all';
+      if (typeof _hadithFilter !== 'undefined') _hadithFilter = sess.hadithFilter || 'all';
+      var lInp = document.getElementById('library-search');
+      if (lInp) lInp.value = sess.search || '';
+      setLibraryTab(sess.subTab || 'dua');
+      if (sess.screenId === 'screen-dua-detail' && sess.duaId && typeof openDua === 'function') {
+        openDua(sess.duaId, { restoreScroll: sess.scroll });
+      } else if (sess.screenId === 'screen-hadith-detail' && sess.hadithId && typeof openHadith === 'function') {
+        openHadith(sess.hadithId, { restoreScroll: sess.scroll });
+      } else {
+        showScreen('screen-library', { restoreScroll: sess.scroll });
+      }
+      return;
+    }
+
+    if (tab === 'tasbih') {
+      var tInp = document.getElementById('search');
+      var tSort = document.getElementById('sort');
+      if (tInp) tInp.value = sess.search || '';
+      if (tSort && sess.sort) tSort.value = sess.sort;
+      if (sess.screenId === 'screen-counter' && sess.tasbihId && typeof openCounter === 'function') {
+        openCounter(sess.tasbihId, { restoreScroll: sess.scroll });
+      } else {
+        renderTasbih();
+        showScreen('screen-tasbih', { restoreScroll: sess.scroll });
+      }
+      return;
+    }
+  }
+
+  if (sess) sess.initialized = true;
+
   if (tab === 'dashboard') {
     renderDashboard();
-    showScreen('screen-dashboard');
+    showScreen('screen-dashboard', o);
   }
   else if (tab === 'tasbih') {
     renderTasbih();
-    showScreen('screen-tasbih');
+    showScreen('screen-tasbih', o);
   }
   else if (tab === 'quran') {
     setQuranFilter('all');
-    showScreen('screen-quran');
+    showScreen('screen-quran', o);
   }
-   else if (tab === 'path') {
+  else if (tab === 'path') {
     activePathTag = null;
     pathMode = 'all';
     pathTypeFilter = 'all';
@@ -727,16 +1063,11 @@ async function switchTab(tab) {
       trackUmamiEvent('path_opened', { source: 'nav_tab', mode: 'all', hasFilter: false });
     }
     renderPath();
-    showScreen('screen-path');
+    showScreen('screen-path', o);
   }
   else if (tab === 'library') {
     setLibraryTab('dua');
-    showScreen('screen-library');
-  }
-  else if (tab === 'cal') {
-    calDate = new Date();
-    renderProgress();
-    showScreen('screen-cal');
+    showScreen('screen-library', o);
   }
 }
 
@@ -1687,7 +2018,6 @@ if ('serviceWorker' in navigator) {
           openCounter(st.tasbihId);
         }
       } else if (st.screen && currentScreen() !== st.screen) {
-        try { _showScreen.call(window, st.screen); } catch(err) {}
         if (st.screen === 'screen-path' && st.pathState) restorePathState(st.pathState);
         else if (st.screen === 'screen-quran' && typeof renderQuranList === 'function') renderQuranList();
         else if (st.screen === 'screen-tasbih' && typeof renderTasbih === 'function') renderTasbih();
@@ -1696,6 +2026,7 @@ if ('serviceWorker' in navigator) {
           if (typeof renderDuaList === 'function') renderDuaList();
           if (typeof renderHadithList === 'function') renderHadithList();
         } else if (st.screen === 'screen-cal' && typeof renderProgress === 'function') renderProgress();
+        try { _showScreen.call(window, st.screen, { restoreScroll: _screenScrollSnapshots[st.screen] }); } catch(err) {}
       }
       if (targetOverlay) {
         var ovEl = document.getElementById(targetOverlay);
@@ -1721,8 +2052,9 @@ if ('serviceWorker' in navigator) {
     if (activeId) saveNow();
     activeId = null;
     releaseWakeLock();
+    if (_tabSession && _tabSession.tasbih) _tabSession.tasbih.screenId = 'screen-tasbih';
     if (typeof renderTasbih === 'function') renderTasbih();
-    showScreen('screen-tasbih');
+    showScreen('screen-tasbih', { restoreScroll: _screenScrollSnapshots['screen-tasbih'] });
   };
 
   window.goDetailBack = function(fallbackFnName) {
@@ -1732,7 +2064,8 @@ if ('serviceWorker' in navigator) {
       releaseWakeLock();
     }
     var st = history.state;
-    if (st && st.fromScreen && st.fromScreen !== currentScreen()) {
+    var isColdDeepLink = !st || !st.fromScreen || st.fromScreen === currentScreen();
+    if (!isColdDeepLink) {
       try { history.back(); return; } catch(e) {}
     }
     if (fallbackFnName && typeof window[fallbackFnName] === 'function') {
@@ -1994,9 +2327,8 @@ document.addEventListener('click', function(e) {
 })();
 
 window.showModal = showModal;
+window.iqraRunTransition = iqraRunTransition;
 window.returnToPreviousContext = returnToPreviousContext;
 window.renderTafsirReturnBanner = renderTafsirReturnBanner;
 window.dismissTafsirReturnBanner = dismissTafsirReturnBanner;
 window.navigateToAyahFromTafsir = navigateToAyahFromTafsir;
-
-
