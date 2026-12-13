@@ -287,9 +287,97 @@ function showMarkToast(text, ms) {
   el.textContent = text;
   el.classList.add('show');
   if (_toastTimer) clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(function(){ el.classList.remove('show'); }, ms || 1800);
+  _toastTimer = setTimeout(function(){ el.classList.remove('show'); }, ms || 3000);
 }
+
+/* ---------- UNIFIED STATES (EMPTY / ERROR / SKELETON) ---------- */
+function renderEmptyStateHtml(opts) {
+  var o = opts || {};
+  var icon = o.icon || '#i-search';
+  var title = o.title || 'Ничего не найдено';
+  var sub = o.subtitle || '';
+  var actionHtml = o.actionHtml || '';
+  return '<div class="empty-state" role="status">' +
+    '<div class="es-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="' + escapeHtml(icon) + '"/></svg></div>' +
+    '<div class="es-title">' + escapeHtml(title) + '</div>' +
+    (sub ? '<div class="es-sub">' + escNl(sub) + '</div>' : '') +
+    (actionHtml ? '<div class="es-actions">' + actionHtml + '</div>' : '') +
+  '</div>';
+}
+
+function renderErrorStateHtml(opts) {
+  var o = opts || {};
+  var icon = o.icon || '#i-info';
+  var title = o.title || 'Не удалось загрузить';
+  var sub = o.subtitle || 'Проверьте соединение и повторите попытку.';
+  var retryOnclick = o.retryOnclick || 'location.reload()';
+  var retryLabel = o.retryLabel || 'Повторить';
+  return '<div class="error-state" role="alert">' +
+    '<div class="es-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="' + escapeHtml(icon) + '"/></svg></div>' +
+    '<div class="es-title">' + escapeHtml(title) + '</div>' +
+    (sub ? '<div class="es-sub">' + escNl(sub) + '</div>' : '') +
+    '<div class="es-actions"><button type="button" class="btn secondary btn-inline" onclick="' + escapeHtml(retryOnclick) + '">' + escapeHtml(retryLabel) + '</button></div>' +
+  '</div>';
+}
+
+function renderSkeletonListHtml(count) {
+  var n = Math.max(1, Math.min(8, parseInt(count, 10) || 3));
+  var cards = [];
+  for (var i = 0; i < n; i++) {
+    cards.push(
+      '<div class="skeleton-card" aria-hidden="true">' +
+        '<div class="skeleton-line w-40"></div>' +
+        '<div class="skeleton-line w-85"></div>' +
+        '<div class="skeleton-line w-70"></div>' +
+      '</div>'
+    );
+  }
+  return '<div class="skeleton-list" role="status" aria-label="Загрузка">' + cards.join('') + '</div>';
+}
+
 /* ---------- MODAL / CONFIRM ---------- */
+var _modalPrevFocus = null;
+
+function _getModalFocusable(container) {
+  if (!container || typeof container.querySelectorAll !== 'function') return [];
+  var nodes = container.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+  var out = [];
+  for (var i = 0; i < nodes.length; i++) {
+    var el = nodes[i];
+    if (el && !el.hidden && !(el.style && el.style.display === 'none')) out.push(el);
+  }
+  return out;
+}
+
+function _bindModalFocusTrap() {
+  if (typeof document === 'undefined' || !document.addEventListener || document._iqraModalTrapBound) return;
+  document._iqraModalTrapBound = true;
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var bg = document.getElementById('modal-bg');
+    var mc = document.getElementById('modal-content');
+    if (!bg || !mc || !bg.classList.contains('active')) return;
+    var focusables = _getModalFocusable(mc);
+    if (!focusables.length) {
+      e.preventDefault();
+      if (typeof mc.focus === 'function') mc.focus();
+      return;
+    }
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first || !mc.contains(document.activeElement)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+}
+_bindModalFocusTrap();
+
 function _resetModalShell() {
   var bg = document.getElementById('modal-bg');
   var mc = document.getElementById('modal-content');
@@ -298,12 +386,16 @@ function _resetModalShell() {
     bg.style.backdropFilter = '';
     bg.style.webkitBackdropFilter = '';
     bg.classList.remove('is-sheet');
+    bg.setAttribute('aria-hidden', bg.classList.contains('active') ? 'false' : 'true');
   }
   if (mc) {
     if (typeof IqraTajweed !== 'undefined' && typeof IqraTajweed.clearTajweedHighlights === 'function') {
       IqraTajweed.clearTajweedHighlights(mc);
     }
     mc.className = 'modal';
+    mc.setAttribute('role', 'dialog');
+    mc.setAttribute('aria-modal', 'true');
+    mc.setAttribute('tabindex', '-1');
     mc.style.removeProperty('--tafsir-scale');
     mc.style.transform = '';
   }
@@ -314,8 +406,18 @@ function closeModal(opts) {
   if (bg) {
     bg.classList.remove('active');
     bg.classList.remove('is-sheet');
+    bg.setAttribute('aria-hidden', 'true');
   }
   _resetModalShell();
+  if (_modalPrevFocus && typeof _modalPrevFocus.focus === 'function') {
+    var toFocus = _modalPrevFocus;
+    _modalPrevFocus = null;
+    try {
+      if (!document.contains || document.contains(toFocus)) toFocus.focus();
+    } catch (e) {}
+  } else {
+    _modalPrevFocus = null;
+  }
   if (_pendingConfirmResolve) {
     const r = _pendingConfirmResolve;
     _pendingConfirmResolve = null;
@@ -324,11 +426,13 @@ function closeModal(opts) {
 }
 
 function _bindSheetGesture(mc, bg) {
-  if (!mc || !bg) return;
+  if (!mc || !bg || mc._iqraSheetGestureBound) return;
+  mc._iqraSheetGestureBound = true;
   var startY = 0;
   var currentY = 0;
   var dragging = false;
   var onTouchStart = function (e) {
+    if (!bg.classList.contains('is-sheet')) return;
     if (e.touches && e.touches[0]) {
       startY = e.touches[0].clientY;
       currentY = startY;
@@ -336,7 +440,7 @@ function _bindSheetGesture(mc, bg) {
     }
   };
   var onTouchMove = function (e) {
-    if (!dragging || !e.touches || !e.touches[0]) return;
+    if (!dragging || !bg.classList.contains('is-sheet') || !e.touches || !e.touches[0]) return;
     currentY = e.touches[0].clientY;
     var delta = currentY - startY;
     if (delta > 0) {
@@ -346,6 +450,10 @@ function _bindSheetGesture(mc, bg) {
   var onTouchEnd = function () {
     if (!dragging) return;
     dragging = false;
+    if (!bg.classList.contains('is-sheet')) {
+      mc.style.transform = '';
+      return;
+    }
     var delta = currentY - startY;
     if (delta > 80) {
       closeModal();
@@ -360,23 +468,44 @@ function _bindSheetGesture(mc, bg) {
 
 function showModal(html, opts) {
   opts = opts || {};
+  try {
+    if (!_modalPrevFocus && typeof document !== 'undefined' && document.activeElement && document.activeElement !== document.body) {
+      _modalPrevFocus = document.activeElement;
+    }
+  } catch (e) {}
   _resetModalShell();
   var bg = document.getElementById('modal-bg');
   var mc = document.getElementById('modal-content');
   if (!bg || !mc) return;
+  var bodyHtml = String(html || '');
   if (opts.variant === 'sheet') {
     bg.classList.add('is-sheet');
-    mc.className = 'modal modal-bottom-sheet';
+    mc.className = opts.className ? ('modal modal-bottom-sheet ' + opts.className) : 'modal modal-bottom-sheet';
+    if (bodyHtml.indexOf('sheet-handle') === -1) {
+      bodyHtml = '<div class="sheet-handle" aria-hidden="true"></div>' + bodyHtml;
+    }
   } else if (opts.className) {
     mc.className = 'modal ' + opts.className;
   } else {
     mc.className = 'modal';
   }
-  mc.innerHTML = html;
+  mc.innerHTML = bodyHtml;
+  mc.setAttribute('role', 'dialog');
+  mc.setAttribute('aria-modal', 'true');
+  mc.setAttribute('tabindex', '-1');
+  bg.setAttribute('aria-hidden', 'false');
   bg.classList.add('active');
   if (opts.variant === 'sheet') {
     _bindSheetGesture(mc, bg);
   }
+  requestAnimationFrame(function () {
+    var focusables = _getModalFocusable(mc);
+    var first = focusables[0];
+    try {
+      if (first && typeof first.focus === 'function') first.focus();
+      else if (typeof mc.focus === 'function') mc.focus();
+    } catch (e) {}
+  });
 }
 
 function returnToPreviousContext() {
@@ -551,31 +680,53 @@ function confirmAsync(title, sub, okText, cancelText) {
   return new Promise(function(resolve) {
     okText = okText || 'Подтвердить';
     cancelText = cancelText || 'Отмена';
+    try {
+      if (!_modalPrevFocus && typeof document !== 'undefined' && document.activeElement && document.activeElement !== document.body) {
+        _modalPrevFocus = document.activeElement;
+      }
+    } catch (e) {}
     _resetModalShell();
     var html = '<h2>' + escapeHtml(title) + '</h2>' +
-      (sub ? '<div style="font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5">' + escNl(sub) + '</div>' : '') +
-      '<div style="display:flex;gap:10px;">' +
-        '<button class="btn secondary" id="cf-cancel" style="flex:1;margin:0;">' + escapeHtml(cancelText) + '</button>' +
-        '<button class="btn" id="cf-ok" style="flex:1;margin:0;">' + escapeHtml(okText) + '</button>' +
+      (sub ? '<p class="modal-sub">' + escNl(sub) + '</p>' : '') +
+      '<div class="modal-actions-row">' +
+        '<button type="button" class="btn secondary" id="cf-cancel">' + escapeHtml(cancelText) + '</button>' +
+        '<button type="button" class="btn" id="cf-ok">' + escapeHtml(okText) + '</button>' +
       '</div>';
     var modal = document.getElementById('modal-content');
+    var bg = document.getElementById('modal-bg');
     modal.innerHTML = html;
-    document.getElementById('modal-bg').classList.add('active');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('tabindex', '-1');
+    bg.setAttribute('aria-hidden', 'false');
+    bg.classList.add('active');
+    requestAnimationFrame(function () {
+      var cancelBtn = document.getElementById('cf-cancel');
+      if (cancelBtn && typeof cancelBtn.focus === 'function') cancelBtn.focus();
+    });
     
     function done(v) {
       _appSafeVibrate(10);
       _pendingConfirmResolve = null;
-      var bg = document.getElementById('modal-bg');
       bg.onclick = null;
       bg.classList.remove('active');
+      bg.setAttribute('aria-hidden', 'true');
       _resetModalShell();
+      if (_modalPrevFocus && typeof _modalPrevFocus.focus === 'function') {
+        var toFocus = _modalPrevFocus;
+        _modalPrevFocus = null;
+        try {
+          if (!document.contains || document.contains(toFocus)) toFocus.focus();
+        } catch (e) {}
+      } else {
+        _modalPrevFocus = null;
+      }
       resolve(v);
     }
     _pendingConfirmResolve = done;
     
     document.getElementById('cf-ok').onclick = function(){ done(true); };
     document.getElementById('cf-cancel').onclick = function(){ done(false); };
-    var bg = document.getElementById('modal-bg');
     bg.onclick = function(e){ if (e.target === bg) done(false); };
   });
 }
@@ -1618,12 +1769,16 @@ document.addEventListener('visibilitychange', () => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  const modal = document.getElementById('modal-bg');
+  if (modal && modal.classList.contains('active')) {
+    if (_pendingConfirmResolve) _pendingConfirmResolve(false);
+    else closeModal();
+    return;
+  }
   const tag = (e.target && e.target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   const searchOv = document.getElementById('search-overlay');
   if (searchOv && searchOv.classList.contains('active')) { closeSearch(); return; }
-  const modal = document.getElementById('modal-bg');
-  if (modal && modal.classList.contains('active')) { closeModal(); return; }
   const read = document.getElementById('read-mode');
   if (read && read.classList.contains('active')) { closeRead(); return; }
   const mem = document.getElementById('memorize-mode');
@@ -2327,6 +2482,10 @@ document.addEventListener('click', function(e) {
 })();
 
 window.showModal = showModal;
+window.closeModal = closeModal;
+window.renderEmptyStateHtml = renderEmptyStateHtml;
+window.renderErrorStateHtml = renderErrorStateHtml;
+window.renderSkeletonListHtml = renderSkeletonListHtml;
 window.iqraRunTransition = iqraRunTransition;
 window.returnToPreviousContext = returnToPreviousContext;
 window.renderTafsirReturnBanner = renderTafsirReturnBanner;

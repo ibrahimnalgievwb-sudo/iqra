@@ -282,15 +282,15 @@
   html:not([data-theme]) .continue-card .cc-label { color: var(--gold-text-dark); }
 }
 
-/* ---------- 8. ЭКРАН «ПУТЬ»: два ряда фишек выглядят одинаково ---------- */
+/* ---------- 8. ЭКРАН «ПУТЬ»: единые фишки ≥44px и карточки каталога ≥112px ---------- */
 .path-controls { gap: 8px; padding-bottom: 6px; }
 .path-type-filters .filter-chip, .path-chip {
-  min-height: 34px; padding: 6px 13px; font-size: 13px;
+  min-height: var(--tap-min); padding: 8px 14px; font-size: var(--fs-body-s); line-height: var(--lh-body-s);
 }
 #path-chips-container { padding-top: 2px; padding-bottom: 8px; }
 .path-catalog-section { padding: 2px 0 12px; }
 .path-catalog-section .pcs-head { padding: 2px 2px 10px; }
-.path-catalog-card { padding: 12px 14px; gap: 4px; }
+.path-catalog-card { padding: var(--sp-4); gap: 8px; min-height: 112px; }
 .path-empty-smart, .path-matched-bar, .path-focus-banner { margin-bottom: var(--space-2); }
 .path-empty-smart { padding: 16px 16px; }
 
@@ -390,10 +390,11 @@
 /* На широком экране кнопка «+» держится у края колонки, а не у края окна */
 .fab { right: max(24px, calc((100vw - var(--content-max)) / 2 + 16px)); }
 
-/* Уведомления вместо alert(): длинный текст переносится, а не обрезается */
+/* Уведомления вместо alert(): pill ≥44px, перенос длинного текста без обрезки */
 .toast {
-  white-space: normal; text-align: center; line-height: 1.35;
-  border-radius: 20px; padding: 10px 18px;
+  white-space: normal; text-align: center; line-height: var(--lh-body-s);
+  border-radius: var(--r-pill); padding: 10px 20px;
+  min-height: var(--tap-min);
   width: max-content; max-width: min(90vw, 440px);
   overflow: visible; text-overflow: clip;
 }
@@ -734,7 +735,8 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
 .read-hero-title { padding: 12px 16px; margin-bottom: 12px; text-align: center; }
 .read-hero-heading { margin-bottom: 0; }
 .detail-source-block { margin-top: 18px; }
-.detail-source-text { font-size: 13px; }
+.detail-source-block .dh-label { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-2); }
+.detail-source-text { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-2); }
 .tajweed-retry-link {
   background: transparent;
   border: none;
@@ -2112,9 +2114,16 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
 }
 
 @media (max-width: 480px) {
-  .modal-bg {
+  .modal-bg.is-sheet,
+  .modal-bg:has(.modal.scholar-modal, .modal.tajweed-guide-modal, .modal.tafsir-reader-modal, .modal.widgets-modal, .modal.share-app-modal) {
     align-items: flex-end;
     padding: 0;
+  }
+  .modal-bg:not(.is-sheet):not(:has(.modal.scholar-modal, .modal.tajweed-guide-modal, .modal.tafsir-reader-modal, .modal.widgets-modal, .modal.share-app-modal)) .modal {
+    width: 100%;
+    max-width: 420px;
+    border-radius: var(--r-sheet);
+    padding: var(--sp-6);
   }
   .modal.scholar-modal,
   .modal.tajweed-guide-modal,
@@ -2727,15 +2736,20 @@ body.widget-mode > .install-banner {
   margin-bottom: var(--space-3);
 }
 .mem-step-chip {
-  min-width: 34px;
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 9px;
-  border: 1px solid var(--card-outline);
-  background: var(--card2);
-  color: var(--text);
-  font-size: 12.5px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  height: auto;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-body-s);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   transition: background .16s ease, border-color .16s ease, color .16s ease;
 }
@@ -3102,19 +3116,19 @@ body.widget-mode > .install-banner {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
-  padding: 9px 14px;
-  border-radius: 12px;
-  border: 1.5px solid var(--border);
-  background: var(--card2);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  min-height: var(--tap-min);
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-body-s);
+  font-weight: 600;
   cursor: pointer;
   transition: border-color .16s ease, transform .1s var(--ease-out);
 }
 .mem-reset-btn:hover {
-  border-color: var(--nav-active-border);
+  border-color: var(--gold);
 }
 .mem-reset-btn:active {
   transform: scale(.97);
@@ -3131,26 +3145,28 @@ body.widget-mode > .install-banner {
   position: relative;
 }
 .library-search-wrap input {
-  padding-right: 40px;
+  padding-right: 48px;
 }
 .library-clear-btn {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 2px;
   transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   border-radius: 50%;
-  border: none;
-  background: var(--card2);
-  color: var(--muted);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  color: var(--text-2);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
 .library-clear-btn:hover {
-  color: var(--text);
+  color: var(--text-1);
 }
 .library-filter-chips {
   padding: 0;
@@ -4189,7 +4205,7 @@ h1, h2, h3, .sec-title, .card-title { text-wrap: balance; }
 /* 2. Зоны нажатия не меньше 44 px (требование P3 / Apple HIG / Material) */
 .filter-chip, .path-chip, .seg button { min-height: var(--tap-min); }
 .filter-chip { padding-left: 14px; padding-right: 14px; display: inline-flex; align-items: center; }
-input[type="search"], input[type="text"], input[type="number"], input[type="time"], select, .sort-select { min-height: var(--tap-min); }
+input[type="search"], input[type="text"], input[type="number"], input[type="time"], select, .sort-select, .search-wrap input, #global-search-input { min-height: var(--tap-min); }
 .star-btn { min-width: var(--tap-min); min-height: var(--tap-min); }
 .sgc-close { width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); min-height: var(--tap-min); }
 .btn.btn-inline, .btn-inline { min-height: var(--tap-min); }
@@ -4350,8 +4366,8 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
 }
 .library-clear-btn,
 .path-clear-btn {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
 }
 .modal.tajweed-modal .tm-head {
   min-height: 52px;
@@ -4394,8 +4410,8 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
 }
 .cal-nav button,
 .next-toast .nt-btn {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
 }
 .prog-tabs button,
 .preset-chip {
@@ -5499,6 +5515,9 @@ html:not(.is-debug) .is-dev-debug-only {
 .modal-bottom-sheet {
   width: 100%;
   max-width: 560px;
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   padding: var(--sp-3) var(--sp-5) calc(var(--sp-6) + var(--safe-bottom));
   background: var(--surface-1);
@@ -7020,5 +7039,475 @@ html:not(.is-debug) .is-dev-debug-only {
     animation-duration: var(--dur-reduced) !important;
     transform: none !important;
   }
+  .skeleton,
+  .skeleton-line,
+  .uk-skel-line {
+    animation: none !important;
+  }
 }
+
+/* ---------- 38. TZ-6 CHECKPOINT D (P9-P12): PATH, LIBRARY, TASBIH, MEMORIZE, OVERLAYS ---------- */
+/* P9: 3-step first-visit Path guide & scholar controls >=44px */
+.path-intro-steps {
+  list-style: none;
+  margin: var(--sp-3) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.path-intro-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+}
+
+.pis-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-round);
+  background: var(--gold-weak);
+  color: var(--gold-fg);
+  border: 1px solid var(--nav-active-border);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pis-text {
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  color: var(--text-1);
+}
+
+.sgc-foot {
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.path-scholar-group + .path-scholar-group {
+  margin-top: var(--sp-4);
+}
+
+.psg-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-title-s);
+  line-height: var(--lh-title-s);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+  margin: 0 0 var(--sp-2);
+}
+
+.psg-count {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-bold);
+  color: var(--gold-fg);
+  background: var(--gold-weak);
+  border: 1px solid var(--nav-active-border);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+.psc-life,
+.pfb-life,
+.pfb-fullname {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-2);
+}
+
+.psc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: auto;
+  padding-top: var(--sp-1);
+  width: 100%;
+}
+
+.psc-btn {
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.psc-btn-accent {
+  border-color: var(--nav-active-border);
+  background: var(--gold-weak);
+  color: var(--gold-fg);
+}
+
+.pfb-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.pfb-bio-btn {
+  margin: 0 !important;
+  width: auto !important;
+}
+
+.path-rel-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.path-rel-row {
+  min-height: var(--row-min-h);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.path-rel-row:hover {
+  border-color: var(--gold);
+}
+
+.path-rel-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  font-weight: var(--fw-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.path-rel-chip {
+  flex-shrink: 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--gold-fg);
+  background: var(--gold-weak);
+  border: 1px solid var(--nav-active-border);
+  border-radius: var(--r-pill);
+  padding: 2px 8px;
+}
+
+/* P10: Library unified cards & detail typography */
+#library-dua-list,
+#library-hadith-list {
+  gap: var(--sp-3);
+}
+
+#library-dua-list .content-card,
+#library-hadith-list .content-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e1);
+  margin-bottom: 0;
+  padding: var(--sp-5);
+}
+
+#library-dua-list .c-title,
+#library-hadith-list .c-title {
+  font-size: var(--fs-title-s);
+  line-height: var(--lh-title-s);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+}
+
+#library-dua-list .c-sub,
+#library-hadith-list .c-sub {
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  color: var(--text-2);
+}
+
+#library-dua-list .c-tr,
+#library-hadith-list .c-tr {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-1);
+}
+
+#screen-dua-detail .detail-hero,
+#screen-hadith-detail .detail-hero {
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e1);
+}
+
+#screen-dua-detail .read-ayah,
+#screen-hadith-detail .read-ayah {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+}
+
+#screen-dua-detail .read-ayah-ar,
+#screen-hadith-detail .read-ayah-ar {
+  line-height: 2.1;
+}
+
+#screen-dua-detail .read-ayah-trn,
+#screen-hadith-detail .read-ayah-trn {
+  font-size: var(--fs-body-lg);
+  line-height: var(--lh-body-lg);
+  color: var(--text-1);
+}
+
+/* P11: Counter meta chips & Memorize unified cards */
+.counter-meta-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+.counter-target-chip,
+.counter-vibrate-btn {
+  min-height: var(--tap-min);
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-1);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  margin: 0;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+
+.counter-target-chip {
+  color: var(--gold-fg);
+  border-color: var(--nav-active-border);
+  background: var(--gold-weak);
+}
+
+.counter-vibrate-btn[aria-pressed="true"] {
+  color: var(--gold-fg);
+  border-color: var(--nav-active-border);
+}
+
+.counter-target-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+@media (max-width: 380px) {
+  .counter-target-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.counter-preset-btn {
+  min-height: var(--tap-min);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-body-s);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.counter-preset-btn.active {
+  background: var(--gold-weak);
+  border-color: var(--gold);
+  color: var(--gold-fg);
+}
+
+.counter-custom-row {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.counter-custom-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.counter-custom-row .btn {
+  width: auto;
+  margin: 0;
+  min-height: var(--tap-min);
+  padding: 10px 18px;
+}
+
+.mem-block {
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e1);
+}
+
+.mem-block .mb-ar {
+  line-height: 2.1;
+}
+
+/* P12: Overlays, Empty, Error & Skeleton patterns */
+.modal-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+.modal-actions-row .btn {
+  width: auto;
+  min-width: 112px;
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 10px 18px;
+}
+
+.empty-state,
+.error-state {
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  padding: var(--sp-6) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-2);
+  box-shadow: var(--e1);
+}
+
+.empty-state-ico,
+.error-state-ico {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-fg);
+}
+
+.error-state-ico {
+  color: var(--danger-text);
+}
+
+.empty-state-ico .ico,
+.error-state-ico .ico {
+  width: 40px;
+  height: 40px;
+}
+
+.empty-state-title,
+.error-state-title {
+  font-size: var(--fs-title-s);
+  line-height: var(--lh-title-s);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+}
+
+.empty-state-sub,
+.error-state-sub {
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  color: var(--text-2);
+  max-width: 34ch;
+}
+
+.empty-state .btn,
+.error-state .btn {
+  width: auto;
+  min-height: var(--tap-min);
+  margin: var(--sp-2) 0 0;
+  padding: 10px 18px;
+}
+
+.skeleton-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  box-shadow: var(--e1);
+}
+
+.skeleton,
+.skeleton-line {
+  height: 14px;
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border-subtle) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: iqraSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-line.is-title {
+  height: 20px;
+  width: 65%;
+}
+
+.skeleton-line.is-short {
+  width: 42%;
+}
+
+.skeleton-line.is-wide {
+  width: 90%;
+}
+
+@keyframes iqraSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 

@@ -125,7 +125,13 @@ function renderQuranList() {
   }
 
   if (!items.length && quranFilter !== 'ruqyah' && !verseRef) {
-    el.innerHTML = state.quran.length ? '<div class="empty">Ничего не найдено</div>' : '<div class="empty">Пока нет текстов</div>';
+    el.innerHTML = (typeof renderEmptyStateHtml === 'function')
+      ? renderEmptyStateHtml({
+          icon: '#i-book',
+          title: state.quran.length ? 'Ничего не найдено' : 'Пока нет текстов',
+          subtitle: state.quran.length ? 'Попробуйте номер суры, формат 2:255 или другой запрос.' : 'Тексты появятся после загрузки.'
+        })
+      : (state.quran.length ? '<div class="empty">Ничего не найдено</div>' : '<div class="empty">Пока нет текстов</div>');
     return;
   }
 

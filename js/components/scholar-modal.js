@@ -31,12 +31,16 @@ function _scholarNotice(text) {
   modalBg.style.backgroundColor = '';
   modalBg.style.backdropFilter = '';
   modalBg.style.webkitBackdropFilter = '';
+  modalContent.setAttribute('role', 'dialog');
+  modalContent.setAttribute('aria-modal', 'true');
+  modalContent.setAttribute('tabindex', '-1');
   modalContent.innerHTML =
     '<div class="sm-drag"></div>' +
     '<div class="sm-notice-avatar"><svg class="ico ico-lg"><use href="#i-info"/></svg></div>' +
     '<h2 class="sm-notice-title">Справка</h2>' +
     '<p class="sm-notice-text">' + esc(text) + '</p>' +
     '<button type="button" class="btn secondary sm-close-btn" onclick="closeModal()">Закрыть</button>';
+  modalBg.setAttribute('aria-hidden', 'false');
   modalBg.classList.add('active');
 }
 
@@ -153,5 +157,9 @@ window.openScholarInfo = function(scholarId) {
       '<button type="button" class="btn secondary sm-close-btn" onclick="closeModal()">Закрыть</button>' +
     '</div>';
 
+  modalContent.setAttribute('role', 'dialog');
+  modalContent.setAttribute('aria-modal', 'true');
+  modalContent.setAttribute('tabindex', '-1');
+  modalBg.setAttribute('aria-hidden', 'false');
   modalBg.classList.add('active');
 };

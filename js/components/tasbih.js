@@ -77,10 +77,18 @@ function renderTasbih() {
   container.innerHTML = '';
   
   if (!items.length) { 
-    const empty = document.createElement('div');
-    empty.className = 'empty';
-    empty.innerHTML = state.tasbihs.length ? 'Ничего не найдено' : 'Нет тасбихов.<br>Нажмите «＋», чтобы создать свой.';
-    container.appendChild(empty);
+    if (typeof renderEmptyStateHtml === 'function') {
+      container.innerHTML = renderEmptyStateHtml({
+        icon: '#i-misbaha',
+        title: state.tasbihs.length ? 'Ничего не найдено' : 'Нет тасбихов',
+        subtitle: state.tasbihs.length ? 'Попробуйте другой запрос в поиске.' : 'Нажмите «＋», чтобы создать свой тасбих.'
+      });
+    } else {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.innerHTML = state.tasbihs.length ? 'Ничего не найдено' : 'Нет тасбихов.<br>Нажмите «＋», чтобы создать свой.';
+      container.appendChild(empty);
+    }
     return; 
   }
 
@@ -250,7 +258,12 @@ function openCounter(id, showOpts) {
   document.getElementById('c-ar').textContent = t.arabic;
   document.getElementById('c-tr').textContent = t.transcription;
   document.getElementById('c-trn').textContent = t.translation;
-  document.getElementById('c-target').textContent = 'из ' + t.target;
+  const targetBtn = document.getElementById('c-target');
+  if (targetBtn) {
+    targetBtn.textContent = 'из ' + t.target;
+    targetBtn.setAttribute('aria-label', 'Цель цикла: ' + t.target + '. Нажмите, чтобы изменить');
+  }
+  syncCounterVibrateBtn();
   const dalilEl = document.getElementById('c-dalil');
   if (dalilEl) {
     if (t.dalil) {
@@ -275,6 +288,82 @@ function openCounter(id, showOpts) {
   updateCounterUI();
   showScreen('screen-counter', showOpts);
   if (state.settings.wakeLock) requestWakeLock();
+}
+
+function syncCounterVibrateBtn() {
+  var btn = document.getElementById('c-vibrate-btn');
+  var lbl = document.getElementById('c-vibrate-label');
+  var on = !(state && state.settings && state.settings.vibrate === false);
+  if (btn) {
+    btn.classList.toggle('is-off', !on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute('aria-label', on ? 'Виброотклик включён' : 'Виброотклик выключен');
+  }
+  if (lbl) lbl.textContent = on ? 'Вибро вкл' : 'Вибро выкл';
+}
+
+function toggleCounterVibrate() {
+  if (!state || !state.settings) return;
+  state.settings.vibrate = !(state.settings.vibrate !== false);
+  var optVib = document.getElementById('opt-vibrate');
+  if (optVib) optVib.checked = !!state.settings.vibrate;
+  save();
+  syncCounterVibrateBtn();
+  if (state.settings.vibrate) {
+    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') IqraPlatform.safeVibrate(12);
+    else if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(12);
+  }
+  if (typeof showMarkToast === 'function') {
+    showMarkToast(state.settings.vibrate ? 'Виброотклик включён' : 'Виброотклик выключен');
+  }
+}
+
+function applyCounterTarget(val) {
+  var t = activeId ? getById(activeId) : null;
+  if (!t) return;
+  var maxTarget = (typeof LIMITS !== 'undefined' && LIMITS.targetMax) ? LIMITS.targetMax : 99999;
+  var nextTarget = Math.max(1, Math.min(maxTarget, parseInt(val, 10) || 33));
+  t.target = nextTarget;
+  if (t.current >= t.target) t.current = 0;
+  save();
+  var targetBtn = document.getElementById('c-target');
+  if (targetBtn) {
+    targetBtn.textContent = 'из ' + t.target;
+    targetBtn.setAttribute('aria-label', 'Цель цикла: ' + t.target + '. Нажмите, чтобы изменить');
+  }
+  updateCounterUI();
+  if (typeof closeModal === 'function') closeModal();
+  if (typeof showMarkToast === 'function') showMarkToast('Цель цикла: ' + t.target);
+}
+
+function openCounterTargetSheet() {
+  if (typeof showModal !== 'function' || !activeId) return;
+  var t = getById(activeId);
+  if (!t) return;
+  var presets = [33, 99, 100, 1000];
+  var maxTarget = (typeof LIMITS !== 'undefined' && LIMITS.targetMax) ? LIMITS.targetMax : 99999;
+  var presetsHtml = presets.map(function (n) {
+    var activeCls = (Number(t.target) === n) ? ' active' : '';
+    return '<button type="button" class="counter-preset-btn' + activeCls + '" onclick="applyCounterTarget(' + n + ')">' + n + '</button>';
+  }).join('');
+  showModal(
+    '<div class="modal-head">' +
+      '<div>' +
+        '<div class="modal-kicker">Тасбих · Настройка цикла</div>' +
+        '<div class="modal-title">Цель цикла счётчика</div>' +
+      '</div>' +
+      '<button type="button" class="modal-x" onclick="closeModal()" aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="modal-body-pad">' +
+      '<div class="counter-target-presets" role="group" aria-label="Готовые значения цели">' + presetsHtml + '</div>' +
+      '<label for="c-custom-target" class="modal-sub" style="display:block;margin-bottom:8px;">Или введите своё число (до ' + maxTarget + '):</label>' +
+      '<div class="counter-custom-row">' +
+        '<input id="c-custom-target" type="number" min="1" max="' + maxTarget + '" inputmode="numeric" value="' + escAttr(t.target) + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();applyCounterTarget(this.value);}">' +
+        '<button type="button" class="btn" onclick="applyCounterTarget(document.getElementById(\'c-custom-target\').value)">Сохранить</button>' +
+      '</div>' +
+    '</div>',
+    { variant: 'sheet' }
+  );
 }
 
 function updateCounterUI() {
@@ -384,3 +473,7 @@ async function deleteCurrent() {   if (!editingId) return;   if (!await confirmA
 
 window.copyCurrent = copyCurrent;
 window.setTargetPreset = setTargetPreset;
+window.openCounterTargetSheet = openCounterTargetSheet;
+window.applyCounterTarget = applyCounterTarget;
+window.toggleCounterVibrate = toggleCounterVibrate;
+window.syncCounterVibrateBtn = syncCounterVibrateBtn;

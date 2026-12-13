@@ -49,7 +49,8 @@
     'openUiKit', 'openUiKitSheetDemo', 'openUiKitModalDemo', 'setUiKitTheme', 'setUiKitArSize',
     'setUiKitTafsirTab', 'toggleUiKitToggleDemo', 'toggleUiKitChipDemo', 'setUiKitNavDemo',
     'toggleUiKitTrDemo', 'showUiKitToastDemo', 'returnToPreviousContext', 'dismissTafsirReturnBanner',
-    'navigateToAyahFromTafsir', 'filterSettingsRows'
+    'navigateToAyahFromTafsir', 'filterSettingsRows',
+    'openPathIntroSheet', 'openCounterTargetSheet', 'applyCounterTarget', 'toggleCounterVibrate'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

@@ -342,7 +342,7 @@ test('TZ-6 Step P1: UI Kit (#/ui-kit) renders all 14 token & component sections 
   assert.ok(bodyHtml.includes('4. Кнопки и 4 состояния'), 'renders buttons & 4 states');
   assert.ok(bodyHtml.includes('5. Карточка Surface 1 и строки ≥56px'), 'renders cards, rows & toggle');
   assert.ok(bodyHtml.includes('6. Сегменты, чипсы и модальные листы'), 'renders controls & overlay triggers');
-  assert.ok(bodyHtml.includes('7. Пустое состояние и Skeleton'), 'renders empty state & skeleton');
+  assert.ok(bodyHtml.includes('7. Пустое состояние, ошибка и Skeleton'), 'renders empty state, error & skeleton');
   assert.ok(bodyHtml.includes('8. Эталон карточки аята, тафсира и возврата'), 'renders canonical ayah, tafsir & return banner');
   assert.ok(bodyHtml.includes('navigateToAyahFromTafsir('), 'UI Kit sample tafsir links use navigateToAyahFromTafsir');
 
@@ -672,4 +672,99 @@ test('TZ-6 N1/N5/N6 Nav-Stack: inner scroll containers, reduced motion, and tab 
   assert.equal(scrQuran.classList.contains('active'), true, 'Re-tapping active tab pops back to root screen');
   assert.equal(qList.scrollTop, 340, 'Re-tapping active tab restores root list scrollTop');
 });
+
+test('TZ-6 P9-P12: Path 3-step guide, Tasbih target sheet & vibrate toggle, modal/toast/states & CSS guards', () => {
+  const indexHtml = fs.readFileSync(path.join(IQRA_ROOT, 'index.html'), 'utf8');
+  const compCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/components.css'), 'utf8');
+  const polishCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/polish.css'), 'utf8');
+
+  // P11: Counter SVG ring stroke-width=6 and interactive target/vibrate meta bar
+  assert.ok(indexHtml.includes('id="i-vibrate"'), 'SVG #i-vibrate symbol exists in index.html');
+  assert.ok(/circle class="ring-bg"[^>]*stroke-width="6"/.test(indexHtml), 'Counter ring-bg stroke-width is 6px');
+  assert.ok(/circle class="ring-fg" id="c-ring"[^>]*stroke-width="6"/.test(indexHtml), 'Counter ring-fg stroke-width is 6px');
+  assert.ok(indexHtml.includes('id="c-target"') && indexHtml.includes('openCounterTargetSheet'), 'Counter target chip opens target sheet');
+  assert.ok(indexHtml.includes('id="c-vibrate-btn"') && indexHtml.includes('toggleCounterVibrate'), 'Counter exposes vibration toggle button');
+
+  // P12: Overlay CSS invariants (solid scrim without blur, 44px pill toast, 85dvh bottom sheet, 1.4s skeleton shimmer)
+  assert.equal(/\.modal-bg[\s\S]*?backdrop-filter:\s*blur/i.test(compCss), false, 'modal-bg has zero backdrop-filter blur');
+  assert.equal(/\.toast\b[^}]*backdrop-filter:\s*blur/i.test(compCss), false, 'toast has zero backdrop-filter blur');
+  assert.ok(/\.modal-bottom-sheet[\s\S]*max-height:\s*85dvh/.test(polishCss), 'Bottom sheet caps height at 85dvh');
+  assert.ok(/\.toast\s*\{[\s\S]*min-height:\s*var\(--tap-min\)/.test(compCss), 'Toast satisfies 44px min-height');
+  assert.ok(polishCss.includes('iqraSkeletonShimmer') && polishCss.includes('1.4s'), 'Skeleton shimmer animates at 1.4s');
+  assert.ok(compCss.includes('--fs-num') || compCss.includes('font-size: 72px'), 'Counter numeral uses 72px hero size');
+
+  // Functional sandbox checks for P9 guide, P11 tasbih target/vibrate, and P12 helpers
+  const { sandbox, getEl } = createDomSandbox();
+  sandbox.DEFAULT_QURAN = [];
+  sandbox.DEFAULT_DUAS = [];
+  sandbox.DEFAULT_HADITHS = [];
+  sandbox.DEFAULT_TASBIHS = [];
+  sandbox.DEFAULT_SETTINGS = { dailyGoal: 100, vibrate: true, wakeLock: false };
+  sandbox.state = {
+    settings: { dailyGoal: 100, vibrate: true, wakeLock: false, seenGuides: {} },
+    migrations: { onboarded: true },
+    history: {},
+    tasbihs: [{ id: 't1', arabic: 'سُبْحَانَ اللَّهِ', transcription: 'Субхана-Ллах', translation: 'Слава Аллаху', target: 33, current: 5, cycles: 0 }],
+    quran: [], duas: [], hadiths: [],
+  };
+  sandbox.LIMITS = { targetMax: 99999, tasbihs: 50, textLen: 500 };
+  sandbox.save = () => {};
+  sandbox.showScreen = () => {};
+  sandbox.todayKey = () => '2026-12-13';
+  sandbox.addToHistory = () => {};
+  sandbox.getById = (id: string) => sandbox.state.tasbihs.find((x: any) => x.id === id) || null;
+  sandbox.requestWakeLock = () => {};
+  sandbox.IqraArchitecture = {
+    SCREEN_GUIDES: {
+      path: {
+        title: 'Как устроен раздел «Путь»',
+        items: ['Шаг первый', 'Шаг второй', 'Шаг третий'],
+      },
+    },
+  };
+
+  sandbox.document.readyState = 'loading';
+  loadScript('js/app.js', sandbox);
+  loadScript('js/components/guide.js', sandbox);
+  loadScript('js/components/tasbih.js', sandbox);
+
+  // Check P9 3-step guide & intro sheet
+  sandbox.renderScreenGuideSlot('path');
+  const guideHtml = getEl('guide-slot-path').innerHTML;
+  assert.ok(guideHtml.includes('path-intro-steps') && guideHtml.includes('pis-badge'), 'Path guide renders 3-step numbered intro');
+  assert.ok(guideHtml.includes('openPathIntroSheet()'), 'Path guide offers Подробнее bottom sheet');
+
+  sandbox.openPathIntroSheet();
+  const mc = getEl('modal-content');
+  const bg = getEl('modal-bg');
+  assert.equal(bg.classList.contains('is-sheet'), true, 'Path intro opens as bottom sheet');
+  assert.ok(mc.innerHTML.includes('sheet-handle'), 'showModal auto-prepends .sheet-handle on sheet variant');
+  assert.equal(mc.getAttribute('role'), 'dialog');
+  assert.equal(mc.getAttribute('aria-modal'), 'true');
+  sandbox.closeModal();
+  assert.equal(bg.classList.contains('active'), false, 'closeModal closes active modal');
+
+  // Check P11 counter target sheet, applyCounterTarget, toggleCounterVibrate
+  sandbox.openCounter('t1');
+  assert.equal(getEl('c-target').textContent, 'из 33');
+  assert.equal(getEl('c-vibrate-btn').getAttribute('aria-pressed'), 'true');
+  sandbox.toggleCounterVibrate();
+  assert.equal(sandbox.state.settings.vibrate, false, 'toggleCounterVibrate toggles state.settings.vibrate');
+  assert.equal(getEl('c-vibrate-btn').getAttribute('aria-pressed'), 'false');
+
+  sandbox.openCounterTargetSheet();
+  assert.ok(mc.innerHTML.includes('applyCounterTarget(99)'), 'Target sheet renders 33/99/100/1000 presets');
+  sandbox.applyCounterTarget(99);
+  assert.equal(sandbox.state.tasbihs[0].target, 99);
+  assert.equal(getEl('c-target').textContent, 'из 99');
+
+  // Check P12 shared state builders
+  const emptyHtml = sandbox.renderEmptyStateHtml({ title: 'Пусто', subtitle: 'Описание' });
+  const errHtml = sandbox.renderErrorStateHtml({ title: 'Ошибка', retryOnclick: 'foo()' });
+  const skelHtml = sandbox.renderSkeletonListHtml(3);
+  assert.ok(emptyHtml.includes('class="empty-state"') && emptyHtml.includes('Пусто'));
+  assert.ok(errHtml.includes('class="error-state"') && errHtml.includes('Повторить'));
+  assert.equal((skelHtml.match(/skeleton-card/g) || []).length, 3);
+});
+
 

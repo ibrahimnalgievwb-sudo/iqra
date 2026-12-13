@@ -40,7 +40,12 @@ function _duaMatchesFilter(d, filterKey) {
 function renderDuaList() {
   const el = document.getElementById('library-dua-list');
   if (!el) return;
-  if (!state.duas.length) { el.innerHTML = '<div class="empty">Пока нет дуа</div>'; return; }
+  if (!state.duas.length) {
+    el.innerHTML = (typeof renderEmptyStateHtml === 'function')
+      ? renderEmptyStateHtml({ icon: '#i-dua', title: 'Пока нет дуа', subtitle: 'Тексты появятся после загрузки базы.' })
+      : '<div class="empty">Пока нет дуа</div>';
+    return;
+  }
 
   var qEl = document.getElementById('library-search');
   var rawQ = qEl ? (qEl.value || '').trim() : '';
@@ -58,7 +63,14 @@ function renderDuaList() {
   });
 
   if (!items.length) {
-    el.innerHTML = '<div class="empty">Ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button></div>';
+    el.innerHTML = (typeof renderEmptyStateHtml === 'function')
+      ? renderEmptyStateHtml({
+          icon: '#i-dua',
+          title: 'Ничего не найдено',
+          subtitle: 'Измените поисковый запрос или сбросьте выбранный фильтр.',
+          actionHtml: '<button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button>'
+        })
+      : '<div class="empty">Ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button></div>';
     return;
   }
 

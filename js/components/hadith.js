@@ -43,7 +43,12 @@ function _hadithMatchesFilter(h, filterKey) {
 function renderHadithList() {
   const el = document.getElementById('library-hadith-list');
   if (!el) return;
-  if (!state.hadiths.length) { el.innerHTML = '<div class="empty">Пока нет хадисов</div>'; return; }
+  if (!state.hadiths.length) {
+    el.innerHTML = (typeof renderEmptyStateHtml === 'function')
+      ? renderEmptyStateHtml({ icon: '#i-scroll', title: 'Пока нет хадисов', subtitle: 'Тексты появятся после загрузки базы.' })
+      : '<div class="empty">Пока нет хадисов</div>';
+    return;
+  }
 
   var qEl = document.getElementById('library-search');
   var rawQ = qEl ? (qEl.value || '').trim() : '';
@@ -61,7 +66,14 @@ function renderHadithList() {
   });
 
   if (!items.length) {
-    el.innerHTML = '<div class="empty">Ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button></div>';
+    el.innerHTML = (typeof renderEmptyStateHtml === 'function')
+      ? renderEmptyStateHtml({
+          icon: '#i-scroll',
+          title: 'Ничего не найдено',
+          subtitle: 'Измените поисковый запрос или сбросьте выбранный фильтр.',
+          actionHtml: '<button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button>'
+        })
+      : '<div class="empty">Ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button></div>';
     return;
   }
 

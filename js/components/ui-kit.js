@@ -278,7 +278,7 @@
   function _renderEmptyAndSkeletonSection() {
     return '<section class="uk-section" aria-labelledby="uk-sec-states">' +
       '<div class="uk-sec-head">' +
-        '<h2 id="uk-sec-states" class="uk-sec-title">7. Пустое состояние и Skeleton</h2>' +
+        '<h2 id="uk-sec-states" class="uk-sec-title">7. Пустое состояние, ошибка и Skeleton</h2>' +
         '<p class="uk-sec-sub">Уважает prefers-reduced-motion</p>' +
       '</div>' +
       '<div class="uk-grid-2">' +
@@ -294,6 +294,12 @@
           '<div class="uk-skel-line uk-skel-w75"></div>' +
           '<div class="uk-skel-line uk-skel-w40"></div>' +
         '</div>' +
+      '</div>' +
+      '<div class="error-state" role="alert" style="margin-top:12px;">' +
+        '<div class="es-icon" aria-hidden="true"><svg class="ico ico-lg"><use href="#i-info"/></svg></div>' +
+        '<div class="es-title">Не удалось загрузить аудио</div>' +
+        '<div class="es-sub">Проверьте подключение к сети и попробуйте снова.</div>' +
+        '<div class="es-actions"><button type="button" class="btn secondary btn-inline" data-click=\'[["showUiKitToastDemo","Повторная попытка…"]]\'>Повторить</button></div>' +
       '</div>' +
     '</section>';
   }

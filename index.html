@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = 'd20240164a51';
+  window.IQRA_BUILD_HASH = '98c3e856c2ee';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -205,6 +205,7 @@
   <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
   <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
   <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-vibrate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 8v8"/><path d="M21 8v8"/></symbol>
 </svg>
 
 <div class="screen active" id="screen-dashboard">
@@ -296,12 +297,15 @@
     <div class="trn" id="c-trn"></div>
     <div class="ring-wrap" id="c-ring-wrap">
       <svg viewBox="0 0 100 100">
-        <circle class="ring-bg" cx="50" cy="50" r="44" fill="none" stroke-width="5"/>
-        <circle class="ring-fg" id="c-ring" cx="50" cy="50" r="44" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/>
+        <circle class="ring-bg" cx="50" cy="50" r="44" fill="none" stroke-width="6"/>
+        <circle class="ring-fg" id="c-ring" cx="50" cy="50" r="44" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/>
       </svg>
       <div class="num" id="c-num">0</div>
     </div>
-    <div class="target-label" id="c-target">из 33</div>
+    <div class="counter-meta-bar" data-click='["@stop"]'>
+      <button type="button" class="counter-target-chip" id="c-target" data-click='[["openCounterTargetSheet"]]' aria-label="Изменить цель цикла">из 33</button>
+      <button type="button" class="counter-vibrate-btn" id="c-vibrate-btn" data-click='[["toggleCounterVibrate"]]' aria-pressed="true" aria-label="Виброотклик"><svg class="ico ico-sm"><use href="#i-vibrate"/></svg><span id="c-vibrate-label">Вибро вкл</span></button>
+    </div>
     <div class="cycles" id="c-cycles">Циклов: 0</div>
     <div id="c-dalil" class="counter-dalil-slot" data-click='["@stop"]'></div>
     <div id="counter-ecosystem" class="counter-ecosystem" data-click='["@stop"]'></div>

@@ -294,10 +294,14 @@ function _renderScholarCard(sc) {
   var clickPrimary = sc.count > 0
     ? 'setPathTag(\'scholar:' + escAttr(sc.id) + '\')'
     : 'openScholarInfo(\'' + escAttr(sc.id) + '\')';
+  var icoId = sc.type === 'companion' ? '#i-scroll' : (sc.type === 'tabii' ? '#i-book' : '#i-info');
   return (
     '<div class="path-catalog-card path-scholar-card" role="button" tabindex="0" onclick="' + clickPrimary + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();' + clickPrimary + '}">' +
       '<div class="pcc-top">' +
-        '<span class="pcc-title">' + esc(sc.name) + '</span>' +
+        '<span class="pcc-head-left">' +
+          '<svg class="ico pcc-icon" aria-hidden="true"><use href="' + icoId + '"/></svg>' +
+          '<span class="pcc-title">' + esc(sc.name) + '</span>' +
+        '</span>' +
         '<span class="pcc-count" title="Связанных материалов в приложении">' + sc.count + '</span>' +
       '</div>' +
       (sc.lifespan ? '<div class="psc-life">' + esc(sc.lifespan) + '</div>' : '') +
@@ -358,7 +362,10 @@ function renderIdlePathOverview(ctxOrIndex, mode) {
           moods.map(function (m) {
             return '<button type="button" class="path-catalog-card" onclick="setPathTag(\'' + escAttr(m.title) + '\')">' +
               '<div class="pcc-top">' +
-                '<span class="pcc-title">' + esc(m.title) + '</span>' +
+                '<span class="pcc-head-left">' +
+                  '<svg class="ico pcc-icon" aria-hidden="true"><use href="#i-compass"/></svg>' +
+                  '<span class="pcc-title">' + esc(m.title) + '</span>' +
+                '</span>' +
                 '<span class="pcc-count">' + m.count + '</span>' +
               '</div>' +
               '<div class="pcc-desc">' + esc(m.description) + '</div>' +
@@ -380,7 +387,10 @@ function renderIdlePathOverview(ctxOrIndex, mode) {
           themes.map(function (th) {
             return '<button type="button" class="path-catalog-card" onclick="setPathTag(\'' + escAttr(th.title) + '\')">' +
               '<div class="pcc-top">' +
-                '<span class="pcc-title">' + esc(th.title) + '</span>' +
+                '<span class="pcc-head-left">' +
+                  '<svg class="ico pcc-icon" aria-hidden="true"><use href="#i-bookmark"/></svg>' +
+                  '<span class="pcc-title">' + esc(th.title) + '</span>' +
+                '</span>' +
                 '<span class="pcc-count">' + th.count + '</span>' +
               '</div>' +
               '<div class="pcc-desc">' + esc(th.description) + '</div>' +
@@ -903,18 +913,29 @@ function renderPath() {
   var finalItems = queryRes.items || [];
 
   if (!finalItems.length) {
-    resultsEl.innerHTML = bannerHtml + matchedBar +
-      '<div class="path-empty">' +
-        'По вашему запросу в этом фильтре ничего не найдено.' +
-        (typeFilter !== 'all' ? '<br>Попробуйте переключить тип источника на «Всё».' : '<br>Попробуйте другое слово или выберите тему ниже.') +
-        '<div class="path-fallback" style="justify-content:center;margin-top:16px;">' +
-          (typeFilter !== 'all' ? '<button type="button" class="path-chip active" onclick="setPathTypeFilter(\'all\')">Показать всё</button>' : '') +
-          '<button type="button" class="path-chip" onclick="openPathFilter(\'mood\',\'Тревога\')">Тревога</button>' +
-          '<button type="button" class="path-chip" onclick="openPathFilter(\'theme\',\'Единобожие\')">Единобожие</button>' +
-          '<button type="button" class="path-chip" onclick="openPathFilter(\'scholar\',\'scholar:ibn_kathir\')">Ибн Касир</button>' +
-          '<button type="button" class="path-chip" onclick="switchTab(\'quran\')">Открыть Коран</button>' +
-        '</div>' +
+    var emptySub = typeFilter !== 'all'
+      ? 'Попробуйте переключить тип источника на «Всё».'
+      : 'Попробуйте другое слово или выберите тему ниже.';
+    var fallbackHtml =
+      '<div class="path-fallback" style="justify-content:center;margin-top:4px;">' +
+        (typeFilter !== 'all' ? '<button type="button" class="path-chip active" onclick="setPathTypeFilter(\'all\')">Показать всё</button>' : '') +
+        '<button type="button" class="path-chip" onclick="openPathFilter(\'mood\',\'Тревога\')">Тревога</button>' +
+        '<button type="button" class="path-chip" onclick="openPathFilter(\'theme\',\'Единобожие\')">Единобожие</button>' +
+        '<button type="button" class="path-chip" onclick="openPathFilter(\'scholar\',\'scholar:ibn_kathir\')">Ибн Касир</button>' +
+        '<button type="button" class="path-chip" onclick="switchTab(\'quran\')">Открыть Коран</button>' +
       '</div>';
+    resultsEl.innerHTML = bannerHtml + matchedBar +
+      ((typeof renderEmptyStateHtml === 'function')
+        ? renderEmptyStateHtml({
+            icon: '#i-compass',
+            title: 'Ничего не найдено',
+            subtitle: emptySub,
+            actionHtml: fallbackHtml
+          })
+        : ('<div class="path-empty">' +
+            'По вашему запросу в этом фильтре ничего не найдено.<br>' + esc(emptySub) +
+            fallbackHtml +
+          '</div>'));
     return;
   }
 

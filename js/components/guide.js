@@ -34,6 +34,34 @@ function renderScreenGuideSlot(screenKey) {
     return;
   }
 
+  if (screenKey === 'path') {
+    var steps = cfg.items.slice(0, 3).map(function (line, idx) {
+      return '<li class="path-intro-step">' +
+        '<span class="pis-badge" aria-hidden="true">' + (idx + 1) + '</span>' +
+        '<span class="pis-text">' + esc(line) + '</span>' +
+      '</li>';
+    }).join('');
+    slot.innerHTML =
+      '<aside class="screen-guide-card path-intro-card" aria-label="Как пользоваться разделом Путь">' +
+        '<div class="sgc-head">' +
+          '<div class="sgc-title-wrap">' +
+            '<svg class="ico ico-sm sgc-ico"><use href="#i-compass"/></svg>' +
+            '<span class="sgc-kicker">3 шага · Умная книга</span>' +
+          '</div>' +
+          '<button type="button" class="sgc-close" onclick="dismissScreenGuide(\'path\')" aria-label="Скрыть подсказку">' +
+            '<svg class="ico ico-sm"><use href="#i-x"/></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div class="sgc-title">' + esc(cfg.title) + '</div>' +
+        '<ol class="path-intro-steps">' + steps + '</ol>' +
+        '<div class="sgc-foot">' +
+          '<button type="button" class="btn secondary btn-inline" onclick="openPathIntroSheet()">Подробнее</button>' +
+          '<button type="button" class="btn secondary btn-inline sgc-ok" onclick="dismissScreenGuide(\'path\')">Понятно</button>' +
+        '</div>' +
+      '</aside>';
+    return;
+  }
+
   var itemsHtml = cfg.items.map(function (line) {
     return '<li>' + esc(line) + '</li>';
   }).join('');
@@ -56,6 +84,41 @@ function renderScreenGuideSlot(screenKey) {
       '</div>' +
     '</aside>';
 }
+
+function openPathIntroSheet() {
+  if (typeof showModal !== 'function') return;
+  var cfg = _getGuideConfig('path');
+  var steps = (cfg && Array.isArray(cfg.items) && cfg.items.length)
+    ? cfg.items
+    : [
+        'Ищите по русским словам, арабскому тексту, темам и именам учёных.',
+        'Открывайте вкладку «Настроения» или «Темы», чтобы подобрать аяты, хадисы и дуа под текущее состояние.',
+        'Нажимайте на имена учёных и перекрёстные связи внутри карточек — они ведут прямо к источникам.'
+      ];
+  var listHtml = '<ol class="path-intro-steps">' + steps.slice(0, 3).map(function (line, idx) {
+    return '<li class="path-intro-step">' +
+      '<span class="pis-badge" aria-hidden="true">' + (idx + 1) + '</span>' +
+      '<span class="pis-text">' + esc(line) + '</span>' +
+    '</li>';
+  }).join('') + '</ol>';
+  showModal(
+    '<div class="modal-head">' +
+      '<div>' +
+        '<div class="modal-kicker">Умная книга · 3 шага</div>' +
+        '<div class="modal-title">' + esc((cfg && cfg.title) ? cfg.title : 'Как устроен раздел «Путь»') + '</div>' +
+      '</div>' +
+      '<button type="button" class="modal-x" onclick="closeModal()" aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="modal-body-pad">' +
+      listHtml +
+      '<div class="modal-actions-row" style="margin-top:16px">' +
+        '<button type="button" class="btn" onclick="dismissScreenGuide(\'path\');closeModal()">Понятно</button>' +
+      '</div>' +
+    '</div>',
+    { variant: 'sheet' }
+  );
+}
+window.openPathIntroSheet = openPathIntroSheet;
 
 function dismissScreenGuide(screenKey) {
   _activeManualGuide[screenKey] = false;
