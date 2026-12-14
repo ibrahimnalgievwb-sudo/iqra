@@ -80,6 +80,8 @@ function renderScreenGuideSlot(screenKey) {
       '<div class="sgc-title">' + esc(cfg.title) + '</div>' +
       '<ul class="sgc-list">' + itemsHtml + '</ul>' +
       '<div class="sgc-foot">' +
+        '<button type="button" class="btn secondary btn-inline" onclick="openScreenHelpSheet(\'' + escAttr(screenKey) + '\')">Подробнее</button>' +
+        '<button type="button" class="btn secondary btn-inline" onclick="skipScreenGuide(\'' + escAttr(screenKey) + '\')">Пропустить</button>' +
         '<button type="button" class="btn secondary btn-inline sgc-ok" onclick="dismissScreenGuide(\'' + escAttr(screenKey) + '\')">Понятно</button>' +
       '</div>' +
     '</aside>';
@@ -112,6 +114,7 @@ function openPathIntroSheet() {
     '<div class="modal-body-pad">' +
       listHtml +
       '<div class="modal-actions-row" style="margin-top:16px">' +
+        '<button type="button" class="btn secondary" onclick="closeModal();if(typeof openHelpArticle===\'function\')openHelpArticle(\'smart-book-path\')">Полная статья</button>' +
         '<button type="button" class="btn" onclick="dismissScreenGuide(\'path\');closeModal()">Понятно</button>' +
       '</div>' +
     '</div>',
@@ -132,9 +135,20 @@ function dismissScreenGuide(screenKey) {
   renderScreenGuideSlot(screenKey);
 }
 
-function toggleScreenGuide(screenKey) {
+function skipScreenGuide(screenKey) {
+  dismissScreenGuide(screenKey);
+}
+
+function toggleScreenGuide(screenKey, mode) {
+  if (mode !== 'card' && typeof openScreenHelpSheet === 'function') {
+    openScreenHelpSheet(screenKey);
+    return;
+  }
   var slot = document.getElementById('guide-slot-' + screenKey);
-  if (!slot) return;
+  if (!slot) {
+    if (typeof openScreenHelpSheet === 'function') openScreenHelpSheet(screenKey);
+    return;
+  }
   var currentlyVisible = slot.innerHTML.trim() !== '';
   if (currentlyVisible) {
     dismissScreenGuide(screenKey);
@@ -155,3 +169,4 @@ function resetAllScreenGuides() {
   }
   renderScreenGuideSlot('settings');
 }
+window.skipScreenGuide = skipScreenGuide;

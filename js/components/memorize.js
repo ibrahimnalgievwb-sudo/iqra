@@ -42,6 +42,7 @@ function openMemorizeFor(item) {
   if (!memorizeAyahs.length) { showMarkToast('Нет текста для заучивания', 3200); return; }
   memorizeStep = 0; memorizePhase = 'learn'; memorizeRevealed = false; memorizeHintWords = 0;
   renderMemorize();
+  if (typeof renderScreenGuideSlot === 'function') renderScreenGuideSlot('memorize');
   document.getElementById('memorize-mode').classList.add('active');
   if (typeof trackScreenView === 'function') {
     trackScreenView('memorize-mode', 'Заучивание · ' + (item.title || ''));

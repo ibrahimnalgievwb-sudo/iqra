@@ -217,7 +217,28 @@ function setSmartReminderEnabled(v) {
   if (typeof renderDashboard === 'function') renderDashboard();
 }
 
-function setSmartReminderNotify(v) {
+async function requestNotificationWithExplainer() {
+  if (!('Notification' in window)) return 'unsupported';
+  if (Notification.permission === 'granted') return 'granted';
+  if (Notification.permission === 'denied') return 'denied';
+  if (typeof confirmAsync === 'function') {
+    var agreed = await confirmAsync(
+      'Включить уведомления браузера?',
+      'Приложение сможет присылать тихие напоминания вне активной вкладки. Без разрешения карточка на главной продолжит работать.',
+      'Включить',
+      'Не сейчас'
+    );
+    if (!agreed) return 'declined';
+  }
+  try {
+    var perm = await Notification.requestPermission();
+    return perm || 'default';
+  } catch (e) {
+    return 'error';
+  }
+}
+
+async function setSmartReminderNotify(v) {
   var prefs = _ensureSmartPrefs();
   if (!prefs) return;
   if (!v) {
@@ -244,28 +265,14 @@ function setSmartReminderNotify(v) {
     prefs.browserNotify = false;
     save();
     renderSmartReminderSettings();
-    if (typeof showMarkToast === 'function') showMarkToast('Разрешите уведомления в настройках браузера', 3200);
+    if (typeof showMarkToast === 'function') showMarkToast('Уведомления запрещены. Включите их в настройках браузера.', 3200);
     return;
   }
-  try {
-    var req = Notification.requestPermission();
-    if (req && typeof req.then === 'function') {
-      req.then(function (perm) {
-        prefs.browserNotify = (perm === 'granted');
-        save();
-        renderSmartReminderSettings();
-        if (prefs.browserNotify && typeof checkReminders === 'function') checkReminders();
-      }).catch(function () {
-        prefs.browserNotify = false;
-        save();
-        renderSmartReminderSettings();
-      });
-    }
-  } catch (e) {
-    prefs.browserNotify = false;
-    save();
-    renderSmartReminderSettings();
-  }
+  var res = await requestNotificationWithExplainer();
+  prefs.browserNotify = (res === 'granted');
+  save();
+  renderSmartReminderSettings();
+  if (prefs.browserNotify && typeof checkReminders === 'function') checkReminders();
 }
 
 function setSmartReminderCategory(cat, v) {
@@ -320,9 +327,6 @@ function addReminder() {
   state.reminders.push({ time: t, on: true, lastFired: '', message: msg });
   if (mi) mi.value = '';
   save(); renderReminders(); showMarkToast('Напоминание добавлено');
-  if ('Notification' in window && Notification.permission === 'default') {
-    try { const p = Notification.requestPermission(); if (p && typeof p.catch === 'function') p.catch(function () {}); } catch (e) {}
-  }
 }
 function setReminderPreset(hhmm, msg) {
   if (!/^\d{2}:\d{2}$/.test(String(hhmm || ''))) return;
@@ -342,11 +346,8 @@ function setReminderPreset(hhmm, msg) {
   }
   save();
   renderReminders();
-  if ('Notification' in window && Notification.permission === 'default') {
-    try { const p = Notification.requestPermission(); if (p && typeof p.catch === 'function') p.catch(function () {}); } catch (e) {}
-  }
 }
-function testReminderNotification() {
+async function testReminderNotification() {
   var msg = 'Время зикра и чтения Корана (тестовое напоминание)';
   if (typeof showReminderToastBanner === 'function') {
     showReminderToastBanner(msg, { type: 'tab', id: 'tasbih' });
@@ -357,13 +358,10 @@ function testReminderNotification() {
     if (Notification.permission === 'granted') {
       try { new Notification('Iqra | Читай', { body: msg }); } catch (e) {}
     } else if (Notification.permission === 'default') {
-      try {
-        Notification.requestPermission().then(function (perm) {
-          if (perm === 'granted') {
-            try { new Notification('Iqra | Читай', { body: msg }); } catch (e) {}
-          }
-        }).catch(function () {});
-      } catch (e) {}
+      var perm = await requestNotificationWithExplainer();
+      if (perm === 'granted') {
+        try { new Notification('Iqra | Читай', { body: msg }); } catch (e) {}
+      }
     }
   }
 }
@@ -889,7 +887,7 @@ function importData(e) {
     }
     const validated = validateImport(parsed);
     if (!validated) { showMarkToast('Файл не похож на резервную копию', 3200); e.target.value = ''; return; }
-    if (!await confirmAsync('Импорт данных?', 'Текущие данные будут полностью заменены.', 'Импортировать', 'Отмена')) { e.target.value = ''; return; }
+    if (!await confirmAsync('Заменить текущие данные?', 'Существующие закладки, история и настройки будут заменены данными из файла.', 'Импортировать', 'Оставить')) { e.target.value = ''; return; }
     _applyValidatedBackup(validated, { navigateHome: true });
     if (typeof trackUmamiEvent === 'function') trackUmamiEvent('backup_imported', { source: 'file' });
     showMarkToast('Импортировано');
@@ -899,7 +897,7 @@ function importData(e) {
 }
 
 async function resetAll() {
-  if (!await confirmAsync('Удалить все данные?', 'Это необратимо. Резервную копию можно сохранить в Настройках перед сбросом.', 'Удалить всё', 'Отмена')) return;
+  if (!await confirmAsync('Удалить все данные?', 'Закладки, история и настройки сотрутся без восстановления. Сохраните файл заранее.', 'Удалить всё', 'Оставить')) return;
   try {
     var store = (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeStorage) ? IqraPlatform.safeStorage : localStorage;
     store.removeItem(STORAGE_KEY);
@@ -1034,9 +1032,9 @@ async function saveToCloudVault(forceNew) {
   if (!state.settings.syncPrefs.cloudConsent && typeof confirmAsync === 'function') {
     var consentOk = await confirmAsync(
       'Облачный сейф и приватность',
-      'Файловая копия надёжнее. Снимок прогресса (тасбих, закладки, настройки) будет отправлен без сквозного шифрования на внешний сервис textdb.dev под случайным ключом. Любой, у кого есть код сейфа, сможет прочитать или перезаписать снимок. Вы также можете использовать локальный файл (JSON) или автономный sync-код.',
-      'Подтвердить и сохранить',
-      'Отмена'
+      'Файловая копия надёжнее. Снимок отправится без сквозного шифрования на внешний сервис textdb.dev. Кто знает код, сможет открыть копию.',
+      'Сохранить',
+      'Оставить локально'
     );
     if (!consentOk) return;
     state.settings.syncPrefs.cloudConsent = true;
@@ -1108,9 +1106,9 @@ async function clearCloudVaultCode() {
   if (typeof confirmAsync === 'function') {
     var ok = await confirmAsync(
       'Отвязать облачный сейф?',
-      'Локальный код будет сброшен. При желании вы сможете отправить данные заново или использовать локальный файл.',
+      'Локальный код сейфа будет стёрт. Вы всегда сможете создать новый код или файл копии.',
       'Отвязать',
-      'Отмена'
+      'Оставить'
     );
     if (!ok) return;
   }
@@ -1182,10 +1180,10 @@ async function restoreFromCloudVault(codeArg) {
 
     if (typeof confirmAsync === 'function') {
       const ok = await confirmAsync(
-        'Загрузить из облака?',
-        'Текущие локальные данные будут заменены данными из облачного сейфа.',
+        'Загрузить данные из облака?',
+        'Текущие закладки, история и настройки на устройстве будут заменены копией из сейфа.',
         'Загрузить',
-        'Отмена'
+        'Оставить'
       );
       if (!ok) {
         _syncCloudVaultUI();

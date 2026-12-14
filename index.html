@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '0eaaba485113';
+  window.IQRA_BUILD_HASH = '0c575cbdfb39';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -721,10 +721,24 @@
       <div class="sg-title">Помощь и доверие</div>
       <div class="setting-row">
         <div>
+          <div class="lbl">Центр помощи</div>
+          <div class="sub">Инструкции по всем разделам, словарь терминов и что нового</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-help-center-btn" data-click='[["openHelpCenter"]]'>Открыть</button>
+      </div>
+      <div class="setting-row">
+        <div>
           <div class="lbl">Подсказки по разделам</div>
           <div class="sub">Показываются один раз при первом открытии вкладки</div>
         </div>
         <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["resetAllScreenGuides"]]'>Показать снова</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Знакомство с приложением</div>
+          <div class="sub">Краткое введение и быстрая настройка темы и шрифта</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-onboarding-btn" data-click='[["startOnboarding"]]'>Повторить</button>
       </div>
       <div class="setting-row">
         <div>
@@ -785,9 +799,10 @@
   <div class="fs-header">
     <button class="icon-btn ghost" data-click='[["closeMemorize"]]' aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button>
     <h2 id="mem-title">Заучивание</h2>
-    <div style="width:42px"></div>
+    <button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","memorize"]]' aria-label="Справка по заучиванию"><svg class="ico"><use href="#i-help"/></svg></button>
   </div>
   <div style="padding:12px 20px 0;"><div class="mem-progress"><div id="mem-progress-bar"></div></div></div>
+  <div style="padding:0 16px;"><div id="guide-slot-memorize"></div></div>
   <div class="fs-body" id="mem-body"></div>
   <div class="fs-nav">
     <button class="btn secondary" id="mem-prev" data-click='[["memPrev"]]'><svg class="ico ico-sm"><use href="#i-arrow-left"/></svg>Назад</button>
@@ -880,10 +895,10 @@
       <h1 class="ob-title">Размер арабского текста</h1>
       <p class="ob-text">Настройте удобный размер для чтения.</p>
       <div class="ob-options">
-        <button class="ob-option" data-ob-size="0.85" data-click='[["setOnboardingSize",0.85]]'>S</button>
-        <button class="ob-option" data-ob-size="1" data-click='[["setOnboardingSize",1]]'>M</button>
-        <button class="ob-option" data-ob-size="1.2" data-click='[["setOnboardingSize",1.2]]'>L</button>
-        <button class="ob-option" data-ob-size="1.45" data-click='[["setOnboardingSize",1.45]]'>XL</button>
+        <button class="ob-option" data-ob-size="0.85" data-click='[["setOnboardingSize",0.85]]'>Мелкий</button>
+        <button class="ob-option" data-ob-size="1" data-click='[["setOnboardingSize",1]]'>Обычный</button>
+        <button class="ob-option" data-ob-size="1.2" data-click='[["setOnboardingSize",1.2]]'>Крупный</button>
+        <button class="ob-option" data-ob-size="1.45" data-click='[["setOnboardingSize",1.45]]'>Очень крупный</button>
       </div>
       <div class="ob-ar-preview ar-font" id="ob-ar-preview" dir="rtl" lang="ar">سُبْحَانَ اللَّهِ</div>
     </div>
@@ -934,6 +949,7 @@
 <script src="./js/api.js"></script>
 <script src="./js/storage.js"></script>
 <script src="./js/components/guide.js"></script>
+<script src="./js/components/help-center.js"></script>
 <script src="./js/components/tafsir.js"></script>
 <script src="./js/components/audio.js"></script>
 <script src="./js/components/quran.js"></script>

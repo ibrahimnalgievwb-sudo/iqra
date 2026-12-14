@@ -56,6 +56,9 @@ function finishOnboarding() {
   const ob = document.getElementById('onboarding');
   if (ob) ob.classList.remove('active');
   state.migrations.onboarded = true;
+  if (state.settings && typeof IqraHelp !== 'undefined' && IqraHelp.WHATS_NEW_VERSION) {
+    state.settings.seenWhatsNewVersion = IqraHelp.WHATS_NEW_VERSION;
+  }
   saveNow();
   if (typeof renderScreenGuideSlot === 'function') renderScreenGuideSlot('dashboard');
   if (typeof renderDashboard === 'function') renderDashboard();

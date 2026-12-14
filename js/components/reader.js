@@ -971,7 +971,21 @@ function removeBookmark(bmId) {
   if (!Array.isArray(state.bookmarks)) return;
   var i = state.bookmarks.findIndex(function (b) { return b.id === bmId; });
   if (i < 0) return;
-  state.bookmarks.splice(i, 1); save(); renderProgress(); showMarkToast('Метка удалена');
+  var removed = state.bookmarks.splice(i, 1)[0];
+  save(); renderProgress();
+  showMarkToast('Метка удалена', {
+    duration: 4200,
+    actionLabel: 'Отменить',
+    onAction: function () {
+      if (!Array.isArray(state.bookmarks)) state.bookmarks = [];
+      if (!state.bookmarks.some(function (b) { return b.id === removed.id; })) {
+        state.bookmarks.splice(Math.min(i, state.bookmarks.length), 0, removed);
+        save();
+        if (typeof renderProgress === 'function') renderProgress();
+        showMarkToast('Метка возвращена');
+      }
+    }
+  });
 }
 
 function openBookmark(bmId) {

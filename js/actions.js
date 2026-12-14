@@ -51,7 +51,9 @@
     'toggleUiKitTrDemo', 'showUiKitToastDemo', 'returnToPreviousContext', 'dismissTafsirReturnBanner',
     'navigateToAyahFromTafsir', 'filterSettingsRows',
     'openPathIntroSheet', 'openCounterTargetSheet', 'applyCounterTarget', 'toggleCounterVibrate',
-    'openQuranSplitTafsir', 'closeQuranSplitTafsir', 'toggleQuranSplitTafsir'
+    'openQuranSplitTafsir', 'closeQuranSplitTafsir', 'toggleQuranSplitTafsir',
+    'openHelpCenter', 'openScreenHelpSheet', 'openWhatsNewModal', 'skipScreenGuide',
+    'selectHelpCategory', 'filterHelpCenter', 'openHelpArticle', 'startOnboarding'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {
