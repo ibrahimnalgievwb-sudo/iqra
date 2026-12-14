@@ -349,6 +349,67 @@
     '</section>';
   }
 
+  function _renderIconsSection() {
+    var icons = [
+      { id: 'i-home', label: 'Главная' },
+      { id: 'i-book', label: 'Коран / Книга' },
+      { id: 'i-compass', label: 'Путь' },
+      { id: 'i-library', label: 'Библиотека' },
+      { id: 'i-misbaha', label: 'Тасбих' },
+      { id: 'i-moon', label: 'Ночь' },
+      { id: 'i-dua', label: 'Дуа' },
+      { id: 'i-scroll', label: 'Свиток' },
+      { id: 'i-flame', label: 'Серия' },
+      { id: 'i-chart', label: 'Статистика' },
+      { id: 'i-lightbulb', label: 'Подсказка' },
+      { id: 'i-info', label: 'Справка' },
+      { id: 'i-help', label: 'Помощь' },
+      { id: 'i-shield', label: 'Защита' },
+      { id: 'i-search', label: 'Поиск' },
+      { id: 'i-settings', label: 'Настройки' },
+      { id: 'i-star', label: 'Избранное' },
+      { id: 'i-star-filled', label: 'В избранном' },
+      { id: 'i-bookmark', label: 'Закладка' },
+      { id: 'i-plus', label: 'Увеличить' },
+      { id: 'i-minus', label: 'Уменьшить' },
+      { id: 'i-check', label: 'Готово' },
+      { id: 'i-x', label: 'Закрыть' },
+      { id: 'i-arrow-left', label: 'Назад' },
+      { id: 'i-arrow-right', label: 'Вперёд' },
+      { id: 'i-chevron-left', label: 'Пред.' },
+      { id: 'i-chevron-right', label: 'След.' },
+      { id: 'i-rotate-ccw', label: 'Сброс' },
+      { id: 'i-edit', label: 'Править' },
+      { id: 'i-download', label: 'Скачать' },
+      { id: 'i-upload', label: 'Экспорт' },
+      { id: 'i-share', label: 'Поделиться' },
+      { id: 'i-eye', label: 'Читать' },
+      { id: 'i-copy', label: 'Копировать' },
+      { id: 'i-play', label: 'Слушать' },
+      { id: 'i-pause', label: 'Пауза' },
+      { id: 'i-volume', label: 'Громкость' },
+      { id: 'i-repeat', label: 'Повтор' },
+      { id: 'i-vibrate', label: 'Вибрация' },
+      { id: 'i-scroll-to-top', label: 'Наверх' }
+    ];
+    return '<section class="uk-section" aria-labelledby="uk-sec-icons">' +
+      '<div class="uk-sec-head">' +
+        '<h2 id="uk-sec-icons" class="uk-sec-title">9. Все иконки</h2>' +
+        '<p class="uk-sec-sub">Единая сетка 24×24 · stroke-width 1.75 · круглые концы · 0 эмодзи</p>' +
+      '</div>' +
+      '<div class="uk-card">' +
+        '<div class="uk-icons-grid" role="list">' +
+          icons.map(function (ic) {
+            return '<button type="button" class="uk-icon-tile" role="listitem" aria-label="' + _esc(ic.label + ' (' + ic.id + ')') + '" data-click=\'[["showUiKitToastDemo","Иконка #' + ic.id + ' · 24×24 · 1.75px"]]\'>' +
+              '<svg class="ico" aria-hidden="true"><use href="#' + _esc(ic.id) + '"/></svg>' +
+              '<span class="uk-icon-label">' + _esc(ic.label) + '</span>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
   function renderUiKitScreen() {
     var screen = _ensureUiKitScreen();
     if (!screen) return;
@@ -364,7 +425,8 @@
       _renderCardAndListSection() +
       _renderControlsSection() +
       _renderEmptyAndSkeletonSection() +
-      _renderAyahAndTafsirSection();
+      _renderAyahAndTafsirSection() +
+      _renderIconsSection();
   }
 
   function setUiKitTheme(theme) {

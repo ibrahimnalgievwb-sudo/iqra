@@ -436,15 +436,27 @@ function applyTheme() {
     document.documentElement.setAttribute('data-theme', 'dark');
     setMetaTheme('#050505', 'dark');
   } else {
-    const now = new Date();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    const times = getSunTimes(now);
     let isDark;
-    if (times) {
-      isDark = nowMin < times.sunriseMin || nowMin >= times.sunsetMin;
-    } else {
-      const h = now.getHours();
-      isDark = (h >= 19 || h < 6);
+    let usedMedia = false;
+    try {
+      if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (mq && typeof mq.matches === 'boolean') {
+          isDark = !!mq.matches;
+          usedMedia = true;
+        }
+      }
+    } catch (e) {}
+    if (!usedMedia) {
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const times = getSunTimes(now);
+      if (times) {
+        isDark = nowMin < times.sunriseMin || nowMin >= times.sunsetMin;
+      } else {
+        const h = now.getHours();
+        isDark = (h >= 19 || h < 6);
+      }
     }
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
     setMetaTheme(isDark ? '#050505' : '#F7F5EF', isDark ? 'dark' : 'light');
@@ -456,7 +468,29 @@ function applyTheme() {
 }
 function setTheme(t){ state.settings.theme=t; save(); applyTheme(); }
 function setArSize(s) { state.settings.arSize=parseFloat(s); save(); document.documentElement.style.setProperty('--ar-scale',s); document.querySelectorAll('#size-seg button').forEach(b=>b.classList.toggle('active',parseFloat(b.dataset.size)===parseFloat(s))); }
+var _autoThemeMediaBound = false;
+function _bindAutoThemeMediaListener() {
+  if (_autoThemeMediaBound) return;
+  try {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    var onChange = function () {
+      if (typeof state !== 'undefined' && state && state.settings && state.settings.theme === 'auto') {
+        applyTheme();
+      }
+    };
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      _autoThemeMediaBound = true;
+    } else if (typeof mq.addListener === 'function') {
+      mq.addListener(onChange);
+      _autoThemeMediaBound = true;
+    }
+  } catch (e) {}
+}
 function scheduleAutoTheme() {
+  _bindAutoThemeMediaListener();
   setTimeout(() => {
     if (state.settings.theme === 'auto') applyTheme();
     scheduleAutoTheme();

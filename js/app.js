@@ -924,7 +924,11 @@ function showScreen(id, opts) {
   }
   const nav = document.getElementById('nav');
   const tabs = ['screen-dashboard','screen-tasbih','screen-quran','screen-night','screen-dua','screen-hadith','screen-cal','screen-path','screen-library','screen-ui-kit'];
-  nav.style.display = tabs.includes(id) ? 'flex' : 'none';
+  const isTabChrome = tabs.includes(id);
+  nav.style.display = isTabChrome ? 'flex' : 'none';
+  if (typeof document !== 'undefined' && document.body && document.body.classList) {
+    document.body.classList.toggle('has-sidebar-nav', isTabChrome);
+  }
   if (id==='screen-dashboard') setNav('dashboard');
   if (id==='screen-tasbih') setNav('tasbih');
   if (id==='screen-quran') setNav('quran');
@@ -1784,6 +1788,56 @@ document.addEventListener('keydown', (e) => {
   const mem = document.getElementById('memorize-mode');
   if (mem && mem.classList.contains('active')) { closeMemorize(); return; }
 });
+
+function _handleDesktopKeydown(e) {
+  if (!e || e.defaultPrevented) return;
+  var modalBg = document.getElementById('modal-bg');
+  var onboarding = document.getElementById('onboarding');
+  var readEl = document.getElementById('read-mode');
+  var memEl = document.getElementById('memorize-mode');
+  var searchOv = document.getElementById('search-overlay');
+  if ((modalBg && modalBg.classList && modalBg.classList.contains('active')) ||
+      (onboarding && onboarding.classList && onboarding.classList.contains('active')) ||
+      (readEl && readEl.classList && readEl.classList.contains('active')) ||
+      (memEl && memEl.classList && memEl.classList.contains('active'))) {
+    return;
+  }
+  var ae = document.activeElement;
+  var tag = (ae && ae.tagName) ? ae.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(ae && ae.isContentEditable)) {
+    return;
+  }
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    var tabByKey = { '1': 'dashboard', '2': 'quran', '3': 'path', '4': 'library', '5': 'tasbih' };
+    var targetTab = tabByKey[e.key];
+    if (targetTab && typeof switchTab === 'function') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      switchTab(targetTab);
+      return;
+    }
+  }
+  if (e.key === '/' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (searchOv && searchOv.classList && searchOv.classList.contains('active')) return;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    var activeScr = document.querySelector('.screen.active');
+    var activeIdStr = activeScr ? activeScr.id : '';
+    var searchInputId = activeIdStr === 'screen-quran' ? 'quran-search'
+      : activeIdStr === 'screen-path' ? 'path-search'
+      : activeIdStr === 'screen-library' ? 'library-search'
+      : activeIdStr === 'screen-tasbih' ? 'search'
+      : activeIdStr === 'screen-settings' ? 'settings-search-input'
+      : '';
+    var inp = searchInputId ? document.getElementById(searchInputId) : null;
+    if (inp && typeof inp.focus === 'function') {
+      inp.focus();
+      if (typeof inp.select === 'function') inp.select();
+    } else if (typeof openSearch === 'function') {
+      openSearch();
+    }
+  }
+}
+document.addEventListener('keydown', _handleDesktopKeydown);
+window._handleDesktopKeydown = _handleDesktopKeydown;
 
 /* Touch-swipe в режиме чтения */
 (function(){

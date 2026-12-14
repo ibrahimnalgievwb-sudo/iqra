@@ -203,6 +203,7 @@ function setQuranFilter(f) {
   if (activeScr && activeScr.id === 'screen-quran-detail' && typeof showScreen === 'function') {
     activeQuranId = null;
     if (typeof activeQuranAyahIdx !== 'undefined') activeQuranAyahIdx = null;
+    if (typeof closeQuranSplitTafsir === 'function') closeQuranSplitTafsir();
     if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.quran) {
       _tabSession.quran.screenId = 'screen-quran';
       _tabSession.quran.quranId = null;
@@ -363,6 +364,7 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
       '<button type="button" class="btn secondary" onclick="openMemorize(\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>' +
       '<button type="button" class="btn secondary" onclick="openTajweedGuide()"><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
       '<button type="button" class="btn secondary" onclick="shareItem(\'quran\',\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
+      (item.type === 'surah' ? '<button type="button" class="btn secondary qd-split-toggle-btn" id="qd-split-tafsir-btn" aria-expanded="false" data-click=\'[["toggleQuranSplitTafsir"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Тафсир рядом</button>' : '') +
     '</div>' +
     '<button type="button" class="learned-toggle ' + (item.learned ? 'done' : '') + '" onclick="toggleQuranLearned(\'' + escAttr(item.id) + '\')">' +
       '<span class="lt-icon">' + (item.learned ? '<svg class="ico ico-sm"><use href="#i-check"/></svg>' : '<svg class="ico ico-sm"><use href="#i-book"/></svg>') + '</span>' +
@@ -381,6 +383,18 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     transcriptionNote();
 
   showScreen('screen-quran-detail', showOpts);
+  if (typeof window !== 'undefined' && window.innerWidth >= 768 && item.type === 'surah' && typeof openQuranSplitTafsir === 'function') {
+    var splitAyah = (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) ? (targetAyahIdx + 1) : 1;
+    if (!openQuranSplitTafsir(item.number, splitAyah)) {
+      var foundSplit = false;
+      for (var sn = 1; sn <= Math.min(visibleCount, 20); sn++) {
+        if (openQuranSplitTafsir(item.number, sn)) { foundSplit = true; break; }
+      }
+      if (!foundSplit && typeof closeQuranSplitTafsir === 'function') closeQuranSplitTafsir();
+    }
+  } else if (typeof closeQuranSplitTafsir === 'function') {
+    closeQuranSplitTafsir();
+  }
   if (!(showOpts && showOpts.restoreScroll) && typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) {
     requestAnimationFrame(function () {
       var targetEl = document.getElementById('q-detail-ayah-' + targetAyahIdx);
@@ -421,6 +435,7 @@ function toggleQuranLearned(id) {
 function goQuranList() {
   activeQuranId = null;
   if (typeof activeQuranAyahIdx !== 'undefined') activeQuranAyahIdx = null;
+  if (typeof closeQuranSplitTafsir === 'function') closeQuranSplitTafsir();
   if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.quran) {
     _tabSession.quran.screenId = 'screen-quran';
     _tabSession.quran.quranId = null;

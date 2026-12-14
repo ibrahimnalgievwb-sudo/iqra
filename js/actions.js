@@ -50,7 +50,8 @@
     'setUiKitTafsirTab', 'toggleUiKitToggleDemo', 'toggleUiKitChipDemo', 'setUiKitNavDemo',
     'toggleUiKitTrDemo', 'showUiKitToastDemo', 'returnToPreviousContext', 'dismissTafsirReturnBanner',
     'navigateToAyahFromTafsir', 'filterSettingsRows',
-    'openPathIntroSheet', 'openCounterTargetSheet', 'applyCounterTarget', 'toggleCounterVibrate'
+    'openPathIntroSheet', 'openCounterTargetSheet', 'applyCounterTarget', 'toggleCounterVibrate',
+    'openQuranSplitTafsir', 'closeQuranSplitTafsir', 'toggleQuranSplitTafsir'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

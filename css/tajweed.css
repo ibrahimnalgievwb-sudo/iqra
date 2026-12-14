@@ -133,7 +133,7 @@ span[class^="tajweed-"],
 .tajweed-loading::before {
   content: ''; width: 14px; height: 14px; border-radius: 50%;
   border: 2px solid var(--gold-accent); border-top-color: transparent;
-  animation: tj-spin 0.8s linear infinite; flex-shrink: 0;
+  animation: tj-spin var(--dur-slow) linear infinite; flex-shrink: 0;
 }
 @keyframes tj-spin { to { transform: rotate(360deg); } }
 

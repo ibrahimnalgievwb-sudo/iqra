@@ -500,7 +500,7 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   color: inherit; font-weight: 500; cursor: pointer;
   text-decoration: underline dotted rgba(var(--accent-rgb), 0.48);
   text-decoration-thickness: 1px; text-underline-offset: 3px;
-  transition: text-decoration-color .15s ease, color .15s ease;
+  transition: text-decoration-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
 }
 .scholar-link:hover, .scholar-link:focus-visible {
   color: var(--gold-text-light);
@@ -947,7 +947,7 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   border-radius: 12px;
   cursor: pointer;
   margin-left: auto;
-  transition: color 0.16s ease, background 0.16s ease;
+  transition: color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
 }
 .smart-reminder-card .src-dismiss-btn:hover {
   color: var(--text);
@@ -1171,7 +1171,7 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
 .read-ayah.is-target-ayah {
   border: 1.5px solid var(--gold-standard);
   box-shadow: 0 0 0 3px var(--gold-tint);
-  animation: targetAyahGlow 2.4s ease-out 1;
+  animation: targetAyahGlow var(--dur-highlight) var(--ease-out) 1;
 }
 @keyframes targetAyahGlow {
   0% {
@@ -2197,7 +2197,7 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   height: 100%;
   border-radius: 999px;
   background: var(--gold-gradient);
-  transition: width 0.25s var(--ease-out);
+  transition: width var(--dur-base) var(--ease-out);
 }
 .night-card {
   position: relative;
@@ -2751,7 +2751,7 @@ body.widget-mode > .install-banner {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background .16s ease, border-color .16s ease, color .16s ease;
+  transition: background var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
 }
 .mem-step-chip.active {
   background: var(--nav-active-surface);
@@ -2772,7 +2772,7 @@ body.widget-mode > .install-banner {
 .mem-ar-word.hidden {
   filter: blur(8px);
   user-select: none;
-  transition: filter .25s ease;
+  transition: filter var(--dur-base) var(--ease-standard);
 }
 .mem-hint-actions {
   display: flex;
@@ -2855,7 +2855,7 @@ body.widget-mode > .install-banner {
   height: 100%;
   background: var(--gold-gradient);
   border-radius: 999px;
-  transition: transform .28s var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .prog-flame-ico {
   color: var(--gold-accent);
@@ -2881,7 +2881,7 @@ body.widget-mode > .install-banner {
   font: inherit;
   cursor: pointer;
   border: 1px solid var(--card-outline);
-  transition: border-color .16s ease, transform .14s ease;
+  transition: border-color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
 }
 .stat-card-btn:hover {
   border-color: var(--nav-active-border);
@@ -2921,7 +2921,7 @@ body.widget-mode > .install-banner {
   width: 100%;
   transform-origin: left center;
   transform: scaleX(0);
-  transition: transform 0.28s var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .npc-actions {
   display: inline-flex;
@@ -2938,7 +2938,7 @@ body.widget-mode > .install-banner {
   font-weight: 700;
   cursor: pointer;
   min-height: 28px;
-  transition: border-color .16s ease, color .16s ease, background .16s ease;
+  transition: border-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
 }
 .npc-reset-btn:hover {
   border-color: var(--nav-active-border);
@@ -3000,7 +3000,7 @@ body.widget-mode > .install-banner {
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: border-color .16s ease, background .16s ease, color .16s ease, opacity .16s ease;
+  transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), opacity var(--dur-fast) var(--ease-standard);
 }
 .rt-step {
   min-width: 34px;
@@ -3080,7 +3080,7 @@ body.widget-mode > .install-banner {
   color: var(--text);
   border: 1.5px solid var(--border);
   cursor: pointer;
-  transition: transform .1s var(--ease-out), border-color .16s ease, background .16s ease;
+  transition: transform var(--dur-instant) var(--ease-out), border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
 }
 .ayah-copy-btn:hover {
   border-color: var(--nav-active-border);
@@ -3125,7 +3125,7 @@ body.widget-mode > .install-banner {
   font-size: var(--fs-body-s);
   font-weight: 600;
   cursor: pointer;
-  transition: border-color .16s ease, transform .1s var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-out);
 }
 .mem-reset-btn:hover {
   border-color: var(--gold);
@@ -3218,7 +3218,7 @@ body.widget-mode > .install-banner {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: border-color .16s ease, background .16s ease, color .16s ease;
+  transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
 }
 .target-preset-chip.active {
   border-color: var(--nav-active-border);
@@ -3452,7 +3452,7 @@ body.privacy-page-body {
   color: var(--gold-text-light);
   border: 1px solid var(--nav-active-border);
   cursor: pointer;
-  transition: transform .1s var(--ease-out), border-color .16s ease, background .16s ease;
+  transition: transform var(--dur-instant) var(--ease-out), border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
 }
 [data-theme="dark"] .ayah-play-btn,
 [data-theme="mono"] .ayah-play-btn {
@@ -3776,7 +3776,7 @@ body.privacy-page-body {
   flex-direction: column;
   gap: 5px;
   cursor: pointer;
-  transition: border-color .15s ease, transform .1s var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-out);
 }
 .stoc-row[hidden] {
   display: none;
@@ -4427,7 +4427,7 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
   background: var(--card2);
   border: 1px solid var(--border);
   overflow: hidden;
-  transition: border-color .18s ease, background .18s ease;
+  transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
 }
 .ayah-tr-disclosure[open] {
   border-color: var(--nav-active-border, rgba(var(--accent-rgb), 0.36));
@@ -4474,7 +4474,7 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
   border-bottom: 2px solid currentColor;
   opacity: 0.78;
   transform: rotate(-45deg);
-  transition: transform var(--dur-base, .2s) var(--ease-out, ease-out);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .ayah-tr-disclosure[open] > .ayah-tr-summary .ayah-tr-arrow {
   transform: rotate(45deg);
@@ -5654,28 +5654,30 @@ html:not(.is-debug) .is-dev-debug-only {
   color: var(--text-1);
 }
 
-#screen-ui-kit.active ~ #nav {
-  gap: 2px;
-  padding-left: var(--sp-1);
-  padding-right: var(--sp-1);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
+@media (max-width: 1023px) {
+  #screen-ui-kit.active ~ #nav {
+    gap: 2px;
+    padding-left: var(--sp-1);
+    padding-right: var(--sp-1);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 
-#screen-ui-kit.active ~ #nav button {
-  flex: 1 1 auto;
-  padding: var(--sp-1) var(--sp-1);
-}
+  #screen-ui-kit.active ~ #nav button {
+    flex: 1 1 auto;
+    padding: var(--sp-1) var(--sp-1);
+  }
 
-#screen-ui-kit.active ~ #nav .nav-label {
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  font-weight: var(--fw-medium);
-  letter-spacing: -0.025em;
-}
+  #screen-ui-kit.active ~ #nav .nav-label {
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    font-weight: var(--fw-medium);
+    letter-spacing: -0.025em;
+  }
 
-#screen-ui-kit.active ~ #nav button.active {
-  color: var(--gold-fg);
+  #screen-ui-kit.active ~ #nav button.active {
+    color: var(--gold-fg);
+  }
 }
 
 .uk-header {
@@ -6125,7 +6127,7 @@ html:not(.is-debug) .is-dev-debug-only {
   border: 2px solid currentColor;
   border-right-color: transparent;
   display: inline-block;
-  animation: ukSpin 900ms linear infinite;
+  animation: ukSpin var(--dur-spin) linear infinite;
 }
 
 @keyframes ukSpin {
@@ -6310,7 +6312,7 @@ html:not(.is-debug) .is-dev-debug-only {
   border-radius: var(--r-sm);
   background: linear-gradient(90deg, var(--surface-2) 25%, var(--border-subtle) 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
-  animation: ukShimmer 1.4s ease-in-out infinite;
+  animation: ukShimmer var(--dur-shimmer) var(--ease-in-out) infinite;
 }
 
 .uk-skel-w40 { width: 40%; }
@@ -7489,7 +7491,7 @@ html:not(.is-debug) .is-dev-debug-only {
   border-radius: var(--r-sm);
   background: linear-gradient(90deg, var(--surface-2) 25%, var(--border-subtle) 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
-  animation: iqraSkeletonShimmer 1.4s ease-in-out infinite;
+  animation: iqraSkeletonShimmer var(--dur-shimmer) var(--ease-in-out) infinite;
 }
 
 .skeleton-line.is-title {
@@ -7508,6 +7510,437 @@ html:not(.is-debug) .is-dev-debug-only {
 @keyframes iqraSkeletonShimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+
+/* ---------- 39. TZ-6 STEPS P13-P18: ICONS, DESKTOP/TABLET LAYOUT, MOTION, A11Y & PERF ---------- */
+/* P13: UI Kit Section 9 - All Icons Matrix */
+.uk-icons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: var(--sp-2);
+}
+
+.uk-icon-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 76px;
+  min-width: var(--tap-min);
+  padding: var(--sp-3) var(--sp-2);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  color: var(--text-1);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
+}
+
+.uk-icon-tile .ico {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.75;
+  color: var(--gold-fg);
+}
+
+.uk-icon-label {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-2);
+  text-align: center;
+  word-break: break-word;
+}
+
+/* P16: Bookmark & favorite spring feedback */
+@keyframes iqraBookmarkPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.star-btn.is-popping .ico,
+#quran-detail-star.is-popping .ico,
+#dua-detail-star.is-popping .ico,
+#hadith-detail-star.is-popping .ico {
+  animation: iqraBookmarkPop var(--dur-fast) var(--ease-spring) 1;
+}
+
+/* P15: Split Quran + Tafsir defaults (hidden below 768px) */
+.quran-split-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.quran-split-pane,
+.qd-split-toggle-btn {
+  display: none;
+}
+
+.quran-split-pane[hidden] {
+  display: none !important;
+}
+
+@media (min-width: 768px) {
+  .qd-split-toggle-btn {
+    display: inline-flex;
+  }
+
+  #screen-quran-detail > .quran-split-shell.has-split-tafsir {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+    gap: var(--sp-4);
+    padding: 0 var(--sp-4);
+    max-width: 1120px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #screen-quran-detail > .quran-split-shell.has-split-tafsir > #quran-detail-content {
+    padding-left: 0;
+    padding-right: 0;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .quran-split-pane:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    margin-top: var(--sp-2);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    border: 1px solid var(--border-subtle);
+    border-bottom: 0;
+    background: var(--surface-1);
+    box-shadow: var(--e1);
+  }
+
+  .qsp-inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 var(--sp-4) var(--sp-4);
+    gap: var(--sp-3);
+    scroll-behavior: smooth;
+  }
+
+  .qsp-head {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    padding: var(--sp-4) 0 var(--sp-3);
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .qsp-kicker {
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    font-weight: var(--fw-semibold);
+    color: var(--gold-fg);
+  }
+
+  .qsp-title {
+    font-size: var(--fs-title-s);
+    line-height: var(--lh-title-s);
+    font-weight: var(--fw-semibold);
+    color: var(--text-1);
+  }
+
+  .qsp-close {
+    min-width: var(--tap-min);
+    min-height: var(--tap-min);
+    width: var(--tap-min);
+    height: var(--tap-min);
+    border-radius: var(--r-round);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text-1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .qsp-quote {
+    padding: var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .qsp-quote-ar {
+    font-size: var(--fs-title);
+    line-height: 2.1;
+    text-align: right;
+    color: var(--arabic-gold);
+  }
+
+  .qsp-quote-trn {
+    font-size: var(--fs-body-s);
+    line-height: var(--lh-body-s);
+    color: var(--text-2);
+    margin-top: var(--sp-2);
+  }
+
+  .qsp-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    padding-top: var(--sp-3);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .qsp-foot .btn {
+    width: auto;
+    min-height: var(--tap-min);
+    margin: 0;
+  }
+
+  #read-mode .fs-body > * {
+    max-width: var(--container-reading);
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* P15: Desktop Sidebar Nav & Wide Containers (>= 1024px) */
+@media (min-width: 1024px) {
+  body.has-sidebar-nav > #nav,
+  body.has-sidebar-nav > .screen.active ~ #nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    min-height: 100dvh;
+    height: 100dvh;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: calc(var(--sp-5) + var(--safe-top, 0px)) var(--sp-3) calc(var(--sp-5) + var(--safe-bottom, 0px));
+    gap: var(--sp-1);
+    background: var(--nav-surface);
+    border-top: 0;
+    border-right: 1px solid var(--border-subtle);
+    z-index: var(--z-nav);
+  }
+
+  body.has-sidebar-nav > #nav::before {
+    content: "Iqra · Читай";
+    display: block;
+    padding: var(--sp-2) var(--sp-3) var(--sp-4);
+    margin-bottom: var(--sp-2);
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: var(--fs-title-s);
+    line-height: var(--lh-title-s);
+    font-weight: var(--fw-bold);
+    color: var(--gold-fg);
+    letter-spacing: -0.015em;
+  }
+
+  body.has-sidebar-nav > #nav button,
+  body.has-sidebar-nav > .screen.active ~ #nav button {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: var(--sp-3);
+    min-height: 48px;
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-md);
+    text-align: left;
+    color: var(--text-2);
+  }
+
+  body.has-sidebar-nav > #nav button .nav-label,
+  body.has-sidebar-nav > .screen.active ~ #nav button .nav-label {
+    font-size: var(--fs-body-s);
+    line-height: var(--lh-body-s);
+    text-align: left;
+    letter-spacing: -0.01em;
+  }
+
+  body.has-sidebar-nav > #nav button.active,
+  body.has-sidebar-nav > .screen.active ~ #nav button.active {
+    background: var(--nav-active-bg);
+    color: var(--gold-fg);
+  }
+
+  body.has-sidebar-nav > #nav button.active::before {
+    top: var(--sp-2);
+    bottom: var(--sp-2);
+    left: 0;
+    width: 3px;
+    height: auto;
+    transform: none;
+    border-radius: var(--r-pill);
+  }
+
+  body.has-sidebar-nav > .screen {
+    padding-left: var(--sidebar-w);
+  }
+
+  body.has-sidebar-nav > .screen .header {
+    padding-left: max(var(--sp-6), calc((100% - var(--container-reading)) / 2));
+    padding-right: max(var(--sp-6), calc((100% - var(--container-reading)) / 2));
+  }
+
+  body.has-sidebar-nav > .screen .list,
+  body.has-sidebar-nav > .screen .content-list,
+  body.has-sidebar-nav > .screen .detail-body,
+  body.has-sidebar-nav > .screen .form,
+  body.has-sidebar-nav > .screen .library-controls,
+  body.has-sidebar-nav > .screen .search-filters {
+    padding-left: max(var(--sp-6), calc((100% - var(--container-reading)) / 2));
+    padding-right: max(var(--sp-6), calc((100% - var(--container-reading)) / 2));
+    padding-bottom: calc(var(--sp-8) + var(--safe-bottom));
+  }
+
+  body.has-sidebar-nav > #screen-dashboard > .header,
+  body.has-sidebar-nav > #screen-dashboard > .list,
+  body.has-sidebar-nav > #screen-cal > .header,
+  body.has-sidebar-nav > #screen-cal > .cal {
+    padding-left: max(var(--sp-6), calc((100% - var(--container-dashboard)) / 2));
+    padding-right: max(var(--sp-6), calc((100% - var(--container-dashboard)) / 2));
+  }
+
+  body.has-sidebar-nav > #screen-ui-kit > .header,
+  body.has-sidebar-nav > #screen-ui-kit > .uk-body {
+    padding-left: max(var(--sp-6), calc((100% - 920px) / 2));
+    padding-right: max(var(--sp-6), calc((100% - 920px) / 2));
+    padding-bottom: calc(var(--sp-8) + var(--safe-bottom));
+  }
+
+  #screen-dashboard .dash-grid-2x2 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+
+  #screen-settings > .header,
+  #screen-settings > .settings {
+    padding-left: max(var(--sp-6), calc((100% - var(--container-settings)) / 2));
+    padding-right: max(var(--sp-6), calc((100% - var(--container-settings)) / 2));
+  }
+
+  body.has-sidebar-nav > .toast {
+    left: calc(50% + var(--sidebar-w) / 2);
+    bottom: calc(var(--sp-6) + var(--safe-bottom, 0px));
+  }
+
+  body.has-sidebar-nav > .next-toast {
+    left: calc(var(--sidebar-w) + var(--sp-6));
+    right: var(--sp-6);
+    bottom: calc(var(--sp-6) + var(--safe-bottom, 0px));
+    max-width: var(--container-reading);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  body.has-sidebar-nav .fab {
+    right: var(--sp-6);
+    bottom: calc(var(--sp-6) + var(--safe-bottom));
+  }
+}
+
+/* P15: Fine-pointer desktop hover feedback */
+@media (hover: hover) and (pointer: fine) {
+  .content-card:hover,
+  .tasbih-card:hover,
+  .dash-grid-item:hover,
+  .dash-call-card:hover,
+  .dash-share-card:hover,
+  .uk-icon-tile:hover {
+    border-color: var(--gold);
+  }
+
+  .uk-icon-tile:hover {
+    background: var(--surface-1);
+  }
+
+  body.has-sidebar-nav > #nav button:not(.active):hover {
+    background: var(--surface-2);
+    color: var(--text-1);
+  }
+
+  .filter-chip:not(.active):hover,
+  .qsp-close:hover {
+    border-color: var(--gold);
+    background: var(--surface-1);
+  }
+}
+
+/* P17: Accessibility — 200% font scaling resilience & forced-colors coverage */
+.ayah-actions-row,
+.detail-actions,
+.tafsir-foot-actions {
+  flex-wrap: wrap;
+}
+
+.filter-chip {
+  min-height: var(--tap-min);
+}
+
+@media (forced-colors: active) {
+  .nav,
+  .header,
+  .uk-card,
+  .uk-icon-tile,
+  .quran-split-pane,
+  .tafsir-return-banner,
+  .empty-state,
+  .error-state,
+  .skeleton-card,
+  .toast,
+  .toggle .slider,
+  .filter-chip {
+    border: 1px solid CanvasText !important;
+  }
+
+  .nav button.active,
+  .seg button.active,
+  .filter-chip.active,
+  .toggle input:checked + .slider {
+    border: 2px solid Highlight !important;
+    forced-color-adjust: none;
+  }
+
+  .nav button.active::before {
+    background: Highlight !important;
+  }
+}
+
+/* P18: Rendering performance on long card lists */
+#quran-list .content-card,
+#quran-detail-content .read-ayah,
+#library-dua-list .content-card,
+#library-hadith-list .content-card,
+#tasbih-list .tasbih-card,
+#cards-container .tasbih-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
 }
 
 

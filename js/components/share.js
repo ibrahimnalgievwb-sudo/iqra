@@ -5,8 +5,48 @@
    Проект «Икра» · v479
    ============================================================ */
 
-function starClick(event, id, list){ event.stopPropagation(); toggleFavorite(id); if (list==='quran') renderQuranList(); else if (list==='dua') renderDuaList(); else if (list==='hadith') renderHadithList(); else if (list==='favorites') renderProgressFavorites(); }
-function detailStarClick(){ if (document.getElementById('screen-quran-detail').classList.contains('active') && activeQuranId) { toggleFavorite(activeQuranId); openQuran(activeQuranId); } else if (document.getElementById('screen-dua-detail').classList.contains('active') && activeDuaId) { toggleFavorite(activeDuaId); openDua(activeDuaId); } else if (document.getElementById('screen-hadith-detail').classList.contains('active') && activeHadithId) { toggleFavorite(activeHadithId); openHadith(activeHadithId); } }
+function _pulseStarEl(el) {
+  if (!el || !el.classList) return;
+  el.classList.remove('is-popping');
+  try { void el.offsetWidth; } catch (e) {}
+  el.classList.add('is-popping');
+  setTimeout(function () {
+    if (el && el.classList) el.classList.remove('is-popping');
+  }, 220);
+}
+
+function starClick(event, id, list) {
+  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+  toggleFavorite(id);
+  if (list === 'quran') renderQuranList();
+  else if (list === 'dua') renderDuaList();
+  else if (list === 'hadith') renderHadithList();
+  else if (list === 'favorites') renderProgressFavorites();
+  if (typeof document !== 'undefined') {
+    var safeId = String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    var btn = safeId ? document.querySelector('[data-anchor$="-card-' + safeId + '"] .star-btn') : null;
+    _pulseStarEl(btn || (event && event.currentTarget));
+  }
+}
+
+function detailStarClick() {
+  var qDet = document.getElementById('screen-quran-detail');
+  var dDet = document.getElementById('screen-dua-detail');
+  var hDet = document.getElementById('screen-hadith-detail');
+  if (qDet && qDet.classList.contains('active') && activeQuranId) {
+    toggleFavorite(activeQuranId);
+    openQuran(activeQuranId);
+    _pulseStarEl(document.getElementById('quran-detail-star'));
+  } else if (dDet && dDet.classList.contains('active') && activeDuaId) {
+    toggleFavorite(activeDuaId);
+    openDua(activeDuaId);
+    _pulseStarEl(document.getElementById('dua-detail-star'));
+  } else if (hDet && hDet.classList.contains('active') && activeHadithId) {
+    toggleFavorite(activeHadithId);
+    openHadith(activeHadithId);
+    _pulseStarEl(document.getElementById('hadith-detail-star'));
+  }
+}
 
 function openFavorites() {
   progTab = 'favorites';

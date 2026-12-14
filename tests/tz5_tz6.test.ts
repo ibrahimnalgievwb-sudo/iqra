@@ -690,7 +690,7 @@ test('TZ-6 P9-P12: Path 3-step guide, Tasbih target sheet & vibrate toggle, moda
   assert.equal(/\.toast\b[^}]*backdrop-filter:\s*blur/i.test(compCss), false, 'toast has zero backdrop-filter blur');
   assert.ok(/\.modal-bottom-sheet[\s\S]*max-height:\s*85dvh/.test(polishCss), 'Bottom sheet caps height at 85dvh');
   assert.ok(/\.toast\s*\{[\s\S]*min-height:\s*var\(--tap-min\)/.test(compCss), 'Toast satisfies 44px min-height');
-  assert.ok(polishCss.includes('iqraSkeletonShimmer') && polishCss.includes('1.4s'), 'Skeleton shimmer animates at 1.4s');
+  assert.ok(polishCss.includes('iqraSkeletonShimmer') && (polishCss.includes('var(--dur-shimmer)') || polishCss.includes('1.4s')), 'Skeleton shimmer animates using duration token');
   assert.ok(compCss.includes('--fs-num') || compCss.includes('font-size: 72px'), 'Counter numeral uses 72px hero size');
 
   // Functional sandbox checks for P9 guide, P11 tasbih target/vibrate, and P12 helpers
@@ -765,6 +765,143 @@ test('TZ-6 P9-P12: Path 3-step guide, Tasbih target sheet & vibrate toggle, moda
   assert.ok(emptyHtml.includes('class="empty-state"') && emptyHtml.includes('Пусто'));
   assert.ok(errHtml.includes('class="error-state"') && errHtml.includes('Повторить'));
   assert.equal((skelHtml.match(/skeleton-card/g) || []).length, 3);
+});
+
+test('TZ-6 P13-P18: standardized 24x24 icons, UI Kit Sec 9, neutral mono tokens, split Tafsir, sidebar nav & auto theme', () => {
+  const indexHtml = fs.readFileSync(path.join(IQRA_ROOT, 'index.html'), 'utf8');
+  const tokensCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/tokens.css'), 'utf8');
+  const polishCss = fs.readFileSync(path.join(IQRA_ROOT, 'css/polish.css'), 'utf8');
+  const actionsJs = fs.readFileSync(path.join(IQRA_ROOT, 'js/actions.js'), 'utf8');
+
+  // P13: All <symbol id="i-..."> sprites normalized to 24x24, stroke-width 1.75, zero emojis in UI
+  const symbols = [...indexHtml.matchAll(/<symbol\s+id="(i-[^"]+)"[^>]*>/g)];
+  assert.ok(symbols.length >= 40, `Expected at least 40 SVG sprites, got ${symbols.length}`);
+  for (const m of symbols) {
+    assert.ok(m[0].includes('viewBox="0 0 24 24"'), `Symbol ${m[1]} uses 24x24 grid`);
+    assert.ok(m[0].includes('stroke-width="1.75"'), `Symbol ${m[1]} uses 1.75px stroke-width`);
+  }
+  const uiFiles = ['index.html', 'js/components/ui-kit.js', 'js/components/tafsir.js', 'js/components/quran.js', 'js/components/settings.js', 'js/components/share.js', 'js/app.js'];
+  for (const rel of uiFiles) {
+    const src = fs.readFileSync(path.join(IQRA_ROOT, rel), 'utf8');
+    assert.equal(/[\u{1F300}-\u{1FAFF}]/u.test(src), false, `${rel} contains zero emojis`);
+  }
+
+  // P14: Mono theme uses strict neutral grayscale tokens (R === G === B for every hex in [data-theme="mono"])
+  const monoMatch = tokensCss.match(/\[data-theme="mono"\]\s*\{([\s\S]*?)\}/);
+  assert.ok(monoMatch, 'tokens.css defines [data-theme="mono"]');
+  const monoHexes = [...monoMatch[1].matchAll(/#([0-9a-fA-F]{6})\b/g)].map((x) => x[1]);
+  assert.ok(monoHexes.length >= 10, 'Mono block has full token overrides');
+  for (const hex of monoHexes) {
+    const r = hex.slice(0, 2).toLowerCase();
+    const g = hex.slice(2, 4).toLowerCase();
+    const b = hex.slice(4, 6).toLowerCase();
+    assert.equal(r === g && g === b, true, `Mono token hex #${hex} must be strict neutral grayscale`);
+  }
+
+  // P15/P16/P17/P18 CSS invariants
+  assert.ok(polishCss.includes('.uk-icons-grid') && polishCss.includes('.uk-icon-tile'), 'P13 icons grid styles present');
+  assert.ok(polishCss.includes('.has-split-tafsir') && polishCss.includes('@media (min-width: 1024px)'), 'P15 split reader & 1024px desktop sidebar styles present');
+  assert.ok(polishCss.includes('body.has-sidebar-nav > #nav'), 'P15 sidebar nav CSS present');
+  assert.ok(polishCss.includes('iqraBookmarkPop') && polishCss.includes('.is-popping .ico'), 'P16 bookmark pop animation present');
+  assert.ok(polishCss.includes('@media (forced-colors: active)') && polishCss.includes('Highlight'), 'P17 forced-colors active overrides present');
+  assert.ok(polishCss.includes('content-visibility: auto'), 'P18 content-visibility optimization present');
+  assert.ok(actionsJs.includes("'openQuranSplitTafsir'") && actionsJs.includes("'toggleQuranSplitTafsir'") && actionsJs.includes("'closeQuranSplitTafsir'"), 'actions.js allows split Tafsir actions');
+
+  // Functional sandbox checks: UI Kit Sec 9 + Split Tafsir + Auto theme matchMedia + body.has-sidebar-nav + desktop shortcuts
+  const { sandbox, getEl } = createDomSandbox();
+  sandbox.setTimeout = () => 1;
+  const qDetail = getEl('quran-detail-content');
+  const qSplitShell = getEl('quran-split-shell');
+  const qSplitPane = getEl('quran-split-pane');
+  const qSplitBody = getEl('quran-split-pane-body');
+  const scrDash = getEl('screen-dashboard');
+  const scrSet = getEl('screen-settings');
+  const scrUiKit = getEl('screen-ui-kit');
+  const metaThemeEl = getEl('meta-theme');
+
+  let darkSystem = true;
+  let mediaChangeCb: (() => void) | null = null;
+  sandbox.window.matchMedia = (q: string) => {
+    if (q === '(prefers-color-scheme: dark)') {
+      return {
+        get matches() { return darkSystem; },
+        addEventListener(_ev: string, cb: () => void) { mediaChangeCb = cb; },
+      };
+    }
+    return { matches: false };
+  };
+  sandbox.document.querySelector = (sel: string) => {
+    if (sel === 'meta[name=theme-color]') return metaThemeEl;
+    if (sel === '.screen.active') return [scrDash, scrSet, scrUiKit].find((s) => s.classList.contains('active')) || null;
+    return null;
+  };
+  sandbox.document.querySelectorAll = (sel: string) => {
+    if (sel === '.screen') return [scrDash, scrSet, scrUiKit];
+    return [];
+  };
+  sandbox.QURAN = [
+    { id: 'q1', type: 'surah', number: 1, title: 'Аль-Фатиха', subtitle: 'Открывающая', arabic: 'بِسْمِ', translation: 'Во имя', ayahs: [{ num: '1', ar: 'بِسْمِ', tr: 'Bismi', trn: 'Во имя' }] },
+  ];
+  sandbox.getQuranById = (id: string) => sandbox.QURAN.find((x: any) => x.id === id) || null;
+  sandbox.getTafsirForAyah = (s: number, a: number) => (s === 1 && a === 1 ? {
+    key: '1:1', surah: 1, ayah: 1, tafsir_text: 'Разъяснение первого аята.', status: 'verified', source: { scholar_id: 'ibn_kathir' }
+  } : null);
+  sandbox.parseAyahs = (item: any) => item.ayahs || [];
+  sandbox.DEFAULT_SETTINGS = { dailyGoal: 100, theme: 'auto', arSize: 1 };
+  sandbox.state = { settings: { dailyGoal: 100, theme: 'auto', arSize: 1, vibrate: false, wakeLock: false }, history: {}, tasbihs: [] };
+  sandbox.save = () => {};
+  sandbox.saveNow = () => {};
+  sandbox.renderQuranList = () => {};
+  sandbox.renderTasbih = () => {};
+  sandbox.renderPath = () => {};
+  sandbox.renderDuaList = () => {};
+  sandbox.renderHadithList = () => {};
+  sandbox.renderDashboard = () => {};
+  sandbox.renderProgress = () => {};
+  sandbox.setTheme = (t: string) => { sandbox.state.settings.theme = t; sandbox.applyTheme(); };
+  sandbox.showModal = () => {};
+
+  sandbox.document.readyState = 'loading';
+  loadScript('js/core/tafsir-refs.js', sandbox);
+  loadScript('js/components/ui-kit.js', sandbox);
+  loadScript('js/components/tafsir.js', sandbox);
+  loadScript('js/components/settings.js', sandbox);
+  loadScript('js/app.js', sandbox);
+
+  // Check UI Kit Sec 9 icons matrix
+  sandbox.openUiKit();
+  const ukBodyHtml = getEl('ui-kit-body').innerHTML;
+  assert.ok(ukBodyHtml.includes('9. Все иконки'), 'UI Kit includes Section 9. Все иконки');
+  assert.ok(ukBodyHtml.includes('uk-icons-grid') && ukBodyHtml.includes('href="#i-vibrate"'), 'UI Kit renders full SVG sprite matrix');
+
+  // Check split Tafsir open/toggle/close
+  assert.equal(sandbox.openQuranSplitTafsir(1, 1), true, 'openQuranSplitTafsir opens valid tafsir');
+  assert.equal(qSplitPane.hidden, false, 'Split pane visible when open');
+  assert.equal(qSplitShell.classList.contains('has-split-tafsir'), true, 'Split shell adds .has-split-tafsir');
+  assert.ok(qSplitBody.innerHTML.includes('Тафсир рядом · 1:1'), 'Split pane shows target ayah header');
+  assert.equal(sandbox.closeQuranSplitTafsir(), true, 'closeQuranSplitTafsir closes pane cleanly');
+  assert.equal(qSplitPane.hidden, true);
+  assert.equal(qSplitShell.classList.contains('has-split-tafsir'), false);
+
+  // Check showScreen toggles body.has-sidebar-nav cleanly
+  sandbox.showScreen('screen-dashboard');
+  assert.equal(sandbox.document.body.classList.contains('has-sidebar-nav'), true, 'Tab screen enables body.has-sidebar-nav');
+  sandbox.showScreen('screen-settings');
+  assert.equal(sandbox.document.body.classList.contains('has-sidebar-nav'), false, 'Sub-screen hides sidebar nav class');
+
+  // Check auto theme respects matchMedia & live OS change
+  sandbox.applyTheme();
+  assert.equal(sandbox.document.documentElement.getAttribute('data-theme'), 'dark', 'Auto theme selects dark when OS prefers dark');
+  sandbox.scheduleAutoTheme();
+  darkSystem = false;
+  if (mediaChangeCb) (mediaChangeCb as () => void)();
+  assert.equal(sandbox.document.documentElement.getAttribute('data-theme'), 'light', 'Auto theme updates live when OS switches to light');
+
+  // Check desktop keyboard shortcut Alt+2 switches to quran tab
+  let switchedTo = '';
+  sandbox.switchTab = (t: string) => { switchedTo = t; };
+  sandbox._handleDesktopKeydown({ key: '2', altKey: true, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault() {} });
+  assert.equal(switchedTo, 'quran', 'Alt+2 desktop shortcut switches to quran tab');
 });
 
 

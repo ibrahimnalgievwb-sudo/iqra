@@ -177,6 +177,9 @@ function tafsirFootHtml(sourceLine, scholarId, surah, ayah) {
   var openReaderBtn = (surah && ayah)
     ? '<button type="button" onclick="event.preventDefault();event.stopPropagation();openTafsirReader(' + Number(surah) + ',' + Number(ayah) + ')" class="btn secondary tafsir-read-btn">' +
         '<svg class="ico ico-sm"><use href="#i-eye"/></svg> Открыть крупно' +
+      '</button>' +
+      '<button type="button" onclick="event.preventDefault();event.stopPropagation();openQuranSplitTafsir(' + Number(surah) + ',' + Number(ayah) + ')" class="btn secondary qd-split-toggle-btn">' +
+        '<svg class="ico ico-sm"><use href="#i-book"/></svg> Тафсир рядом' +
       '</button>'
     : '';
   return '<div class="tafsir-foot">' +
@@ -519,6 +522,126 @@ function toggleTafsirDisclosure(summaryEl, ev) {
   return nextOpen;
 }
 
+var _activeSplitTafsirCtx = { surah: 0, ayah: 0 };
+
+function _syncSplitTafsirToggleBtn(isOpen) {
+  if (typeof document === 'undefined') return;
+  var btn = document.getElementById('qd-split-tafsir-btn');
+  if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+}
+
+function closeQuranSplitTafsir() {
+  if (typeof document === 'undefined') return false;
+  var shell = document.getElementById('quran-split-shell');
+  var pane = document.getElementById('quran-split-pane');
+  var body = document.getElementById('quran-split-pane-body');
+  if (shell && shell.classList) shell.classList.remove('has-split-tafsir');
+  if (pane) pane.hidden = true;
+  if (body) body.innerHTML = '';
+  _activeSplitTafsirCtx = { surah: 0, ayah: 0 };
+  _syncSplitTafsirToggleBtn(false);
+  return true;
+}
+
+function openQuranSplitTafsir(surah, ayah) {
+  if (typeof document === 'undefined') return false;
+  var sNum = parseInt(surah, 10);
+  var aNum = parseInt(ayah, 10);
+  if (!sNum || !aNum) return false;
+  var tafsir = (typeof getTafsirForAyah === 'function') ? getTafsirForAyah(sNum, aNum) : null;
+  if (!tafsir || tafsir.status === 'placeholder' || !tafsir.tafsir_text ||
+      String(tafsir.tafsir_text).indexOf('Ин ша Аллах, здесь скоро появится тафсир') !== -1) {
+    return false;
+  }
+
+  var shell = document.getElementById('quran-split-shell');
+  var pane = document.getElementById('quran-split-pane');
+  var body = document.getElementById('quran-split-pane-body');
+  if (!shell || !pane || !body) return false;
+
+  var surahObj = (typeof getQuranById === 'function') ? getQuranById('q' + sNum) : null;
+  var surahTitle = surahObj ? surahObj.title : ('Сура ' + sNum);
+  var ayahInfo = null;
+  if (surahObj && typeof parseAyahs === 'function') {
+    var parsed = parseAyahs(surahObj);
+    if (parsed[aNum - 1]) ayahInfo = parsed[aNum - 1];
+  }
+
+  var scholarId = (tafsir.source && tafsir.source.scholar_id) ? tafsir.source.scholar_id : 'ibn_kathir';
+  var sourceLine = _buildTafsirSourceLine(tafsir);
+  var tabbedHtml = _buildTafsirTabbedHtml(tafsir, sNum, aNum, 'split');
+  if (!tabbedHtml) return false;
+
+  var surahId = surahObj ? surahObj.id : ('q' + sNum);
+  var ecoHtml = (typeof renderAyahEcosystemDetails === 'function')
+    ? renderAyahEcosystemDetails('ayah:' + surahId + '#' + aNum, { compact: true })
+    : '';
+
+  body.innerHTML =
+    '<div class="qsp-head">' +
+      '<div>' +
+        '<div class="qsp-kicker">Тафсир рядом · ' + sNum + ':' + aNum + '</div>' +
+        '<div class="qsp-title">' + esc(surahTitle) + '</div>' +
+      '</div>' +
+      '<button type="button" class="qsp-close" aria-label="Скрыть панель тафсира" data-click=\'[["closeQuranSplitTafsir"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    (ayahInfo ? (
+      '<div class="qsp-quote">' +
+        '<div class="qsp-quote-ar ar-font" dir="rtl" lang="ar">' + esc(ayahInfo.ar) + '</div>' +
+        (ayahInfo.trn ? '<div class="qsp-quote-trn">' + esc(ayahInfo.trn) + '</div>' : '') +
+      '</div>'
+    ) : '') +
+    tabbedHtml +
+    ecoHtml +
+    '<div class="qsp-foot">' +
+      '<span class="tafsir-source">' + esc(sourceLine) + '</span>' +
+      '<div class="tafsir-foot-actions">' +
+        '<button type="button" class="btn secondary" onclick="openTafsirReader(' + sNum + ',' + aNum + ')"><svg class="ico ico-sm"><use href="#i-eye"/></svg> Открыть крупно</button>' +
+        '<button type="button" class="btn secondary" onclick="openScholarInfo(\'' + escAttr(scholarId) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка</button>' +
+      '</div>' +
+    '</div>';
+
+  pane.hidden = false;
+  if (shell.classList) shell.classList.add('has-split-tafsir');
+  body.scrollTop = 0;
+  _activeSplitTafsirCtx = { surah: sNum, ayah: aNum };
+  _syncSplitTafsirToggleBtn(true);
+  return true;
+}
+
+function toggleQuranSplitTafsir(surah, ayah) {
+  if (typeof document === 'undefined') return false;
+  var pane = document.getElementById('quran-split-pane');
+  var shell = document.getElementById('quran-split-shell');
+  var isOpen = !!(pane && !pane.hidden && shell && shell.classList && shell.classList.contains('has-split-tafsir'));
+  var sReq = parseInt(surah, 10) || 0;
+  var aReq = parseInt(ayah, 10) || 0;
+
+  if (isOpen && (!sReq || (_activeSplitTafsirCtx.surah === sReq && (!aReq || _activeSplitTafsirCtx.ayah === aReq)))) {
+    closeQuranSplitTafsir();
+    return false;
+  }
+  if (sReq && aReq) {
+    return openQuranSplitTafsir(sReq, aReq);
+  }
+
+  var qId = (typeof activeQuranId === 'string' && activeQuranId) ? activeQuranId : '';
+  var m = /^q(\d+)$/.exec(qId);
+  var sNum = sReq || (m ? parseInt(m[1], 10) : 0);
+  if (!sNum) {
+    if (typeof showMarkToast === 'function') showMarkToast('Тафсир рядом доступен для сур Корана');
+    return false;
+  }
+
+  var prefAyah = aReq || ((typeof activeQuranAyahIdx === 'number' && activeQuranAyahIdx >= 0) ? (activeQuranAyahIdx + 1) : 1);
+  if (openQuranSplitTafsir(sNum, prefAyah)) return true;
+  for (var n = 1; n <= 40; n++) {
+    if (openQuranSplitTafsir(sNum, n)) return true;
+  }
+  if (typeof showMarkToast === 'function') showMarkToast('Тафсир для этой суры пока не добавлен');
+  return false;
+}
+
 window.toggleTafsirTab = toggleTafsirTab;
 window.toggleTafsirDisclosure = toggleTafsirDisclosure;
 window.openTafsirReader = openTafsirReader;
@@ -527,3 +650,6 @@ window.copyTafsirReader = copyTafsirReader;
 window._buildTafsirCopyText = _buildTafsirCopyText;
 window.formatTafsirText = formatTafsirText;
 window.formatArabicTafsirText = formatArabicTafsirText;
+window.openQuranSplitTafsir = openQuranSplitTafsir;
+window.closeQuranSplitTafsir = closeQuranSplitTafsir;
+window.toggleQuranSplitTafsir = toggleQuranSplitTafsir;

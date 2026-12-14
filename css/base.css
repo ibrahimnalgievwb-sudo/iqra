@@ -156,7 +156,7 @@ input, textarea { -webkit-user-select:text; user-select:text; }
   color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; pointer-events: none;
   background: linear-gradient(105deg, transparent 36%, var(--arabic-shine) 50%, transparent 64%) -20% 0 / 260% 100% no-repeat;
   -webkit-background-clip: text; background-clip: text;
-  animation: iqra-shine 7s ease-in-out infinite;
+  animation: iqra-shine var(--dur-shine) var(--ease-standard) infinite;
 }
 @keyframes iqra-shine { 0%, 62% { background-position: -20% 0; } 100% { background-position: 120% 0; } }
 
@@ -232,7 +232,7 @@ html, body { line-height: 1.52; font-kerning: normal; font-optical-sizing: auto;
   border-radius: 12px;
   background: linear-gradient(90deg, var(--card2) 25%, rgba(212, 175, 55, 0.12) 50%, var(--card2) 75%);
   background-size: 200% 100%;
-  animation: iqra-shimmer 1.6s linear infinite;
+  animation: iqra-shimmer var(--dur-shimmer) linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
