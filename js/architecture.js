@@ -268,6 +268,7 @@
           readerPrefs: Object.assign({}, s.readerPrefs || {}),
           syncPrefs: Object.assign({}, s.syncPrefs || {}),
           smartReminders: s.smartReminders && typeof s.smartReminders === 'object' ? Object.assign({}, s.smartReminders) : null,
+          retentionPrefs: s.retentionPrefs && typeof s.retentionPrefs === 'object' ? Object.assign({}, s.retentionPrefs) : null,
           updatedAt: Number(s.updatedAt || st.updatedAt || 0)
         }
       };
@@ -381,7 +382,8 @@
           prayerPrefs: Object.assign({}, sa.prayerPrefs || {}, sb.prayerPrefs || {}),
           readerPrefs: Object.assign({}, sa.readerPrefs || {}, sb.readerPrefs || {}),
           syncPrefs: Object.assign({}, sa.syncPrefs || {}, sb.syncPrefs || {}),
-          smartReminders: (newer && newer.smartReminders) ? Object.assign({}, newer.smartReminders) : (sa.smartReminders || sb.smartReminders || null)
+          smartReminders: (newer && newer.smartReminders) ? Object.assign({}, newer.smartReminders) : (sa.smartReminders || sb.smartReminders || null),
+          retentionPrefs: (newer && newer.retentionPrefs) ? Object.assign({}, newer.retentionPrefs) : (sa.retentionPrefs || sb.retentionPrefs || null)
         })
       };
     },

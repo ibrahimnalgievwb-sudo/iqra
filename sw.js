@@ -1,5 +1,5 @@
 const SW_VERSION   = 'iqra-v499'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = '0c575cbdfb39';
+const BUILD_HASH   = '5a15d75ece0e';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -30,6 +30,7 @@ const PRECACHE_STATIC = [
   './js/core/nav-stack.js',
   './js/architecture.js',
   './js/smart-reminders.js',
+  './js/retention-scheduler.js',
   './js/scholars.js',
   './js/dalil.js',
   './js/api.js',

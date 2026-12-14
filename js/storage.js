@@ -74,6 +74,13 @@ function defaultSettings() {
       categories: { adhkar: true, night: true, friday: true, motivation: true },
       mutedDate: '', dismissed: {}, notified: {}
     },
+    retentionPrefs: (typeof IqraRetention !== 'undefined') ? IqraRetention.defaultPrefs() : {
+      quietStart: '22:00', quietEnd: '06:00', maxPerDay: 4, hideLockscreenText: true,
+      prayerNotify: false, prayerLeadMin: 10, weeklySummaryEnabled: false, weeklySummaryLastSent: '',
+      lastVisitDate: '', returnBannerDismissedDate: '',
+      habitSuggestionDismissed: false, habitSuggestionAccepted: false,
+      activityHours: {}, snoozed: {}, mutedRules: {}, firedCounts: {}, firedKeys: {}, deliveryLog: []
+    },
     nightChecklist: { date: '', done: [] },
     widgetPrefs: { enabled: ['goal_ring', 'night_check', 'mini_tasbih', 'daily_dhikr'] }
   };

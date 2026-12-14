@@ -204,6 +204,31 @@ function hideReminderToastBanner() {
   if (_inappReminderTimer) { clearTimeout(_inappReminderTimer); _inappReminderTimer = null; }
 }
 
+function snoozeActiveReminder(ruleId, kind) {
+  hideReminderToastBanner();
+  if (!ruleId || typeof IqraRetention === 'undefined' || !state || !state.settings) return;
+  var rp = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+  rp.snoozed[ruleId] = IqraRetention.computeSnoozeTargetMs(kind || '10m', new Date());
+  state.settings.retentionPrefs = rp;
+  save();
+  var labelMap = { '10m': '10 минут', '1h': '1 час', tomorrow: 'завтра' };
+  if (typeof showMarkToast === 'function') {
+    showMarkToast('Напоминание отложено на ' + (labelMap[kind] || 'позже'));
+  }
+}
+
+function muteReminderRule(ruleId) {
+  hideReminderToastBanner();
+  if (!ruleId || typeof IqraRetention === 'undefined' || !state || !state.settings) return;
+  var rp = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+  rp.mutedRules[ruleId] = true;
+  if (rp.snoozed && rp.snoozed[ruleId]) delete rp.snoozed[ruleId];
+  state.settings.retentionPrefs = rp;
+  save();
+  if (typeof renderRetentionSettings === 'function') renderRetentionSettings();
+  if (typeof showMarkToast === 'function') showMarkToast('Это напоминание больше не будет появляться');
+}
+
 function showReminderToastBanner(msg, actionObj) {
   hideReminderToastBanner();
   if (!document.body) return;
@@ -213,20 +238,22 @@ function showReminderToastBanner(msg, actionObj) {
   wrap.setAttribute('role', 'status');
   wrap.setAttribute('aria-live', 'polite');
 
+  var mainRow = document.createElement('div');
+  mainRow.className = 'irb-main';
+
   var body = document.createElement('div');
   body.className = 'irb-body';
 
   var titleEl = document.createElement('div');
   titleEl.className = 'irb-title';
-  titleEl.textContent = 'Напоминание · Iqra';
+  titleEl.textContent = (actionObj && actionObj.title) ? actionObj.title : 'Напоминание · Iqra';
 
   var textEl = document.createElement('div');
   textEl.className = 'irb-text';
-  textEl.textContent = String(msg || 'Время зикра и чтения Корана');
+  textEl.textContent = String(msg || 'Время чтения и поминания');
 
   body.appendChild(titleEl);
   body.appendChild(textEl);
-  wrap.appendChild(body);
 
   var acts = document.createElement('div');
   acts.className = 'irb-actions';
@@ -251,10 +278,38 @@ function showReminderToastBanner(msg, actionObj) {
   closeBtn.onclick = hideReminderToastBanner;
   acts.appendChild(closeBtn);
 
-  wrap.appendChild(acts);
+  mainRow.appendChild(body);
+  mainRow.appendChild(acts);
+  wrap.appendChild(mainRow);
+
+  var ruleId = actionObj && actionObj.ruleId;
+  if (ruleId) {
+    var snoozeRow = document.createElement('div');
+    snoozeRow.className = 'irb-snooze-row';
+    [
+      { kind: '10m', lbl: '+10 мин' },
+      { kind: '1h', lbl: '+1 ч' },
+      { kind: 'tomorrow', lbl: 'Завтра' }
+    ].forEach(function (opt) {
+      var sb = document.createElement('button');
+      sb.type = 'button';
+      sb.className = 'irb-chip';
+      sb.textContent = opt.lbl;
+      sb.onclick = function () { snoozeActiveReminder(ruleId, opt.kind); };
+      snoozeRow.appendChild(sb);
+    });
+    var muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.className = 'irb-chip irb-mute';
+    muteBtn.textContent = 'Не напоминать';
+    muteBtn.onclick = function () { muteReminderRule(ruleId); };
+    snoozeRow.appendChild(muteBtn);
+    wrap.appendChild(snoozeRow);
+  }
+
   document.body.appendChild(wrap);
 
-  _inappReminderTimer = setTimeout(hideReminderToastBanner, 10000);
+  _inappReminderTimer = setTimeout(hideReminderToastBanner, 14000);
 }
 
 function checkReminders() {
@@ -262,16 +317,64 @@ function checkReminders() {
   const now = new Date();
   const k = todayKey();
   var fired = false;
-  state.reminders.forEach(r => {
-    if (!isScheduledReminderDue(r, now, k)) return;
-    r.lastFired = k;
-    fired = true;
-    const msg = r.message || 'Время зикра и чтения Корана';
-    showReminderToastBanner(msg, { type: 'tab', id: 'tasbih' });
-    if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('Iqra | Читай', { body: msg }); } catch (e) {}
+
+  if (typeof IqraRetention !== 'undefined' && state && state.settings) {
+    var rp = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+    var prayerDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('prayerTimes');
+    var dueList = IqraRetention.evaluateDueReminders({
+      now: now,
+      reminders: state.reminders || [],
+      retentionPrefs: rp,
+      prayerPrefs: state.settings.prayerPrefs || {},
+      enableDraftPrayer: prayerDraftOn,
+      onboarded: !!(state.migrations && state.migrations.onboarded)
+    });
+    if (dueList.length) {
+      dueList.forEach(function (item) {
+        if (typeof item.index === 'number' && state.reminders[item.index]) {
+          state.reminders[item.index].lastFired = k;
+        }
+        rp = IqraRetention.markReminderDelivered(rp, item, now, ('Notification' in window && Notification.permission === 'granted') ? 'system' : 'inapp');
+        fired = true;
+        showReminderToastBanner(item.body, {
+          type: (item.action && item.action.type) || 'tab',
+          id: (item.action && item.action.id) || 'tasbih',
+          title: item.title,
+          ruleId: item.ruleId
+        });
+        if ('Notification' in window && Notification.permission === 'granted') {
+          var sys = IqraRetention.formatLockscreenCopy(item, rp);
+          try { new Notification(sys.title, { body: sys.body, tag: 'iqra-' + item.ruleId }); } catch (e) {}
+        }
+      });
+    } else {
+      var weekly = IqraRetention.computeWeeklySummary({
+        now: now,
+        retentionPrefs: rp,
+        history: state.history || {},
+        quranProgress: state.quranProgress || {}
+      });
+      if (weekly) {
+        rp.weeklySummaryLastSent = k;
+        rp = IqraRetention.markReminderDelivered(rp, { dedupKey: 'weekly|' + k, body: weekly.body }, now, 'inapp');
+        fired = true;
+        showReminderToastBanner(weekly.body, { type: 'tab', id: 'cal', title: weekly.title });
+      }
     }
-  });
+    state.settings.retentionPrefs = rp;
+  } else {
+    state.reminders.forEach(r => {
+      if (!isScheduledReminderDue(r, now, k)) return;
+      r.lastFired = k;
+      fired = true;
+      const msg = r.message || 'Время зикра и чтения Корана';
+      showReminderToastBanner(msg, { type: 'tab', id: 'tasbih' });
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification('Iqra | Читай', { body: msg }); } catch (e) {}
+      }
+    });
+  }
+
   if (fired) save();
   checkSmartBrowserNotification();
 }
@@ -1654,6 +1757,25 @@ async function testScreenTajweed(kind) {
 function initApp() {
   try {
     migrateData();
+    if (typeof IqraRetention !== 'undefined' && state && state.settings) {
+      var nowBoot = new Date();
+      var rpBoot = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+      var lrBoot = state.settings.lastRead;
+      var qBoot = (lrBoot && lrBoot.type === 'quran' && typeof getQuranById === 'function') ? getQuranById(lrBoot.id) : null;
+      var aBoot = (qBoot && state.settings.readAyah && typeof state.settings.readAyah[qBoot.id] === 'number') ? state.settings.readAyah[qBoot.id] : 0;
+      var retPrompt = IqraRetention.computeReturnPrompt({
+        now: nowBoot,
+        retentionPrefs: rpBoot,
+        lastRead: lrBoot,
+        surahTitle: qBoot ? qBoot.title : '',
+        ayahNum: aBoot > 0 ? (aBoot + 1) : 1
+      });
+      if (retPrompt) window.__iqraReturnPrompt = retPrompt;
+      rpBoot = IqraRetention.recordActivityHour(rpBoot, nowBoot);
+      rpBoot.lastVisitDate = IqraRetention.formatDateKey(nowBoot);
+      state.settings.retentionPrefs = rpBoot;
+      save();
+    }
     applyTheme();
     setArSize(state.settings.arSize);
     renderPresets();
@@ -2767,3 +2889,5 @@ window.returnToPreviousContext = returnToPreviousContext;
 window.renderTafsirReturnBanner = renderTafsirReturnBanner;
 window.dismissTafsirReturnBanner = dismissTafsirReturnBanner;
 window.navigateToAyahFromTafsir = navigateToAyahFromTafsir;
+window.snoozeActiveReminder = snoozeActiveReminder;
+window.muteReminderRule = muteReminderRule;

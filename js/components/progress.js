@@ -98,7 +98,7 @@ function renderProgressOverview() {
     </div>
     <div class="stat-grid">
       <div class="stat-card"><div class="sc-label">Всего зикра</div><div class="sc-value">${totalAll}</div><div class="sc-sub">за всё время</div></div>
-      <div class="stat-card"><div class="sc-label">Серия</div><div class="sc-value">${calculateStreak()} <svg class="ico ico-sm prog-flame-ico"><use href="#i-flame"/></svg></div><div class="sc-sub">дней подряд</div></div>
+      <div class="stat-card"><div class="sc-label">Дней с практикой</div><div class="sc-value">${daysWithDhikr}</div><div class="sc-sub">за всё время</div></div>
       <div class="stat-card"><div class="sc-label">Среднее в день</div><div class="sc-value">${avg}</div><div class="sc-sub">за активный день</div></div>
       <div class="stat-card"><div class="sc-label">Лучший день</div><div class="sc-value">${bestDay}</div><div class="sc-sub">${bestDayKey ? formatDateShort(bestDayKey) : '—'}</div></div>
       <button type="button" class="stat-card stat-card-btn" onclick="switchTab('night')"><div class="sc-label">Ночное чтение</div><div class="sc-value">${nightSum.done} / ${nightSum.total}</div><div class="sc-sub">чеклист сегодня</div></button>

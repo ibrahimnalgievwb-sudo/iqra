@@ -424,6 +424,9 @@ function toggleQuranLearned(id) {
     trackUmamiEvent('feature_used', { feature: 'quran_learned_toggle', itemId: id, learned: !!item.learned });
   }
   if (item.learned) {
+    if (typeof showMarkToast === 'function') {
+      showMarkToast(item.type === 'surah' ? 'Сура завершена' : 'Отмечено изученным');
+    }
     if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
       IqraPlatform.safeVibrate([20, 40, 20]);
     } else if (typeof navigator !== 'undefined' && navigator.vibrate) {

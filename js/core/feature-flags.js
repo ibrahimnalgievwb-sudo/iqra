@@ -77,9 +77,19 @@
     return { allowed: true, mode: 'free_preview', status: 'В разработке' };
   }
 
+  var DRAFT_FLAGS = Object.freeze({
+    prayerTimes: false
+  });
+
+  function isDraftEnabled(key) {
+    return !!(key && Object.prototype.hasOwnProperty.call(DRAFT_FLAGS, key) && DRAFT_FLAGS[key] === true);
+  }
+
   return {
     CORE_FREE_ALWAYS: CORE_FREE_ALWAYS,
     MODULES: MODULES,
+    DRAFT_FLAGS: DRAFT_FLAGS,
+    isDraftEnabled: isDraftEnabled,
     listModules: listModules,
     getModule: getModule,
     canUse: canUse

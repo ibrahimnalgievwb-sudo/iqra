@@ -31,7 +31,7 @@ var STANDALONE_WIDGETS = [
     id: 'stats',
     shortTitle: 'Цель',
     title: 'Виджет «Дневная цель»',
-    desc: 'Сводка сегодняшнего прогресса и серии дней.',
+    desc: 'Сводка сегодняшнего прогресса и дней с практикой.',
     url: './?widget=stats&autostart=1'
   },
   {
@@ -678,9 +678,9 @@ function renderStandaloneWidgetMode(mode) {
       _renderStandaloneNightInteractiveHtml() +
       '<button type="button" class="btn" onclick="exitStandaloneWidgetMode();goNightList()">Открыть ночное чтение</button>';
   } else if (safeMode === 'stats') {
-    var streak = (typeof calculateStreak === 'function') ? calculateStreak() : 0;
+    var activeDays = state && state.history ? Object.keys(state.history).filter(function (k) { return state.history[k] && Number(state.history[k].total || 0) > 0; }).length : 0;
     cardHtml = _renderWidgetGoalRingHtml() +
-      '<div class="sw-stat-line">Текущая серия дней: <b>' + streak + '</b></div>' +
+      '<div class="sw-stat-line">Дней с практикой: <b>' + activeDays + '</b></div>' +
       '<button type="button" class="btn" onclick="exitStandaloneWidgetMode();switchTab(\'cal\')">Открыть статистику</button>';
   } else if (safeMode === 'ayah') {
     cardHtml = _renderWidgetDailyDhikrHtml() +

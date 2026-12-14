@@ -53,7 +53,9 @@
     'openPathIntroSheet', 'openCounterTargetSheet', 'applyCounterTarget', 'toggleCounterVibrate',
     'openQuranSplitTafsir', 'closeQuranSplitTafsir', 'toggleQuranSplitTafsir',
     'openHelpCenter', 'openScreenHelpSheet', 'openWhatsNewModal', 'skipScreenGuide',
-    'selectHelpCategory', 'filterHelpCenter', 'openHelpArticle', 'startOnboarding'
+    'selectHelpCategory', 'filterHelpCenter', 'openHelpArticle', 'startOnboarding',
+    'setPrayerCityPreset', 'setRetentionPref', 'toggleAllReminders',
+    'unmuteAllRetentionRules', 'exportRemindersIcs', 'openPrayerTimesModal', 'openReminderLogModal'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

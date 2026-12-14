@@ -31,6 +31,8 @@ function executeSmartAction(type, id) {
   else if (type === 'dua' && id && typeof openDua === 'function') openDua(id);
   else if (type === 'hadith' && id && typeof openHadith === 'function') openHadith(id);
   else if (type === 'night' && typeof openNight === 'function') openNight(parseInt(id || '0', 10) || 0);
+  else if (type === 'nightList' && typeof goNightList === 'function') goNightList();
+  else if (type === 'prayerModal' && typeof openPrayerTimesModal === 'function') openPrayerTimesModal();
   else if (type === 'tab' && id && typeof switchTab === 'function') switchTab(id);
 }
 
@@ -208,6 +210,9 @@ function renderDashboard() {
     contEl.innerHTML = `<button type="button" class="continue-card continue-card-btn" onclick="openRead('${escAttr(contId)}')"><div class="cc-top-row"><span class="cc-label">${esc(contLabel)}</span>${contNameAr ? `<span class="cc-ar ar-font" dir="rtl" lang="ar">${esc(contNameAr)}</span>` : ''}</div><div class="cc-title">${esc(contTitle)}</div><div class="cc-cta-row"><span class="cc-cta-btn"><span>Продолжить</span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>${contSub ? `<span class="cc-sub">${esc(contSub)}</span>` : ''}</div></button>`;
   }
 
+  renderDashReturnBanner();
+  renderDashTodayCard();
+  renderDashHabitSuggestion();
   renderDashSmartReminder();
   if (typeof renderDashboardWidgets === 'function') renderDashboardWidgets();
 
@@ -288,3 +293,199 @@ function getRandomQuote() {
   }
   return sources[Math.floor(Math.random() * sources.length)];
 }
+
+/* ---------- TZ-12: TODAY BLOCK, RETURN BANNER & ON-DEVICE HABIT SUGGESTION ---------- */
+function renderDashTodayCard() {
+  var slot = document.getElementById('dash-today-slot');
+  if (!slot) return;
+  if (typeof IqraRetention === 'undefined' || !state) {
+    slot.innerHTML = '';
+    slot.hidden = true;
+    return;
+  }
+  var now = new Date();
+  var lr = state.settings && state.settings.lastRead;
+  var contQ = (lr && lr.type === 'quran' && typeof getQuranById === 'function')
+    ? getQuranById(lr.id)
+    : (typeof getQuranById === 'function' ? getQuranById('q1') : null);
+  var savedIdx = (contQ && state.settings && state.settings.readAyah && typeof state.settings.readAyah[contQ.id] === 'number')
+    ? state.settings.readAyah[contQ.id]
+    : 0;
+
+  var pPrefs = (state.settings && state.settings.prayerPrefs) || {};
+  var prayerDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('prayerTimes');
+  var nextPrayer = prayerDraftOn ? IqraRetention.getNextPrayer(now, pPrefs) : null;
+  var today = (typeof todayKey === 'function') ? todayKey() : IqraRetention.formatDateKey(now);
+  var todayEntry = state.history && state.history[today];
+  var nc = state.settings && state.settings.nightChecklist;
+  var nightDone = (nc && nc.date === today && Array.isArray(nc.done)) ? nc.done.length : 0;
+  var nightTotal = (typeof NIGHT_ORDER !== 'undefined' && Array.isArray(NIGHT_ORDER)) ? NIGHT_ORDER.length : 0;
+
+  var rows = IqraRetention.buildTodaySummaryRows({
+    now: now,
+    continueInfo: {
+      hasLastRead: !!(lr && lr.type === 'quran' && contQ),
+      id: contQ ? contQ.id : 'q1',
+      title: contQ ? contQ.title : 'Аль-Фатиха',
+      ayahNum: savedIdx > 0 ? (savedIdx + 1) : 1
+    },
+    nextPrayer: nextPrayer,
+    dailyGoal: Number((state.settings && state.settings.dailyGoal) || 0),
+    todayTotal: todayEntry ? Number(todayEntry.total || 0) : 0,
+    nightDone: nightDone,
+    nightTotal: nightTotal,
+    hifzEnabled: false,
+    plannerEnabled: false
+  });
+
+  if (!rows.length) {
+    slot.innerHTML = '';
+    slot.hidden = true;
+    return;
+  }
+  slot.hidden = false;
+  slot.innerHTML =
+    '<section class="dash-today-card" aria-label="Сегодня">' +
+      '<div class="dt-head">' +
+        '<span class="dt-kicker">Сегодня</span>' +
+        '<button type="button" class="dt-cfg-btn" data-click=\'[["openSettings"]]\' aria-label="Настроить напоминания">Настроить</button>' +
+      '</div>' +
+      '<div class="dt-list">' +
+        rows.map(function (row) {
+          return '<button type="button" class="dt-row' + (row.primary ? ' is-primary' : '') + '" onclick="executeSmartAction(\'' + escAttr(row.actionType) + '\',\'' + escAttr(row.actionId || '') + '\')">' +
+            '<span class="dt-ico" aria-hidden="true"><svg class="ico ico-sm"><use href="#' + escAttr(row.icon) + '"/></svg></span>' +
+            '<span class="dt-body"><span class="dt-lbl">' + esc(row.label) + '</span><span class="dt-val">' + esc(row.value) + '</span></span>' +
+            '<span class="dt-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="#i-chevron-right"/></svg></span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+    '</section>';
+}
+
+function dismissReturnBanner() {
+  if (!state || !state.settings || typeof IqraRetention === 'undefined') return;
+  state.settings.retentionPrefs = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+  state.settings.retentionPrefs.returnBannerDismissedDate = IqraRetention.formatDateKey(new Date());
+  save();
+  renderDashReturnBanner();
+}
+
+function renderDashReturnBanner() {
+  var slot = document.getElementById('dash-return-slot');
+  if (!slot) return;
+  if (typeof IqraRetention === 'undefined' || !state || !state.settings || !state.migrations || !state.migrations.onboarded) {
+    slot.innerHTML = '';
+    slot.hidden = true;
+    return;
+  }
+  var prompt = window.__iqraReturnPrompt;
+  if (!prompt) {
+    var rp = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+    if (rp.returnBannerDismissedDate === IqraRetention.formatDateKey(new Date())) {
+      slot.innerHTML = '';
+      slot.hidden = true;
+      return;
+    }
+    var lr = state.settings.lastRead;
+    var q = (lr && lr.type === 'quran' && typeof getQuranById === 'function') ? getQuranById(lr.id) : null;
+    var ayahIdx = (q && state.settings.readAyah && typeof state.settings.readAyah[q.id] === 'number') ? state.settings.readAyah[q.id] : 0;
+    prompt = IqraRetention.computeReturnPrompt({
+      now: new Date(),
+      retentionPrefs: rp,
+      lastRead: lr,
+      surahTitle: q ? q.title : '',
+      ayahNum: ayahIdx > 0 ? (ayahIdx + 1) : 1
+    });
+    if (prompt) window.__iqraReturnPrompt = prompt;
+  }
+  if (!prompt) {
+    slot.innerHTML = '';
+    slot.hidden = true;
+    return;
+  }
+  var rpNow = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+  if (rpNow.returnBannerDismissedDate === IqraRetention.formatDateKey(new Date())) {
+    slot.innerHTML = '';
+    slot.hidden = true;
+    return;
+  }
+  slot.hidden = false;
+  slot.innerHTML =
+    '<aside class="dash-soft-banner" aria-label="Возвращение">' +
+      '<div class="dsb-body">' +
+        '<div class="dsb-title">' + esc(prompt.title) + '</div>' +
+        '<div class="dsb-sub">' + esc(prompt.subtitle) + '</div>' +
+      '</div>' +
+      '<div class="dsb-actions">' +
+        '<button type="button" class="btn secondary btn-inline" onclick="executeSmartAction(\'' + escAttr(prompt.actionType) + '\',\'' + escAttr(prompt.actionId) + '\')">Продолжить</button>' +
+        '<button type="button" class="icon-btn ghost" onclick="dismissReturnBanner()" aria-label="Скрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+      '</div>' +
+    '</aside>';
+}
+
+function acceptHabitSuggestion(hhmm) {
+  if (!state || !state.settings || typeof IqraRetention === 'undefined') return;
+  state.settings.retentionPrefs = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+  state.settings.retentionPrefs.habitSuggestionAccepted = true;
+  if (/^\d{2}:\d{2}$/.test(String(hhmm || ''))) {
+    if (!Array.isArray(state.reminders)) state.reminders = [];
+    if (!state.reminders.some(function (r) { return r && r.time === hhmm && r.on; })) {
+      state.reminders.push({
+        id: 'rem_habit_' + Date.now().toString(36),
+        time: hhmm,
+        days: 'daily',
+        on: true,
+        lastFired: '',
+        message: 'Ежедневное чтение и зикр'
+      });
+    }
+  }
+  save();
+  if (typeof renderReminders === 'function') renderReminders();
+  renderDashHabitSuggestion();
+  if (typeof showMarkToast === 'function') showMarkToast('Напоминание на ' + hhmm + ' добавлено');
+}
+
+function dismissHabitSuggestion() {
+  if (!state || !state.settings || typeof IqraRetention === 'undefined') return;
+  state.settings.retentionPrefs = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+  state.settings.retentionPrefs.habitSuggestionDismissed = true;
+  save();
+  renderDashHabitSuggestion();
+}
+
+function renderDashHabitSuggestion() {
+  var slot = document.getElementById('dash-habit-suggest-slot');
+  if (!slot) return;
+  if (typeof IqraRetention === 'undefined' || !state || !state.settings || !state.migrations || !state.migrations.onboarded) {
+    slot.innerHTML = '';
+    slot.hidden = true;
+    return;
+  }
+  var sug = IqraRetention.computeHabitSuggestion(state.settings.retentionPrefs, state.reminders, new Date());
+  if (!sug) {
+    slot.innerHTML = '';
+    slot.hidden = true;
+    return;
+  }
+  slot.hidden = false;
+  slot.innerHTML =
+    '<aside class="dash-soft-banner is-habit" aria-label="Предложение времени напоминания">' +
+      '<div class="dsb-body">' +
+        '<div class="dsb-title">Удобное время</div>' +
+        '<div class="dsb-sub">' + esc(sug.text) + '</div>' +
+      '</div>' +
+      '<div class="dsb-actions">' +
+        '<button type="button" class="btn secondary btn-inline" onclick="acceptHabitSuggestion(\'' + escAttr(sug.hhmm) + '\')">Напомнить</button>' +
+        '<button type="button" class="btn secondary btn-inline" onclick="dismissHabitSuggestion()">Не нужно</button>' +
+      '</div>' +
+    '</aside>';
+}
+
+window.renderDashTodayCard = renderDashTodayCard;
+window.renderDashReturnBanner = renderDashReturnBanner;
+window.dismissReturnBanner = dismissReturnBanner;
+window.renderDashHabitSuggestion = renderDashHabitSuggestion;
+window.acceptHabitSuggestion = acceptHabitSuggestion;
+window.dismissHabitSuggestion = dismissHabitSuggestion;
+

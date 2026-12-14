@@ -33,6 +33,7 @@ function openSettings() {
 function renderSettingsArchitecture() {
   var methodSel = document.getElementById('prayer-method-select');
   var madhhabSel = document.getElementById('prayer-madhhab-select');
+  var citySel = document.getElementById('prayer-city-select');
   var prefs = (state && state.settings && state.settings.prayerPrefs) || {};
   if (typeof IqraArchitecture !== 'undefined' && IqraArchitecture.IqraPrayer) {
     var P = IqraArchitecture.IqraPrayer;
@@ -49,6 +50,15 @@ function renderSettingsArchitecture() {
       madhhabSel.value = P.getAsrMadhhab(prefs.asrMadhhab).id;
     }
   }
+  if (citySel && typeof IqraRetention !== 'undefined' && Array.isArray(IqraRetention.CITY_PRESETS)) {
+    citySel.innerHTML = '<option value="">Не выбран (только общие напоминания)</option>' +
+      IqraRetention.CITY_PRESETS.map(function (c) {
+        return '<option value="' + escAttr(c.id) + '">' + esc(c.city) + '</option>';
+      }).join('');
+    var matchedCity = IqraRetention.CITY_PRESETS.find(function (c) { return c.city === prefs.city; });
+    citySel.value = matchedCity ? matchedCity.id : '';
+  }
+  if (typeof renderRetentionSettings === 'function') renderRetentionSettings();
   var plansSlot = document.getElementById('plans-overview-slot');
   if (plansSlot && typeof IqraArchitecture !== 'undefined') {
     var freeCaps = IqraArchitecture.listCapabilities(IqraArchitecture.TIERS.FREE);
@@ -138,6 +148,33 @@ function setPrayerPref(field, val) {
     state.settings.prayerPrefs = cur;
   }
   save();
+  if (typeof renderRetentionSettings === 'function') renderRetentionSettings();
+  if (typeof renderDashboard === 'function') renderDashboard();
+}
+
+function setPrayerCityPreset(presetId) {
+  if (!state || !state.settings) return;
+  var cur = Object.assign({}, state.settings.prayerPrefs || {});
+  var preset = (typeof IqraRetention !== 'undefined' && Array.isArray(IqraRetention.CITY_PRESETS))
+    ? IqraRetention.CITY_PRESETS.find(function (c) { return c.id === presetId; })
+    : null;
+  if (preset) {
+    cur.city = preset.city;
+    cur.lat = preset.lat;
+    cur.lng = preset.lng;
+  } else {
+    cur.city = '';
+    cur.lat = null;
+    cur.lng = null;
+  }
+  if (typeof IqraArchitecture !== 'undefined' && IqraArchitecture.IqraPrayer) {
+    state.settings.prayerPrefs = IqraArchitecture.IqraPrayer.normalizeLocation(cur);
+  } else {
+    state.settings.prayerPrefs = cur;
+  }
+  save();
+  if (typeof renderRetentionSettings === 'function') renderRetentionSettings();
+  if (typeof renderDashboard === 'function') renderDashboard();
 }
 
 function setDailyGoal(v) { state.settings.dailyGoal = Math.max(0, Math.min(1000000, parseInt(v)||0)); save(); }
@@ -306,7 +343,207 @@ function unmuteSmartRemindersToday() {
   if (typeof showMarkToast === 'function') showMarkToast('Умные напоминания снова активны');
 }
 
-/* ---------- REMINDERS ---------- */
+/* ---------- REMINDERS & UNIFIED PLANNER (ТЗ-12) ---------- */
+function _ensureRetentionPrefs() {
+  if (!state || !state.settings) return null;
+  if (typeof IqraRetention !== 'undefined') {
+    state.settings.retentionPrefs = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+  } else if (!state.settings.retentionPrefs || typeof state.settings.retentionPrefs !== 'object') {
+    state.settings.retentionPrefs = {
+      quietStart: '22:00', quietEnd: '06:00', maxPerDay: 4, hideLockscreenText: true,
+      prayerNotify: false, prayerLeadMin: 10, weeklySummaryEnabled: false, weeklySummaryLastSent: '',
+      lastVisitDate: '', returnBannerDismissedDate: '',
+      habitSuggestionDismissed: false, habitSuggestionAccepted: false,
+      activityHours: {}, snoozed: {}, mutedRules: {}, firedCounts: {}, firedKeys: {}, deliveryLog: []
+    };
+  }
+  return state.settings.retentionPrefs;
+}
+
+function renderRetentionSettings() {
+  var rp = _ensureRetentionPrefs();
+  if (!rp) return;
+  var qs = document.getElementById('ret-quiet-start');
+  var qe = document.getElementById('ret-quiet-end');
+  var maxSel = document.getElementById('ret-max-per-day');
+  var lockCb = document.getElementById('opt-ret-hide-lockscreen');
+  var prayerCb = document.getElementById('opt-ret-prayer-notify');
+  var weeklyCb = document.getElementById('opt-ret-weekly-summary');
+  var platEl = document.getElementById('ret-platform-note');
+  var prayerBtn = document.getElementById('open-prayer-times-btn');
+  var unmuteWrap = document.getElementById('ret-muted-row');
+
+  if (qs) qs.value = rp.quietStart || '22:00';
+  if (qe) qe.value = rp.quietEnd || '06:00';
+  if (maxSel) maxSel.value = String(rp.maxPerDay || 4);
+  if (lockCb) lockCb.checked = rp.hideLockscreenText !== false;
+  if (prayerCb) prayerCb.checked = !!rp.prayerNotify;
+  if (weeklyCb) weeklyCb.checked = !!rp.weeklySummaryEnabled;
+
+  var prayerDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('prayerTimes');
+  var pPrefs = (state && state.settings && state.settings.prayerPrefs) || {};
+  var hasCity = pPrefs.lat != null && pPrefs.lng != null;
+  if (prayerBtn) prayerBtn.hidden = !(prayerDraftOn && hasCity);
+  document.querySelectorAll('[data-draft="prayer-times"]').forEach(function (el) { el.hidden = !prayerDraftOn; });
+
+  if (platEl && typeof IqraRetention !== 'undefined') {
+    var env = (typeof getInstallEnvironment === 'function') ? getInstallEnvironment() : { platform: 'desktop' };
+    platEl.textContent = IqraRetention.getPlatformDeliveryInfo(env).note;
+  }
+  if (unmuteWrap) {
+    var mutedCount = Object.keys(rp.mutedRules || {}).length;
+    unmuteWrap.hidden = mutedCount === 0;
+  }
+}
+
+async function setRetentionPref(field, val) {
+  var rp = _ensureRetentionPrefs();
+  if (!rp) return;
+  if (field === 'quietStart' || field === 'quietEnd') {
+    if (!/^\d{2}:\d{2}$/.test(String(val || ''))) return;
+    rp[field] = val;
+  } else if (field === 'maxPerDay') {
+    rp.maxPerDay = Math.max(1, Math.min(12, parseInt(val, 10) || 4));
+  } else if (field === 'hideLockscreenText') {
+    rp.hideLockscreenText = !!val;
+  } else if (field === 'weeklySummaryEnabled') {
+    rp.weeklySummaryEnabled = !!val;
+  } else if (field === 'prayerNotify') {
+    var prayerDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('prayerTimes');
+    if (!prayerDraftOn) {
+      rp.prayerNotify = false;
+      save();
+      renderRetentionSettings();
+      return;
+    }
+    if (val) {
+      var pPrefs = (state && state.settings && state.settings.prayerPrefs) || {};
+      if (pPrefs.lat == null || pPrefs.lng == null) {
+        if (typeof showMarkToast === 'function') showMarkToast('Сначала выберите город расчёта намаза выше', 3200);
+        rp.prayerNotify = false;
+        save();
+        renderRetentionSettings();
+        return;
+      }
+      if ('Notification' in window && Notification.permission === 'default') {
+        await requestNotificationWithExplainer();
+      }
+    }
+    rp.prayerNotify = !!val;
+  }
+  save();
+  renderRetentionSettings();
+}
+
+function toggleAllReminders(turnOn) {
+  if (!state || !Array.isArray(state.reminders)) return;
+  var flag = !!turnOn;
+  state.reminders.forEach(function (r) { if (r) r.on = flag; });
+  if (!flag) {
+    var rp = _ensureRetentionPrefs();
+    if (rp) rp.prayerNotify = false;
+    var sp = _ensureSmartPrefs();
+    if (sp) { sp.enabled = false; sp.browserNotify = false; }
+  }
+  save();
+  renderReminders();
+  renderSmartReminderSettings();
+  renderRetentionSettings();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof showMarkToast === 'function') {
+    showMarkToast(flag ? 'Все напоминания по времени включены' : 'Напоминания отключены');
+  }
+}
+
+function unmuteAllRetentionRules() {
+  var rp = _ensureRetentionPrefs();
+  if (!rp) return;
+  rp.mutedRules = {};
+  rp.snoozed = {};
+  save();
+  renderRetentionSettings();
+  if (typeof showMarkToast === 'function') showMarkToast('Скрытые правила напоминаний возвращены');
+}
+
+function exportRemindersIcs() {
+  if (typeof IqraRetention === 'undefined') return;
+  var rp = _ensureRetentionPrefs();
+  var prayerDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('prayerTimes');
+  var pPrefs = (state && state.settings && state.settings.prayerPrefs) || {};
+  var prayerTimes = prayerDraftOn ? IqraRetention.computePrayerTimes(new Date(), pPrefs) : null;
+  var ics = IqraRetention.buildRemindersIcs(state.reminders || [], prayerTimes, {
+    now: new Date(),
+    hideText: rp ? rp.hideLockscreenText !== false : true,
+    includePrayers: !!(prayerDraftOn && prayerTimes && prayerTimes.hasLocation && rp && rp.prayerNotify)
+  });
+  var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'iqra-reminders.ics';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  if (typeof showMarkToast === 'function') showMarkToast('Файл календаря .ics сохранён');
+}
+
+function openPrayerTimesModal() {
+  if (typeof IqraRetention === 'undefined' || typeof showModal !== 'function') return;
+  var prayerDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('prayerTimes');
+  if (!prayerDraftOn) {
+    if (typeof showMarkToast === 'function') showMarkToast('Расчёт времени намаза в черновиках до завершения фикх-аудита');
+    return;
+  }
+  var pPrefs = (state && state.settings && state.settings.prayerPrefs) || {};
+  var res = IqraRetention.computePrayerTimes(new Date(), pPrefs);
+  if (!res.hasLocation) {
+    if (typeof showMarkToast === 'function') showMarkToast('Выберите город в Настройках для расчёта времени');
+    return;
+  }
+  var nextP = IqraRetention.getNextPrayer(new Date(), pPrefs);
+  var rows = res.prayers.map(function (p) {
+    var isNext = nextP && nextP.id === p.id && !nextP.tomorrow;
+    return '<div class="pt-row' + (isNext ? ' is-next' : '') + '">' +
+      '<span class="pt-name">' + esc(p.label) + '</span>' +
+      '<span class="pt-time">' + esc(p.time) + '</span>' +
+    '</div>';
+  }).join('');
+  showModal(
+    '<div class="prayer-sheet">' +
+      '<div class="hc-kicker">' + esc(res.city) + ' · ' + esc(res.methodTitle) + '</div>' +
+      '<h2>Время намаза на сегодня</h2>' +
+      '<div class="pt-list">' + rows + '</div>' +
+      '<p class="hc-note">Время ориентировочное (астрономический расчёт без местных поправок). Для точного расчёта ориентируйтесь по местности и расписанию местной мечети.</p>' +
+      '<div class="shs-actions">' +
+        '<button type="button" class="btn secondary" data-click=\'[["closeModal"],["openSettings"]]\'>Изменить город или метод</button>' +
+      '</div>' +
+    '</div>',
+    { variant: 'sheet' }
+  );
+}
+
+function openReminderLogModal() {
+  var rp = _ensureRetentionPrefs();
+  if (!rp || typeof showModal !== 'function') return;
+  var list = Array.isArray(rp.deliveryLog) ? rp.deliveryLog.slice().reverse() : [];
+  var itemsHtml = list.length
+    ? list.slice(0, 12).map(function (it) {
+        var dt = it.ts ? new Date(it.ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        return '<div class="pt-row"><div><div class="pt-name">' + esc(it.title || 'Напоминание') + '</div><div class="hc-item-sub">' + esc(dt) + ' · ' + esc(it.channel === 'system' ? 'Уведомление' : 'В приложении') + '</div></div></div>';
+      }).join('')
+    : '<p class="hc-note">Записей пока нет. Журнал хранится только на этом устройстве и никуда не отправляется.</p>';
+  showModal(
+    '<div class="prayer-sheet">' +
+      '<div class="hc-kicker">Локально на устройстве</div>' +
+      '<h2>Журнал напоминаний</h2>' +
+      '<div class="pt-list">' + itemsHtml + '</div>' +
+      '<button type="button" class="btn secondary" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
+    '</div>',
+    { variant: 'sheet' }
+  );
+}
+
 function renderReminders() {
   const el = document.getElementById('reminders-list');
   if (!el) return;
@@ -314,17 +551,20 @@ function renderReminders() {
     el.innerHTML = '<div class="settings-reminders-empty">Пока нет напоминаний</div>';
     return;
   }
-  el.innerHTML = state.reminders.map((r, i) =>
-    `<div class="reminder-row"><div class="rr-top"><input type="time" aria-label="Время напоминания" value="${escAttr(r.time)}" onchange="updateReminderField(${i},'time',this.value)"><label class="toggle"><input type="checkbox" role="switch" aria-label="Включить напоминание" ${r.on ? 'checked' : ''} onchange="toggleReminder(${i}, this.checked)"><span class="slider"></span></label><button type="button" class="del" onclick="deleteReminder(${i})" aria-label="Удалить"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div><input type="text" aria-label="Сообщение напоминания" value="${escAttr(r.message || '')}" placeholder="Сообщение (необязательно)" maxlength="200" onchange="updateReminderField(${i},'message',this.value)"></div>`
-  ).join('');
+  el.innerHTML = state.reminders.map((r, i) => {
+    var daysVal = r.days === 'weekdays' ? 'weekdays' : (r.days === 'weekends' ? 'weekends' : 'daily');
+    return `<div class="reminder-row"><div class="rr-top"><input type="time" aria-label="Время напоминания" value="${escAttr(r.time)}" onchange="updateReminderField(${i},'time',this.value)"><select class="rr-days" aria-label="Дни недели" onchange="updateReminderField(${i},'days',this.value)"><option value="daily"${daysVal === 'daily' ? ' selected' : ''}>Каждый день</option><option value="weekdays"${daysVal === 'weekdays' ? ' selected' : ''}>В будни</option><option value="weekends"${daysVal === 'weekends' ? ' selected' : ''}>Выходные</option></select><label class="toggle"><input type="checkbox" role="switch" aria-label="Включить напоминание" ${r.on ? 'checked' : ''} onchange="toggleReminder(${i}, this.checked)"><span class="slider"></span></label><button type="button" class="del" onclick="deleteReminder(${i})" aria-label="Удалить"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div><input type="text" aria-label="Сообщение напоминания" value="${escAttr(r.message || '')}" placeholder="Сообщение (необязательно)" maxlength="200" onchange="updateReminderField(${i},'message',this.value)"></div>`;
+  }).join('');
 }
 function addReminder() {
   if (state.reminders.length >= LIMITS.reminders) { showMarkToast('Максимум ' + LIMITS.reminders + ' напоминаний', 3200); return; }
   const t = document.getElementById('new-reminder-time').value;
   const mi = document.getElementById('new-reminder-msg');
+  const daysEl = document.getElementById('new-reminder-days');
+  const days = daysEl && ['weekdays', 'weekends'].indexOf(daysEl.value) !== -1 ? daysEl.value : 'daily';
   const msg = (mi ? mi.value : '').trim().slice(0, 200);
   if (!t || !/^\d{2}:\d{2}$/.test(t)) { showMarkToast('Укажите корректное время ЧЧ:ММ', 2600); return; }
-  state.reminders.push({ time: t, on: true, lastFired: '', message: msg });
+  state.reminders.push({ id: 'rem_' + Date.now().toString(36) + '_' + state.reminders.length, time: t, days: days, on: true, lastFired: '', message: msg });
   if (mi) mi.value = '';
   save(); renderReminders(); showMarkToast('Напоминание добавлено');
 }
@@ -341,31 +581,39 @@ function setReminderPreset(hhmm, msg) {
       showMarkToast('Максимум ' + LIMITS.reminders + ' напоминаний', 3200);
       return;
     }
-    state.reminders.push({ time: hhmm, on: true, lastFired: '', message: cleanMsg });
+    state.reminders.push({ id: 'rem_' + Date.now().toString(36), time: hhmm, days: 'daily', on: true, lastFired: '', message: cleanMsg });
     showMarkToast('Добавлено напоминание на ' + hhmm);
   }
   save();
   renderReminders();
 }
 async function testReminderNotification() {
-  var msg = 'Время зикра и чтения Корана (тестовое напоминание)';
+  var rp = _ensureRetentionPrefs();
+  var rawMsg = 'Время чтения и поминания (тестовое напоминание)';
+  var sysMsg = (rp && rp.hideLockscreenText !== false) ? 'Время для чтения или поминания' : rawMsg;
   if (typeof showReminderToastBanner === 'function') {
-    showReminderToastBanner(msg, { type: 'tab', id: 'tasbih' });
+    showReminderToastBanner(rawMsg, { type: 'tab', id: 'tasbih', ruleId: 'test_rule' });
   } else if (typeof showMarkToast === 'function') {
-    showMarkToast(msg, 3500);
+    showMarkToast(rawMsg, 3500);
   }
   if ('Notification' in window) {
     if (Notification.permission === 'granted') {
-      try { new Notification('Iqra | Читай', { body: msg }); } catch (e) {}
+      try { new Notification('Iqra · Напоминание', { body: sysMsg }); } catch (e) {}
     } else if (Notification.permission === 'default') {
       var perm = await requestNotificationWithExplainer();
       if (perm === 'granted') {
-        try { new Notification('Iqra | Читай', { body: msg }); } catch (e) {}
+        try { new Notification('Iqra · Напоминание', { body: sysMsg }); } catch (e) {}
       }
     }
   }
 }
-function updateReminderField(i, field, v) { if (field === 'time') { if (!/^\d{2}:\d{2}$/.test(v)) return; state.reminders[i].time = v; } else if (field === 'message') { state.reminders[i].message = String(v || '').trim().slice(0, 200); } save(); }
+function updateReminderField(i, field, v) {
+  if (!state.reminders[i]) return;
+  if (field === 'time') { if (!/^\d{2}:\d{2}$/.test(v)) return; state.reminders[i].time = v; }
+  else if (field === 'days') { state.reminders[i].days = (v === 'weekdays' || v === 'weekends') ? v : 'daily'; }
+  else if (field === 'message') { state.reminders[i].message = String(v || '').trim().slice(0, 200); }
+  save();
+}
 function toggleReminder(i, v) { state.reminders[i].on = v; save(); }
 function deleteReminder(i) { state.reminders.splice(i, 1); save(); renderReminders(); }
 
@@ -643,6 +891,11 @@ function sanitizeSettings(raw) {
   } else {
     out.smartReminders = base.smartReminders;
   }
+  if (typeof IqraRetention !== 'undefined') {
+    out.retentionPrefs = IqraRetention.sanitizePrefs(src.retentionPrefs);
+  } else {
+    out.retentionPrefs = base.retentionPrefs;
+  }
   const nc = (src.nightChecklist && typeof src.nightChecklist === 'object' && !Array.isArray(src.nightChecklist)) ? src.nightChecklist : {};
   out.nightChecklist = {
     date: (typeof nc.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(nc.date)) ? nc.date : '',
@@ -680,16 +933,19 @@ function sanitizeHistory(raw) {
 function sanitizeReminders(raw) {
   if (!Array.isArray(raw)) return [];
   const out = [];
-  raw.forEach(function (r) {
+  raw.forEach(function (r, idx) {
     if (out.length >= LIMITS.reminders || !r || typeof r !== 'object') return;
     const m = /^(\d{2}):(\d{2})$/.exec(String(r.time || ''));
     if (!m || +m[1] > 23 || +m[2] > 59) return;
-    out.push({
+    var item = {
       time: m[1] + ':' + m[2],
       on: r.on === true,
       lastFired: (typeof r.lastFired === 'string' && /^[0-9-]{0,10}$/.test(r.lastFired)) ? r.lastFired : '',
       message: String(r.message == null ? '' : r.message).slice(0, 200)
-    });
+    };
+    if (typeof r.id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(r.id)) item.id = r.id;
+    if (r.days === 'weekdays' || r.days === 'weekends' || r.days === 'daily') item.days = r.days;
+    out.push(item);
   });
   return out;
 }
@@ -1254,6 +1510,13 @@ function filterSettingsRows(q) {
     }
     var anyItemMatch = false;
     filterables.forEach(function (item) {
+      if (item.getAttribute && item.getAttribute('data-draft') === 'prayer-times') {
+        var prayerDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('prayerTimes');
+        if (!prayerDraftOn) {
+          item.hidden = true;
+          return;
+        }
+      }
       if (titleMatch) {
         item.hidden = false;
         anyItemMatch = true;
@@ -1277,3 +1540,10 @@ window.createNewCloudVault = createNewCloudVault;
 window.restoreFromCloudVault = restoreFromCloudVault;
 window.copyCloudVaultCode = copyCloudVaultCode;
 window.filterSettingsRows = filterSettingsRows;
+window.setPrayerCityPreset = setPrayerCityPreset;
+window.setRetentionPref = setRetentionPref;
+window.toggleAllReminders = toggleAllReminders;
+window.unmuteAllRetentionRules = unmuteAllRetentionRules;
+window.exportRemindersIcs = exportRemindersIcs;
+window.openPrayerTimesModal = openPrayerTimesModal;
+window.openReminderLogModal = openReminderLogModal;
