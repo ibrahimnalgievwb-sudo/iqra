@@ -8799,8 +8799,184 @@ body.has-open-modal {
   font-size: var(--fs-title);
   line-height: var(--lh-title);
   font-weight: var(--fw-bold);
-  color: var(--gold-text);
+  color: var(--gold-fg);
   margin: var(--sp-2) 0 var(--sp-3);
+}
+
+/* TZ-7 M1 Showcase & TZ-2 QR / Install Guide */
+.modal.sources-modal.iqra-plus-modal,
+.modal.sources-modal.install-guide-modal {
+  max-width: 680px;
+}
+.modal.iqra-plus-modal > .er-scroll,
+.modal.terms-draft-modal > .er-scroll,
+.modal.install-guide-modal > .er-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-1) var(--sp-5) var(--sp-4);
+}
+.ip-banner-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--gold-fg);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-semibold);
+  margin-bottom: var(--sp-2);
+}
+.ip-notice-box,
+.ip-grant-box {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  margin: var(--sp-3) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.ip-sec-heading {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+.ip-tools-list,
+.ip-faq-list,
+.install-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.ip-tool-card,
+.ip-tier-card,
+.ip-faq-item {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+}
+.ip-tool-head,
+.ip-tier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+}
+.ip-tool-desc,
+.ip-faq-a,
+.ip-tier-period,
+.ip-trial-note {
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  color: var(--muted);
+}
+.ip-tiers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+@media (max-width: 480px) {
+  .ip-tiers-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.ip-tier-card.is-recommended {
+  border-color: var(--gold);
+  background: var(--gold-weak);
+}
+.ip-tier-title {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.ip-tier-tag {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--gold);
+  color: var(--btn-text-on-gold);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-semibold);
+}
+.ip-tier-price {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  margin: var(--sp-1) 0;
+}
+.ip-autorenew-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap-min);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  color: var(--text-2);
+  margin-bottom: var(--sp-2);
+}
+.ip-faq-q {
+  cursor: pointer;
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.ip-faq-a {
+  padding-top: var(--sp-2);
+  color: var(--text-2);
+}
+.ip-terms-links {
+  margin-top: var(--sp-3);
+}
+.sam-qr-box {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin: var(--sp-3) 0;
+}
+.iqra-qr-svg {
+  flex: 0 0 auto;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+}
+.sam-qr-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  color: var(--muted);
+}
+.sam-qr-meta strong {
+  color: var(--text);
+}
+@media (max-width: 440px) {
+  .sam-qr-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 

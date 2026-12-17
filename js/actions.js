@@ -57,7 +57,8 @@
     'setPrayerCityPreset', 'setRetentionPref', 'toggleAllReminders',
     'unmuteAllRetentionRules', 'exportRemindersIcs', 'openPrayerTimesModal', 'openReminderLogModal',
     'setBadgeNotifyPref', 'openPlatformCapabilitiesModal', 'openQiblaDraftModal',
-    'openAccessCodeSheet', 'submitAccessCode', 'disableDeveloperMode'
+    'openAccessCodeSheet', 'submitAccessCode', 'disableDeveloperMode',
+    'openIqraPlusModal', 'openTermsDraftModal', 'openInstallGuideModal'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

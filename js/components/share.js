@@ -565,6 +565,16 @@ function openShareAppModal() {
         '</div>' +
         '<div class="sam-promo-text">' + safeEsc(promoText).replace(/\n/g, '<br>') + '</div>' +
       '</div>' +
+      ((typeof IqraQR !== 'undefined' && typeof IqraQR.renderSvg === 'function')
+        ? '<div class="sam-qr-box">' +
+            IqraQR.renderSvg(url, { size: 128, margin: 3, label: 'QR-код ссылки на приложение Iqra' }) +
+            '<div class="sam-qr-meta">' +
+              '<strong>QR-код для быстрого перехода</strong>' +
+              '<span>Наведите камеру другого телефона — работает офлайн, без интернета.</span>' +
+              '<button type="button" class="btn secondary btn-inline sam-install-btn" id="sam-install-guide-btn" data-click=\'[["closeModal"],["openInstallGuideModal"]]\'>Как установить на экран</button>' +
+            '</div>' +
+          '</div>'
+        : '') +
       '<div class="sam-actions">' +
         '<button type="button" class="btn sam-primary-btn" id="sam-share-btn" data-click=\'[["shareAppInvite"]]\'><svg class="ico ico-sm"><use href="#i-share"/></svg><span>Отправить приглашение</span></button>' +
         '<div class="sam-copy-grid">' +
@@ -725,8 +735,9 @@ function openSourcesTransparencyModal() {
         '<div class="sources-modal-item"><b>Перевод смыслов Корана</b><span>Прямой перевод смыслов Э. Кулиева. Текст не редактируется и не пересказывается ИИ.</span></div>' +
         '<div class="sources-modal-item"><b>Тафсир Ибн Касира</b><span>Две независимые вкладки: русский текст по открытой публикации quran-online.ru (суры 3–8 исключены; 20:68 в подготовке) и арабский оригинал «Тафсир аль-Куран аль-Азим» (Quran.com / KSU). Материалы из федерального списка ограниченных изданий строго исключены.</span></div>' +
         '<div class="sources-modal-item"><b>Сборники хадисов и дуа</b><span>Сборники аль-Бухари, Муслима, Абу Дауда, ат-Тирмизи, ан-Насаи, Ибн Маджи с указанием источника у каждого приведённого текста.</span></div>' +
+        '<div class="sources-modal-item"><b>Аудио-декламация Корана</b><span>Чтец Мишари Рашид аль-Афаси (риваят Хафс ‘ан ‘Асым). Воспроизведение потоково с внешнего CDN (api.alquran.cloud / cdn.islamic.network) при наличии сети; учёт правообладателя и статуса источников ведётся в реестре политики источников.</span></div>' +
       '</div>' +
-      '<div class="er-actions" style="margin-top:12px;">' +
+      '<div class="er-actions">' +
         '<a class="btn secondary er-mail-link" href="./privacy.html">Политика конфиденциальности</a>' +
         '<button type="button" class="btn secondary" data-click=\'[["openTextErrorReport",0,0,"app"]]\'>Сообщить об ошибке</button>' +
       '</div>' +
@@ -734,7 +745,48 @@ function openSourcesTransparencyModal() {
     '<div class="sm-actions">' +
       '<button type="button" class="btn secondary sm-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
     '</div>';
+  bg.style.backgroundColor = '';
+  bg.style.backdropFilter = '';
+  bg.style.webkitBackdropFilter = '';
+  bg.classList.add('active');
+}
 
+function openInstallGuideModal() {
+  var modal = (typeof document !== 'undefined') ? document.getElementById('modal-content') : null;
+  var bg = (typeof document !== 'undefined') ? document.getElementById('modal-bg') : null;
+  if (!modal || !bg) return;
+  if (typeof _resetModalShell === 'function') _resetModalShell();
+  var url = getCanonicalShareAppUrl();
+  var qrHtml = (typeof IqraQR !== 'undefined' && typeof IqraQR.renderSvg === 'function')
+    ? '<div class="sam-qr-box">' +
+        IqraQR.renderSvg(url, { size: 140, margin: 3, label: 'QR-код установки приложения Iqra' }) +
+        '<div class="sam-qr-meta">' +
+          '<strong>Открыть на другом устройстве</strong>' +
+          '<span>Отсканируйте камерой телефона или скопируйте адрес: ' + url + '</span>' +
+          '<button type="button" class="btn secondary btn-inline sam-install-btn" data-click=\'[["copyAppLinkOnly"]]\'>Копировать ссылку</button>' +
+        '</div>' +
+      '</div>'
+    : '';
+  modal.className = 'modal sources-modal install-guide-modal';
+  modal.innerHTML =
+    '<div class="sm-top">' +
+      '<div class="sm-drag" aria-hidden="true"></div>' +
+      '<button type="button" class="sm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="er-scroll">' +
+      '<h2 class="er-title" id="install-guide-title">Как установить «Икра»</h2>' +
+      '<p class="er-sub">Приложение работает без магазина приложений прямо с экрана «Домой», запускается во весь экран и хранит Коран, хадисы, дуа и тасбих офлайн.</p>' +
+      '<div class="install-guide-steps">' +
+        '<div class="sources-modal-item"><b>iPhone и iPad (Safari)</b><span>1. Откройте e-iqra.ru в браузере Safari.<br>2. Нажмите кнопку «Поделиться» (квадрат со стрелкой вверх).<br>3. Выберите «На экран „Домой“» → «Добавить».</span></div>' +
+        '<div class="sources-modal-item"><b>Android (Chrome / Samsung Internet / Edge)</b><span>1. Откройте e-iqra.ru в Chrome.<br>2. Откройте меню браузера (⋮) или баннер внизу.<br>3. Выберите «Установить приложение» или «Добавить на гл. экран».</span></div>' +
+        '<div class="sources-modal-item"><b>Компьютер (Chrome / Edge)</b><span>Нажмите значок установки справа в адресной строке браузера — «Икра» откроется в отдельном окне и появится в списке программ.</span></div>' +
+      '</div>' +
+      qrHtml +
+    '</div>' +
+    '<div class="sm-actions">' +
+      '<button type="button" class="btn secondary sm-action-btn" data-click=\'[["closeModal"],["openShareAppModal"]]\'>Поделиться</button>' +
+      '<button type="button" class="btn sm-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
+    '</div>';
   bg.style.backgroundColor = '';
   bg.style.backdropFilter = '';
   bg.style.webkitBackdropFilter = '';
@@ -755,3 +807,4 @@ window.downloadSharePosterCard = downloadSharePosterCard;
 window.openTextErrorReport = openTextErrorReport;
 window.copyTextErrorReport = copyTextErrorReport;
 window.openSourcesTransparencyModal = openSourcesTransparencyModal;
+window.openInstallGuideModal = openInstallGuideModal;

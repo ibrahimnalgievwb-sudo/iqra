@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '26736e35aedf';
+  window.IQRA_BUILD_HASH = 'ff139a0242c5';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -865,6 +865,13 @@
       </div>
       <div class="setting-row">
         <div>
+          <div class="lbl">Установить на экран и QR-код</div>
+          <div class="sub">Как добавить Икра на iPhone, Android или компьютер для работы офлайн</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-install-guide-btn" data-click='[["openInstallGuideModal"]]'>Инструкция</button>
+      </div>
+      <div class="setting-row">
+        <div>
           <div class="lbl">Диагностика экрана и PWA</div>
           <div class="sub">Измерение safe-area, геометрии окна, темы и хранилища</div>
         </div>
@@ -1046,6 +1053,8 @@
 <script src="./js/core/feature-flags.js"></script>
 <script src="./js/core/qibla.js"></script>
 <script src="./js/core/dev-access.js"></script>
+<script src="./js/core/entitlements.js"></script>
+<script src="./js/core/qr.js"></script>
 <script src="./js/core/storage-snapshot.js"></script>
 <script src="./js/core/tafsir-refs.js"></script>
 <script src="./js/core/nav-stack.js"></script>

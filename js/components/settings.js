@@ -145,7 +145,9 @@ function renderSettingsArchitecture() {
         '<div class="ipm-grid">' + moduleCardsHtml + '</div>' +
         (extraPlusCaps.length ? renderCapList(extraPlusCaps) : '') +
         '<div class="plan-access-bar">' +
+          '<button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-iqra-plus-btn" data-click=\'[["openIqraPlusModal"]]\'>Подробнее об Икра+ и тарифах</button>' +
           '<button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-access-code-btn" data-click=\'[["openAccessCodeSheet"]]\'>У меня есть код</button>' +
+          '<button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-terms-btn" data-click=\'[["openTermsDraftModal"]]\'>Условия и данные</button>' +
         '</div>' +
         devStatusHtml +
       '</div>';
@@ -1806,6 +1808,119 @@ function submitAccessCode() {
   }
 }
 
+function openIqraPlusModal() {
+  var ent = typeof IqraEntitlements !== 'undefined' ? IqraEntitlements : null;
+  var copy = ent ? ent.COPY : {
+    title: 'Икра+ — инструменты для вашего личного пути',
+    subtitle: 'Коран, тафсир, хадисы и дуа остаются бесплатными навсегда. «Икра+» — это инструменты, которые помогают учить, планировать и записывать',
+    trialNote: '14 дней бесплатно. Без карты. Само не продлится',
+    grantOffer: 'Если сейчас тяжело оплатить, напишите — мы откроем доступ на 3 месяца без вопросов',
+    salesPendingNotice: 'Продажи и оплата на данном этапе ещё не запущены: модуль проходит фикх-аудит и серверную подготовку.'
+  };
+  var tools = ent ? ent.TOOL_ITEMS : [];
+  var tiers = ent ? ent.PLAN_TIERS : [];
+  var faqs = ent ? ent.FAQ_ITEMS : [];
+
+  if (ent && typeof ent.trackMonetizationEvent === 'function') {
+    ent.trackMonetizationEvent('premium_view');
+  }
+
+  var toolsHtml = tools.map(function (t) {
+    return '<div class="ip-tool-card">' +
+      '<div class="ip-tool-head">' +
+        '<strong>' + esc(t.title) + '</strong>' +
+        '<span class="ipm-badge">' + esc(t.status) + '</span>' +
+      '</div>' +
+      '<div class="ip-tool-desc">' + esc(t.description) + '</div>' +
+    '</div>';
+  }).join('');
+
+  var tiersHtml = tiers.map(function (p) {
+    return '<div class="ip-tier-card' + (p.recommended ? ' is-recommended' : '') + '">' +
+      '<div class="ip-tier-head">' +
+        '<span class="ip-tier-title">' + esc(p.title) + '</span>' +
+        (p.recommended ? '<span class="ip-tier-tag">рекомендуем</span>' : '') +
+      '</div>' +
+      '<div class="ip-tier-price">' + esc(p.priceLabel) + '</div>' +
+      '<div class="ip-tier-period">' + esc(p.periodLabel) + '</div>' +
+    '</div>';
+  }).join('');
+
+  var faqHtml = faqs.map(function (item) {
+    return '<details class="ip-faq-item">' +
+      '<summary class="ip-faq-q">' + esc(item.q) + '</summary>' +
+      '<div class="ip-faq-a">' + esc(item.a) + '</div>' +
+    '</details>';
+  }).join('');
+
+  var html =
+    '<div class="sm-top">' +
+      '<div class="sm-drag" aria-hidden="true"></div>' +
+      '<button type="button" class="sm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="er-scroll iqra-plus-scroll">' +
+      '<div class="ip-banner-badge">В разработке · Продажи не открыты</div>' +
+      '<h2 class="er-title" id="iqra-plus-title">' + esc(copy.title) + '</h2>' +
+      '<p class="er-sub">' + esc(copy.subtitle) + '</p>' +
+      '<div class="ip-notice-box" role="note">' + esc(copy.salesPendingNotice) + '</div>' +
+      '<h3 class="ip-sec-heading">Инструменты «Икра+»</h3>' +
+      '<div class="ip-tools-list">' + toolsHtml + '</div>' +
+      '<h3 class="ip-sec-heading">Планируемые тарифы (информационно)</h3>' +
+      '<div class="ip-tiers-grid">' + tiersHtml + '</div>' +
+      '<label class="ip-autorenew-preview">' +
+        '<input type="checkbox" disabled aria-disabled="true">' +
+        '<span>Продлевать автоматически (по умолчанию выключено; отключается в один тап)</span>' +
+      '</label>' +
+      '<div class="ip-trial-note">' + esc(copy.trialNote) + '</div>' +
+      '<div class="ip-grant-box">' +
+        '<strong>Помощь с оплатой</strong>' +
+        '<div>' + esc(copy.grantOffer) + '</div>' +
+      '</div>' +
+      '<h3 class="ip-sec-heading">Частые вопросы</h3>' +
+      '<div class="ip-faq-list">' + faqHtml + '</div>' +
+    '</div>' +
+    '<div class="sm-actions">' +
+      '<button type="button" class="btn secondary sm-action-btn" id="ip-open-code-btn" data-click=\'[["closeModal"],["openAccessCodeSheet"]]\'>У меня есть код</button>' +
+      '<button type="button" class="btn secondary sm-action-btn" id="ip-open-terms-btn" data-click=\'[["closeModal"],["openTermsDraftModal"]]\'>Условия и данные</button>' +
+      '<button type="button" class="btn sm-close-btn" id="ip-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
+    '</div>';
+
+  if (typeof showModal === 'function') {
+    showModal(html, { className: 'modal sources-modal iqra-plus-modal', labelId: 'iqra-plus-title' });
+  }
+}
+
+function openTermsDraftModal() {
+  var html =
+    '<div class="sm-top">' +
+      '<div class="sm-drag" aria-hidden="true"></div>' +
+      '<button type="button" class="sm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="er-scroll">' +
+      '<div class="ip-banner-badge">Подготовка к запуску · Оферта до первой продажи</div>' +
+      '<h2 class="er-title" id="terms-draft-title">Условия, возврат и защита данных</h2>' +
+      '<p class="er-sub">До открытия приёма платежей публичная оферта, порядок возвратов и реквизиты владельца находятся в юридической подготовке. Ниже зафиксированы технические гарантии приложения:</p>' +
+      '<div class="sources-modal-list">' +
+        '<div class="sources-modal-item"><b>Религиозное содержание — бесплатно навсегда</b><span>Текст Корана, переводы смыслов, тафсир Ибн Касира, хадисы, дуа и базовый тасбих не ограничиваются и не требуют оплаты.</span></div>' +
+        '<div class="sources-modal-item"><b>Ваши данные принадлежат вам</b><span>Закладки, дневник и история практики после окончания любого тарифа не удаляются и не блокируются; экспорт JSON/CSV открыт всегда.</span></div>' +
+        '<div class="sources-modal-item"><b>Прозрачное продление (376-ФЗ)</b><span>Автопродление никогда не предвыбирается по умолчанию; цена и дата продления показываются до оплаты, отмена выполняется в один тап.</span></div>' +
+        '<div class="sources-modal-item"><b>Приватность без ПДн</b><span>Текущая версия приложения работает без обязательной регистрации, карт и рекламных трекеров.</span></div>' +
+      '</div>' +
+      '<div class="settings-sub-actions ip-terms-links">' +
+        '<a class="btn secondary btn-inline" href="./privacy.html">Политика конфиденциальности</a>' +
+        '<button type="button" class="btn secondary btn-inline" data-click=\'[["closeModal"],["openSourcesTransparencyModal"]]\'>Источники и проверки</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="sm-actions">' +
+      '<button type="button" class="btn secondary sm-action-btn" data-click=\'[["closeModal"],["openIqraPlusModal"]]\'>К «Икра+»</button>' +
+      '<button type="button" class="btn sm-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
+    '</div>';
+
+  if (typeof showModal === 'function') {
+    showModal(html, { className: 'modal sources-modal terms-draft-modal', labelId: 'terms-draft-title' });
+  }
+}
+
 window.saveToCloudVault = saveToCloudVault;
 window.createNewCloudVault = createNewCloudVault;
 window.restoreFromCloudVault = restoreFromCloudVault;
@@ -1825,3 +1940,5 @@ window.openPlatformCapabilitiesModal = openPlatformCapabilitiesModal;
 window.openQiblaDraftModal = openQiblaDraftModal;
 window.openAccessCodeSheet = openAccessCodeSheet;
 window.submitAccessCode = submitAccessCode;
+window.openIqraPlusModal = openIqraPlusModal;
+window.openTermsDraftModal = openTermsDraftModal;
