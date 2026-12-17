@@ -8,6 +8,7 @@
     "build": "node scripts/sync-build-version.mjs && vite build",
     "verify:version": "node scripts/sync-build-version.mjs --check",
     "verify:budget": "node scripts/perf-budget.mjs",
+    "verify:security": "node scripts/security-audit.mjs",
     "lint": "tsc --noEmit",
     "test": "node scripts/sync-build-version.mjs && node scripts/verify_tafsir_pipeline.mjs && tsx --test tests/*.test.ts"
   },

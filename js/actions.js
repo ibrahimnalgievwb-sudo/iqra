@@ -58,11 +58,14 @@
     'unmuteAllRetentionRules', 'exportRemindersIcs', 'openPrayerTimesModal', 'openReminderLogModal',
     'setBadgeNotifyPref', 'openPlatformCapabilitiesModal', 'openQiblaDraftModal',
     'openAccessCodeSheet', 'submitAccessCode', 'disableDeveloperMode',
-    'openIqraPlusModal', 'openTermsDraftModal', 'openInstallGuideModal'
+    'openIqraPlusModal', 'openTermsDraftModal', 'openInstallGuideModal',
+    'openEncryptedBackupModal', 'generateVaultRecoveryKeyUI', 'copyVaultRecoveryKeyUI',
+    'exportEncryptedBackup', 'importEncryptedBackupFile'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {
-    'import-file': true
+    'import-file': true,
+    'e2ee-import-file': true
   };
 
   var ALLOWED_REMOVE_CLASS_TARGETS = {

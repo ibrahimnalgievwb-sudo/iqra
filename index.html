@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = 'ff139a0242c5';
+  window.IQRA_BUILD_HASH = '455de6bace6a';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -776,6 +776,8 @@
         <button type="button" class="btn secondary" data-click='[["exportCSV"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg>Экспорт статистики (CSV)</button>
         <button type="button" class="btn secondary" data-click='[["@click","import-file"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"/></svg>Загрузить из файла</button>
         <input type="file" id="import-file" accept="application/json" hidden data-change='[["importData",{"$":"event"}]]'>
+        <button type="button" class="btn secondary" id="settings-e2ee-backup-btn" data-click='[["openEncryptedBackupModal"]]' data-testid="settings-e2ee-backup-btn"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-shield"/></svg>Зашифрованная копия (E2EE)</button>
+        <input type="file" id="e2ee-import-file" accept="application/json,.json" hidden data-change='[["importEncryptedBackupFile",{"$":"event"}]]'>
         <button type="button" class="btn danger" data-click='[["resetAll"]]'>Сбросить всё</button>
       </div>
       <div class="cloud-vault-box">
@@ -1056,6 +1058,7 @@
 <script src="./js/core/entitlements.js"></script>
 <script src="./js/core/qr.js"></script>
 <script src="./js/core/storage-snapshot.js"></script>
+<script src="./js/core/crypto-vault.js"></script>
 <script src="./js/core/tafsir-refs.js"></script>
 <script src="./js/core/nav-stack.js"></script>
 <script src="./js/architecture.js"></script>
