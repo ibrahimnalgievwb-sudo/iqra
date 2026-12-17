@@ -42,6 +42,10 @@
       }
     } catch (e) {}
 
+    var hasBlob = typeof Blob === 'function';
+    var hasUrl = typeof URL !== 'undefined' && URL && typeof URL.createObjectURL === 'function';
+    var ua = (hasNav && navigator.userAgent) ? String(navigator.userAgent) : '';
+
     return {
       vibrate: !!(hasNav && 'vibrate' in navigator && typeof navigator.vibrate === 'function'),
       mediaSession: !!(hasNav && 'mediaSession' in navigator && navigator.mediaSession),
@@ -50,11 +54,33 @@
       backdropFilter: backdropFilter,
       idleCallback: typeof requestIdleCallback === 'function',
       dvh: dvh,
-      nativeStorage: _safeHasNativeStorage()
+      nativeStorage: _safeHasNativeStorage(),
+      webShare: !!(hasNav && typeof navigator.share === 'function'),
+      webShareFiles: !!(hasNav && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function'),
+      notifications: !!(hasWin && 'Notification' in window),
+      icsCalendar: !!(hasBlob && hasUrl),
+      geolocation: !!(hasNav && 'geolocation' in navigator && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function'),
+      compass: !!(hasWin && ('DeviceOrientationEvent' in window || 'ondeviceorientationabsolute' in window)),
+      wakeLock: !!(hasNav && 'wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function'),
+      clipboard: !!(hasNav && navigator.clipboard && typeof navigator.clipboard.writeText === 'function'),
+      files: typeof FileReader === 'function',
+      badging: !!(hasNav && typeof navigator.setAppBadge === 'function' && typeof navigator.clearAppBadge === 'function'),
+      shortcuts: /Android|Windows|Linux|CrOS/i.test(ua),
+      passkeys: !!(hasWin && typeof window.PublicKeyCredential === 'function'),
+      systemPrefs: !!(hasWin && typeof window.matchMedia === 'function'),
+      storagePersist: !!(hasNav && navigator.storage && typeof navigator.storage.persist === 'function')
     };
   }
 
   var features = _probeFeatures();
+
+  function isVibrateSupported() {
+    try {
+      return !!(typeof navigator !== 'undefined' && navigator && 'vibrate' in navigator && typeof navigator.vibrate === 'function');
+    } catch (e) {
+      return false;
+    }
+  }
 
   function safeVibrate(pattern, options) {
     try {
@@ -62,7 +88,7 @@
       if (respectPref && typeof state !== 'undefined' && state && state.settings && state.settings.vibrate === false) {
         return false;
       }
-      if (typeof navigator !== 'undefined' && navigator && 'vibrate' in navigator && typeof navigator.vibrate === 'function') {
+      if (isVibrateSupported()) {
         return !!navigator.vibrate(pattern);
       }
     } catch (e) {}
@@ -188,8 +214,281 @@
         }
       } catch (e) {}
       return false;
+    },
+
+    setPositionState: function (stateObj) {
+      try {
+        if (typeof navigator !== 'undefined' && navigator && 'mediaSession' in navigator && navigator.mediaSession && typeof navigator.mediaSession.setPositionState === 'function') {
+          var dur = Number(stateObj && stateObj.duration);
+          var pos = Number((stateObj && stateObj.position) || 0);
+          var rate = Number((stateObj && stateObj.playbackRate) || 1);
+          if (!isFinite(dur) || dur <= 0) return false;
+          var clampedPos = Math.max(0, Math.min(dur, isFinite(pos) ? pos : 0));
+          navigator.mediaSession.setPositionState({
+            duration: dur,
+            playbackRate: (isFinite(rate) && rate > 0) ? rate : 1,
+            position: clampedPos
+          });
+          return true;
+        }
+      } catch (e) {}
+      return false;
     }
   };
+
+  var _wakeSentinel = null;
+  var _wakeOwners = new Set();
+  var safeWakeLock = {
+    isActive: function () {
+      return !!(_wakeSentinel && _wakeSentinel.released !== true);
+    },
+    acquire: async function (owner) {
+      var key = owner ? String(owner) : 'default';
+      try {
+        if (typeof navigator === 'undefined' || !navigator || !('wakeLock' in navigator) || !navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') {
+          return false;
+        }
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
+        _wakeOwners.add(key);
+        if (_wakeSentinel && _wakeSentinel.released !== true) return true;
+        _wakeSentinel = await navigator.wakeLock.request('screen');
+        if (_wakeSentinel && typeof _wakeSentinel.addEventListener === 'function') {
+          _wakeSentinel.addEventListener('release', function () {
+            _wakeSentinel = null;
+            _wakeOwners.clear();
+          });
+        }
+        return true;
+      } catch (e) {
+        _wakeOwners.delete(key);
+        return false;
+      }
+    },
+    release: async function (owner) {
+      try {
+        if (owner) {
+          _wakeOwners.delete(String(owner));
+          if (_wakeOwners.size > 0) return false;
+        } else {
+          _wakeOwners.clear();
+        }
+        if (_wakeSentinel && typeof _wakeSentinel.release === 'function') {
+          var s = _wakeSentinel;
+          _wakeSentinel = null;
+          await s.release();
+          return true;
+        }
+      } catch (e) {
+        _wakeSentinel = null;
+        _wakeOwners.clear();
+      }
+      return false;
+    }
+  };
+
+  var safeBadging = {
+    isSupported: function () {
+      try {
+        return !!(typeof navigator !== 'undefined' && navigator && typeof navigator.setAppBadge === 'function' && typeof navigator.clearAppBadge === 'function');
+      } catch (e) {
+        return false;
+      }
+    },
+    set: async function (count) {
+      try {
+        if (!safeBadging.isSupported()) return false;
+        var n = Math.max(0, Math.floor(Number(count) || 0));
+        if (n === 0) {
+          await navigator.clearAppBadge();
+        } else {
+          await navigator.setAppBadge(n);
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    clear: async function () {
+      try {
+        if (typeof navigator !== 'undefined' && navigator && typeof navigator.clearAppBadge === 'function') {
+          await navigator.clearAppBadge();
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+  };
+
+  async function safeClipboardWrite(text) {
+    var val = String(text == null ? '' : text);
+    try {
+      if (typeof navigator !== 'undefined' && navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(val);
+        return { ok: true, method: 'clipboard' };
+      }
+    } catch (e) {}
+    try {
+      if (typeof document !== 'undefined' && typeof document.createElement === 'function' && document.body && typeof document.execCommand === 'function') {
+        var ta = document.createElement('textarea');
+        ta.value = val;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        var copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (copied) return { ok: true, method: 'legacy' };
+      }
+    } catch (e) {}
+    return { ok: false, method: 'none' };
+  }
+
+  async function safeShare(data) {
+    var payload = (data && typeof data === 'object') ? data : {};
+    var text = typeof payload.text === 'string' ? payload.text : '';
+    var title = typeof payload.title === 'string' ? payload.title : 'Iqra | Читай';
+    var url = typeof payload.url === 'string' ? payload.url : '';
+    var files = Array.isArray(payload.files) ? payload.files : null;
+
+    if (typeof navigator !== 'undefined' && navigator && typeof navigator.share === 'function') {
+      try {
+        if (files && files.length && typeof navigator.canShare === 'function' && navigator.canShare({ files: files })) {
+          await navigator.share({ title: title, text: text, files: files });
+          return { ok: true, method: 'web_share_files' };
+        }
+        var shareObj = { title: title, text: text };
+        if (url) shareObj.url = url;
+        await navigator.share(shareObj);
+        return { ok: true, method: 'web_share' };
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          return { ok: false, cancelled: true, method: 'web_share' };
+        }
+      }
+    }
+    var fallbackText = [title, text, url].filter(Boolean).join('\n');
+    var cp = await safeClipboardWrite(fallbackText);
+    return { ok: cp.ok, method: cp.ok ? 'clipboard' : 'none' };
+  }
+
+  function validateImportFile(file, maxBytes) {
+    var limit = (typeof maxBytes === 'number' && maxBytes > 0) ? maxBytes : (5 * 1024 * 1024);
+    if (!file || typeof file !== 'object') {
+      return { ok: false, reason: 'missing', error: 'Файл не выбран' };
+    }
+    var name = String(file.name || '').toLowerCase();
+    var type = String(file.type || '').toLowerCase();
+    var hasJsonExt = /\.json$/i.test(name);
+    var hasJsonMime = !type || type === 'application/json' || type === 'text/json' || type === 'text/plain';
+    if (!hasJsonExt && type !== 'application/json' && type !== 'text/json') {
+      return { ok: false, reason: 'format', error: 'Выберите файл резервной копии в формате .json' };
+    }
+    if (!hasJsonExt && !hasJsonMime) {
+      return { ok: false, reason: 'mime', error: 'Неподдерживаемый тип файла (ожидается JSON)' };
+    }
+    var size = Number(file.size || 0);
+    if (!isFinite(size) || size <= 2) {
+      return { ok: false, reason: 'empty', error: 'Файл резервной копии пуст' };
+    }
+    if (size > limit) {
+      return { ok: false, reason: 'size', error: 'Файл слишком большой (лимит 5 МБ)' };
+    }
+    return { ok: true, reason: 'ok' };
+  }
+
+  function requestGeolocationOnce(opts) {
+    return new Promise(function (resolve) {
+      if (typeof navigator === 'undefined' || !navigator || !('geolocation' in navigator) || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+        resolve({ ok: false, reason: 'unsupported', error: 'Геолокация не поддерживается в этом браузере' });
+        return;
+      }
+      var o = opts && typeof opts === 'object' ? opts : {};
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          var c = pos && pos.coords ? pos.coords : {};
+          if (typeof c.latitude !== 'number' || typeof c.longitude !== 'number') {
+            resolve({ ok: false, reason: 'invalid', error: 'Не удалось прочитать координаты' });
+            return;
+          }
+          resolve({
+            ok: true,
+            lat: c.latitude,
+            lng: c.longitude,
+            accuracy: typeof c.accuracy === 'number' ? Math.round(c.accuracy) : null
+          });
+        },
+        function (err) {
+          var code = err && typeof err.code === 'number' ? err.code : 0;
+          var reason = code === 1 ? 'denied' : (code === 3 ? 'timeout' : 'unavailable');
+          resolve({ ok: false, reason: reason, error: (err && err.message) || 'Не удалось определить местоположение' });
+        },
+        {
+          enableHighAccuracy: !!o.enableHighAccuracy,
+          timeout: typeof o.timeout === 'number' ? o.timeout : 10000,
+          maximumAge: typeof o.maximumAge === 'number' ? o.maximumAge : 600000
+        }
+      );
+    });
+  }
+
+  function probeCompass() {
+    var hasWin = typeof window !== 'undefined' && window !== null;
+    var supported = !!(hasWin && ('DeviceOrientationEvent' in window || 'ondeviceorientationabsolute' in window));
+    var requiresPermissionIOS = !!(hasWin && typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission === 'function');
+    return {
+      supported: supported,
+      requiresPermissionIOS: requiresPermissionIOS
+    };
+  }
+
+  async function probePasskeys() {
+    if (typeof window === 'undefined' || typeof window.PublicKeyCredential !== 'function') {
+      return { supported: false, platformAuthenticator: false };
+    }
+    var avail = false;
+    try {
+      if (typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+        avail = !!(await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+      }
+    } catch (e) {
+      avail = false;
+    }
+    return {
+      supported: true,
+      platformAuthenticator: avail
+    };
+  }
+
+  function getCapabilityMatrix() {
+    var f = _probeFeatures();
+    var p = _detectPlatformKind();
+    return [
+      { id: 'webShare', title: 'Поделиться (Web Share)', purpose: 'Приглашение, репост аятов и карточки', supportedHere: f.webShare, iosSupport: 'Да', androidSupport: 'Да', desktopSupport: 'Частично', fallback: 'Копирование текста/ссылки и скачивание PNG', fiqhStatus: 'pending', helpArticleId: 'backups-and-cloud' },
+      { id: 'notifications', title: 'Локальные уведомления', purpose: 'Напоминания о чтении и зикрах', supportedHere: f.notifications, iosSupport: 'Установленное PWA (iOS 16.4+)', androidSupport: 'Да', desktopSupport: 'Да', fallback: 'Тихий баннер в приложении и календарь (.ics)', fiqhStatus: 'pending', helpArticleId: 'tasbih-and-calendar' },
+      { id: 'icsCalendar', title: 'Календарь (.ics)', purpose: 'Экспорт напоминаний в системный календарь', supportedHere: f.icsCalendar, iosSupport: 'Да (файл .ics)', androidSupport: 'Да', desktopSupport: 'Да', fallback: 'Внутренний планировщик приложения', fiqhStatus: 'pending', helpArticleId: 'tasbih-and-calendar' },
+      { id: 'geolocation', title: 'Геолокация (одноразовая)', purpose: 'Подготовка расчёта намаза и киблы (черновик)', supportedHere: f.geolocation, iosSupport: 'Да (с разрешения)', androidSupport: 'Да (с разрешения)', desktopSupport: 'Да', fallback: 'Выбор города вручную без передачи координат', fiqhStatus: 'pending', helpArticleId: 'device-capabilities' },
+      { id: 'compass', title: 'Компас / ориентация', purpose: 'Указатель киблы (черновик до фикх-аудита)', supportedHere: f.compass, iosSupport: 'Да (с разрешения и жестом)', androidSupport: 'Да', desktopSupport: 'Нет (датчик отсутствует)', fallback: 'Числовой азимут и ручная калибровка', fiqhStatus: 'pending', helpArticleId: 'device-capabilities' },
+      { id: 'vibrate', title: 'Тактильный отклик', purpose: 'Отклик в тасбихе и подтверждения', supportedHere: f.vibrate, iosSupport: 'Нет (ограничение Safari/WebKit)', androidSupport: 'Да', desktopSupport: 'Нет', fallback: 'Визуальная анимация и звуковые акценты выключены', fiqhStatus: 'pending', helpArticleId: 'tasbih-and-calendar' },
+      { id: 'wakeLock', title: 'Не гасить экран (Wake Lock)', purpose: 'Чтение Корана, аудио и тасбих', supportedHere: f.wakeLock, iosSupport: 'Да (с iOS 16.4)', androidSupport: 'Да', desktopSupport: 'Да', fallback: 'Работает в рамках автоблокировки устройства', fiqhStatus: 'pending', helpArticleId: 'device-capabilities' },
+      { id: 'clipboard', title: 'Буфер обмена', purpose: 'Копирование аятов с атрибуцией и отчётов', supportedHere: f.clipboard, iosSupport: 'Да', androidSupport: 'Да', desktopSupport: 'Да', fallback: 'Резервное копирование через выделение', fiqhStatus: 'pending', helpArticleId: 'quran-reading' },
+      { id: 'files', title: 'Файлы (экспорт и импорт)', purpose: 'Резервная копия JSON и статистика CSV', supportedHere: f.files, iosSupport: 'Через «Файлы» и выбор документа', androidSupport: 'Да', desktopSupport: 'Да', fallback: 'Облачный сейф и sync-код', fiqhStatus: 'pending', helpArticleId: 'backups-and-cloud' },
+      { id: 'mediaSession', title: 'Медиасессия', purpose: 'Управление чтецом на экране блокировки', supportedHere: f.mediaSession, iosSupport: 'Да', androidSupport: 'Да', desktopSupport: 'Да', fallback: 'Плеер внутри экрана чтения', fiqhStatus: 'pending', helpArticleId: 'audio-memorize' },
+      { id: 'badging', title: 'Значок на иконке (по выбору)', purpose: 'Непрочитанные напоминания дня', supportedHere: f.badging, iosSupport: 'Для установленного PWA', androidSupport: 'Да', desktopSupport: 'Да', fallback: 'Сводка «Сегодня» на главной', fiqhStatus: 'pending', helpArticleId: 'device-capabilities' },
+      { id: 'shortcuts', title: 'Ярлыки иконки', purpose: 'Быстрый вход в «Продолжить», «Тасбих», «Путь»', supportedHere: f.shortcuts || p === 'android', iosSupport: 'Нет (ограничение PWA в iOS)', androidSupport: 'Да (установленное PWA)', desktopSupport: 'Да (Chromium)', fallback: 'Закладка браузера и окно «Виджеты»', fiqhStatus: 'pending', helpArticleId: 'device-capabilities' },
+      { id: 'install', title: 'Установка на экран «Домой»', purpose: 'Полноэкранный офлайн-режим PWA', supportedHere: !!(f.systemPrefs), iosSupport: 'Через «Поделиться» → «На экран Домой»', androidSupport: 'Системный запрос установки', desktopSupport: 'Системный запрос установки', fallback: 'Полная работа в браузере', fiqhStatus: 'pending', helpArticleId: 'device-capabilities' },
+      { id: 'passkeys', title: 'Ключи доступа (биометрия ОС)', purpose: 'Подготовка защиты Дневника (Икра+)', supportedHere: f.passkeys, iosSupport: 'Да (Face ID / Touch ID)', androidSupport: 'Да (отпечаток / лицо)', desktopSupport: 'Да (Windows Hello)', fallback: 'Локальный резервный ключ', fiqhStatus: 'pending', helpArticleId: 'device-capabilities' },
+      { id: 'systemPrefs', title: 'Системная тема и движение', purpose: 'Авто-тема и уважение prefers-reduced-motion', supportedHere: f.systemPrefs, iosSupport: 'Да', androidSupport: 'Да', desktopSupport: 'Да', fallback: 'Ручной выбор темы в Настройках', fiqhStatus: 'pending', helpArticleId: 'device-capabilities' },
+      { id: 'storagePersist', title: 'Постоянное хранилище', purpose: 'Защита прогресса и оффлайн-кэша от очистки ОС', supportedHere: f.storagePersist, iosSupport: 'Да (в standalone PWA)', androidSupport: 'Да', desktopSupport: 'Да', fallback: 'Зеркало IndexedDB и экспорт JSON', fiqhStatus: 'pending', helpArticleId: 'backups-and-cloud' }
+    ];
+  }
+
+  function _detectPlatformKind() {
+    var ua = (typeof navigator !== 'undefined' && navigator && navigator.userAgent) ? String(navigator.userAgent) : '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return 'desktop';
+  }
 
   function measureSafeAreaInsets() {
     var zero = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -273,13 +572,23 @@
   return {
     features: features,
     probeFeatures: _probeFeatures,
+    getCapabilityMatrix: getCapabilityMatrix,
     measureSafeAreaInsets: measureSafeAreaInsets,
     detectViewportGeometry: detectViewportGeometry,
     applyViewportGeometry: applyViewportGeometry,
+    isVibrateSupported: isVibrateSupported,
     safeVibrate: safeVibrate,
     safeIdleCallback: safeIdleCallback,
     cancelSafeIdleCallback: cancelSafeIdleCallback,
     safeStorage: safeStorage,
-    safeMediaSession: safeMediaSession
+    safeMediaSession: safeMediaSession,
+    safeWakeLock: safeWakeLock,
+    safeBadging: safeBadging,
+    safeClipboardWrite: safeClipboardWrite,
+    safeShare: safeShare,
+    validateImportFile: validateImportFile,
+    requestGeolocationOnce: requestGeolocationOnce,
+    probeCompass: probeCompass,
+    probePasskeys: probePasskeys
   };
 });

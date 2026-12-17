@@ -72,6 +72,7 @@ function _isAnalyticsAllowed() {
   try {
     if (typeof navigator !== 'undefined' && navigator.doNotTrack === '1') return false;
     if (typeof window !== 'undefined' && window.doNotTrack === '1') return false;
+    if (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isAnalyticsExcluded === 'function' && IqraDevAccess.isAnalyticsExcluded()) return false;
     if (typeof state !== 'undefined' && state && state.settings && state.settings.analytics === false) return false;
     return true;
   } catch (e) {
@@ -121,9 +122,7 @@ function _dispatchUmamiEntry(entry) {
         var base = (props && typeof props === 'object') ? props : {};
         return Object.assign({}, base, {
           url: entry.url,
-          title: entry.title,
-          appVersion: meta.appVersion,
-          launchMode: meta.launchMode
+          title: entry.title
         });
       });
       return true;

@@ -13,10 +13,14 @@ function _nightPluralRaz(n) {
   return n + ' раз';
 }
 
-function _nightLinkify(html) {
-  var out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
-    ? IqraScholars.linkifyScholars(html)
-    : html;
+function _nightLinkify(html, skipRefs) {
+  var out = html;
+  if (!skipRefs && typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.linkifySafeHtml === 'function') {
+    out = IqraTafsirRefs.linkifySafeHtml(out, { lang: 'ru' });
+  }
+  out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
+    ? IqraScholars.linkifyScholars(out)
+    : out;
   if (typeof IqraScholars !== 'undefined' && typeof IqraScholars.formatSacredTermsHtml === 'function') {
     out = IqraScholars.formatSacredTermsHtml(out);
   }
@@ -285,7 +289,7 @@ function openNight(idx, showOpts) {
         '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
         '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar">' + esc(a.ar) + (item.type === 'surah' ? '\u00A0<span class="read-ayah-marker">' + ayahMarker(a.num) + '</span>' : '') + '</div>' +
         trPlaqueHtml +
-        '<div class="read-ayah-trn">' + _nightLinkify(esc(a.trn)) + '</div>' +
+        '<div class="read-ayah-trn">' + _nightLinkify(esc(a.trn), !!(n && n.quranId)) + '</div>' +
         tafsirHtml +
       '</div>';
     }).join('');
@@ -313,7 +317,7 @@ function openNight(idx, showOpts) {
     '</button>' +
     bodyMainHtml +
     (item.note ? '<div class="note-box"><svg class="ico ico-sm note-box-ico"><use href="#i-lightbulb"/></svg><div class="note-box-body">' + noteContent + '</div></div>' : '') +
-    (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + _nightLinkify(esc(item.source)) + '</div></div>' : '') +
+    (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + _nightLinkify(esc(item.source), true) + '</div></div>' : '') +
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection(ecoNodeId, { title: 'Связи в Умной книге' }) : '') +
     (!n.nightTasbih ? transcriptionNote() : '') +
     '<div class="detail-actions">' +

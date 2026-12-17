@@ -3,7 +3,7 @@
   "surah": 9,
   "lang": "ru",
   "total_fragments": 80,
-  "total_refs": 85,
+  "total_refs": 89,
   "fragments": [
     {
       "fragment_id": "9:1-2",
@@ -22,6 +22,14 @@
         {
           "start": 580,
           "end": 596,
+          "type": "surah",
+          "surah": 9,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 601,
+          "end": 611,
           "type": "surah",
           "surah": 9,
           "ayah_from": 1,
@@ -54,6 +62,14 @@
         {
           "start": 3087,
           "end": 3102,
+          "type": "surah",
+          "surah": 9,
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start": 3656,
+          "end": 3672,
           "type": "surah",
           "surah": 9,
           "ayah_from": 1,
@@ -787,6 +803,14 @@
       "source_text_hash": "5f9b5ef1_4449",
       "refs": [
         {
+          "start": 3343,
+          "end": 3352,
+          "type": "range",
+          "surah": 22,
+          "ayah_from": 19,
+          "ayah_to": 22
+        },
+        {
           "start": 3673,
           "end": 3677,
           "type": "ayah",
@@ -1235,6 +1259,14 @@
           "surah": 74,
           "ayah_from": 49,
           "ayah_to": 51
+        },
+        {
+          "start": 1971,
+          "end": 1979,
+          "type": "range",
+          "surah": 70,
+          "ayah_from": 36,
+          "ayah_to": 37
         },
         {
           "start": 2303,

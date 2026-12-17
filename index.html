@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '5a15d75ece0e';
+  window.IQRA_BUILD_HASH = '26736e35aedf';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -76,8 +76,41 @@
 
 <script>
 (function(){
+  function _isDebugAnalyticsExcluded() {
+    try {
+      if (localStorage.getItem('iqra_debug') === '1') return true;
+      if (typeof location !== 'undefined' && /[?&]debug=1(?:&|$)/.test(location.search || '')) return true;
+    } catch (e) {}
+    return false;
+  }
+  function injectUmami() {
+    try {
+      if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return false;
+      if (_isDebugAnalyticsExcluded()) return false;
+      if (document.getElementById('iqra-umami-script')) return true;
+      var s = document.createElement('script');
+      s.id = 'iqra-umami-script';
+      s.async = true;
+      s.src = 'https://cloud.umami.is/script.js';
+      s.setAttribute('data-website-id', 'ccc49755-faf3-4ad6-993c-9f8be18a1746');
+      s.setAttribute('data-domains', 'e-iqra.ru,www.e-iqra.ru');
+      s.setAttribute('data-do-not-track', 'true');
+      s.setAttribute('data-exclude-search', 'true');
+      s.setAttribute('data-exclude-hash', 'true');
+      s.setAttribute('data-auto-track', 'false');
+      s.onload = function () {
+        try {
+          if (typeof window.__iqraFlushAnalytics === 'function') window.__iqraFlushAnalytics();
+        } catch (e) {}
+      };
+      document.head.appendChild(s);
+      return true;
+    } catch(e) { return false; }
+  }
+  window.__iqraInjectUmami = injectUmami;
   try {
     if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+    if (_isDebugAnalyticsExcluded()) return;
     var enabled = true;
     var raw = localStorage.getItem('iqra_data');
     if (raw) {
@@ -87,21 +120,7 @@
       } catch(e) {}
     }
     if (!enabled) return;
-    var s = document.createElement('script');
-    s.async = true;
-    s.src = 'https://cloud.umami.is/script.js';
-    s.setAttribute('data-website-id', 'ccc49755-faf3-4ad6-993c-9f8be18a1746');
-    s.setAttribute('data-domains', 'e-iqra.ru,www.e-iqra.ru,ibrahimnalgievwb-sudo.github.io');
-    s.setAttribute('data-do-not-track', 'true');
-    s.setAttribute('data-exclude-search', 'true');
-    s.setAttribute('data-exclude-hash', 'true');
-    s.setAttribute('data-auto-track', 'false');
-    s.onload = function () {
-      try {
-        if (typeof window.__iqraFlushAnalytics === 'function') window.__iqraFlushAnalytics();
-      } catch (e) {}
-    };
-    document.head.appendChild(s);
+    injectUmami();
   } catch(e) {}
 })();
 </script>
@@ -728,6 +747,13 @@
         </div>
         <label class="toggle"><input type="checkbox" role="switch" aria-label="Недельная сводка" id="opt-ret-weekly-summary" data-change='[["setRetentionPref","weeklySummaryEnabled",{"$":"checked"}]]'><span class="slider"></span></label>
       </div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Счётчик повторений на иконке</div>
+          <div class="sub">Показывать число сур к повторению на иконке установленного приложения (если поддерживается платформой)</div>
+        </div>
+        <label class="toggle"><input type="checkbox" role="switch" aria-label="Счётчик повторений на иконке" id="opt-badge-notify" data-change='[["setBadgeNotifyPref",{"$":"checked"}]]'><span class="slider"></span></label>
+      </div>
       <div class="setting-row" id="ret-muted-row" hidden>
         <div><div class="lbl">Есть скрытые правила</div><div class="sub">Часть напоминаний скрыта кнопкой «Не напоминать»</div></div>
         <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["unmuteAllRetentionRules"]]'>Вернуть</button>
@@ -793,8 +819,8 @@
       <div class="sg-title">Помощь и доверие</div>
       <div class="setting-row">
         <div>
-          <div class="lbl">Центр помощи</div>
-          <div class="sub">Инструкции по всем разделам, словарь терминов и что нового</div>
+          <div class="lbl">Экскурсия по Икра</div>
+          <div class="sub">Интерактивный гид по всем разделам, словарь терминов и что нового</div>
         </div>
         <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-help-center-btn" data-click='[["openHelpCenter"]]'>Открыть</button>
       </div>
@@ -830,6 +856,13 @@
         </div>
       </div>
       <div id="plans-overview-slot" class="plans-overview"></div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Возможности устройства и браузера</div>
+          <div class="sub">Матрица поддержки функций (iOS, Android, компьютер) и запасные варианты</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-capabilities-btn" data-click='[["openPlatformCapabilitiesModal"]]'>Таблица</button>
+      </div>
       <div class="setting-row">
         <div>
           <div class="lbl">Диагностика экрана и PWA</div>
@@ -1011,6 +1044,8 @@
 <script>if(typeof IqraPlatform!=='undefined'&&IqraPlatform.applyViewportGeometry)IqraPlatform.applyViewportGeometry();</script>
 <script src="./js/core/idb-mirror.js"></script>
 <script src="./js/core/feature-flags.js"></script>
+<script src="./js/core/qibla.js"></script>
+<script src="./js/core/dev-access.js"></script>
 <script src="./js/core/storage-snapshot.js"></script>
 <script src="./js/core/tafsir-refs.js"></script>
 <script src="./js/core/nav-stack.js"></script>

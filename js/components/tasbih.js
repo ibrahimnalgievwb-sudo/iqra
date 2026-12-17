@@ -267,9 +267,16 @@ function openCounter(id, showOpts) {
   const dalilEl = document.getElementById('c-dalil');
   if (dalilEl) {
     if (t.dalil) {
-      var linkifyFn = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
-        ? IqraScholars.linkifyScholars
-        : function (h) { return h; };
+      var linkifyFn = function (h) {
+        var out = h;
+        if (typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.linkifySafeHtml === 'function') {
+          out = IqraTafsirRefs.linkifySafeHtml(out, { lang: 'ru' });
+        }
+        if (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function') {
+          out = IqraScholars.linkifyScholars(out);
+        }
+        return out;
+      };
       if (typeof IqraDalil !== 'undefined' && typeof IqraDalil.renderDalilDisclosureHtml === 'function') {
         dalilEl.innerHTML = IqraDalil.renderDalilDisclosureHtml(t.dalil, { linkify: linkifyFn, open: false });
       } else {
@@ -302,19 +309,38 @@ function syncCounterVibrateBtn() {
   if (lbl) lbl.textContent = on ? 'Вибро вкл' : 'Вибро выкл';
 }
 
+function _tasbihVibrate(pat) {
+  if (!state || !state.settings || state.settings.vibrate === false) return false;
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
+    return IqraPlatform.safeVibrate(pat);
+  }
+  try {
+    if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') {
+      return !!navigator.vibrate(pat);
+    }
+  } catch (e) {}
+  return false;
+}
+
 function toggleCounterVibrate() {
   if (!state || !state.settings) return;
   state.settings.vibrate = !(state.settings.vibrate !== false);
   var optVib = document.getElementById('opt-vibrate');
   if (optVib) optVib.checked = !!state.settings.vibrate;
-  save();
+  if (typeof saveNow === 'function') saveNow(); else save();
   syncCounterVibrateBtn();
+  var supported = (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.isVibrateSupported === 'function')
+    ? IqraPlatform.isVibrateSupported()
+    : !!(typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function');
   if (state.settings.vibrate) {
-    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') IqraPlatform.safeVibrate(12);
-    else if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(12);
+    _tasbihVibrate(20);
   }
   if (typeof showMarkToast === 'function') {
-    showMarkToast(state.settings.vibrate ? 'Виброотклик включён' : 'Виброотклик выключен');
+    if (state.settings.vibrate && !supported) {
+      showMarkToast('Вибро вкл (на iOS вибрация в браузере ограничена системой)', 3200);
+    } else {
+      showMarkToast(state.settings.vibrate ? 'Виброотклик включён' : 'Виброотклик выключен');
+    }
   }
 }
 
@@ -385,8 +411,6 @@ function updateCounterUI() {
 
 function tap(e) {
   const t=getById(activeId); if (!t) return;
-  const area=document.getElementById('counter-area'); const rect=area.getBoundingClientRect();
-  const r=document.createElement('div'); r.className='ripple'; r.style.left=(e.clientX-rect.left)+'px'; r.style.top=(e.clientY-rect.top)+'px'; area.appendChild(r); setTimeout(()=>r.remove(),600);
   let completed = false;
   if (t.current >= t.target) {
     t.cycles += 1;
@@ -397,20 +421,32 @@ function tap(e) {
   }
   const _k = todayKey();
   const prevTotal = (state.history[_k] && state.history[_k].total) || 0;
-  addToHistory(t.id, 1); updateCounterUI(); save();
-  const newTotal = (state.history[_k] && state.history[_k].total) || 0;
+  const nextTotalEst = prevTotal + 1;
   const goal = state.settings.dailyGoal || 0;
-  var _vib = function (pat) {
-    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') IqraPlatform.safeVibrate(pat);
-    else if (state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(pat);
-  };
-  if (state.settings.goalNotify && goal > 0 && prevTotal < goal && newTotal >= goal) {
-    showMarkToast('Дневная цель достигнута — ' + newTotal);
-    _vib([40,60,40]);
+  const hitDailyGoal = !!(state.settings.goalNotify && goal > 0 && prevTotal < goal && nextTotalEst >= goal);
+  // Call Vibration API synchronously inside the active user gesture before layout/localStorage writes
+  if (hitDailyGoal) {
+    _tasbihVibrate([45,65,45]);
+  } else if (completed) {
+    _tasbihVibrate([35,50,35]);
+  } else {
+    _tasbihVibrate(20);
   }
-  const numEl=document.getElementById('c-num'); numEl.classList.remove('pulse'); void numEl.offsetWidth; numEl.classList.add('pulse');
-  if (completed) { trackEvent('complete/' + t.id, 'Цель достигнута: ' + t.id); _vib([30,40,30]); if (state.settings.autoNext) setTimeout(showNextToast, 800); }
-  else { _vib(8); }
+  const area=document.getElementById('counter-area');
+  if (area) {
+    const rect=area.getBoundingClientRect();
+    const rx = (e && typeof e.clientX === 'number') ? (e.clientX - rect.left) : (rect.width / 2);
+    const ry = (e && typeof e.clientY === 'number') ? (e.clientY - rect.top) : (rect.height / 2);
+    const r=document.createElement('div'); r.className='ripple'; r.style.left=rx+'px'; r.style.top=ry+'px'; area.appendChild(r); setTimeout(()=>r.remove(),600);
+  }
+  addToHistory(t.id, 1); updateCounterUI(); save();
+  const newTotal = (state.history[_k] && state.history[_k].total) || nextTotalEst;
+  if (hitDailyGoal) {
+    showMarkToast('Дневная цель достигнута — ' + newTotal);
+  }
+  const numEl=document.getElementById('c-num');
+  if (numEl) { numEl.classList.remove('pulse'); void numEl.offsetWidth; numEl.classList.add('pulse'); }
+  if (completed) { trackEvent('complete/' + t.id, 'Цель достигнута: ' + t.id); if (state.settings.autoNext) setTimeout(showNextToast, 800); }
 }
 function showNextToast() { const idx=state.tasbihs.findIndex(x=>x.id===activeId); const next=state.tasbihs[idx+1]; if (!next) return; const toast=document.getElementById('next-toast'); document.getElementById('nt-name').textContent=next.transcription||next.translation||'—'; document.getElementById('nt-ar').textContent=next.arabic||''; toast.classList.add('show'); clearTimeout(nextToastTimer); nextToastTimer=setTimeout(()=>toast.classList.remove('show'),5000); }
 function goNext() { const idx=state.tasbihs.findIndex(x=>x.id===activeId); const next=state.tasbihs[idx+1]; document.getElementById('next-toast').classList.remove('show'); if (next) openCounter(next.id); }

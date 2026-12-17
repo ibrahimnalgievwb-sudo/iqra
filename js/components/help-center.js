@@ -1,20 +1,20 @@
 "use strict";
 
 /* ============================================================
-   HELP-CENTER.JS — Центр помощи, справка экрана, словарь и «Что нового»
+   HELP-CENTER.JS — Экскурсия по Икра, справка экрана, словарь и «Что нового»
    Соответствует ТЗ-11 (TZ_HELP_AND_POPUPS.md) и Законам № 0–4.
    Чистый UMD-модуль: работает в браузере и в Node.js тестах.
    ============================================================ */
 
 (function (root) {
-  var WHATS_NEW_VERSION = 'v504';
+  var WHATS_NEW_VERSION = 'v507';
 
   var WHATS_NEW_ITEMS = [
-    'Обновлён единый набор иконок во всех разделах и на витрине оформления.',
-    'На планшетах и компьютерах появилась левая панель вкладок и чтение тафсира рядом с сурой.',
-    'Добавлен Центр помощи с поиском, словарём терминов и быстрой справкой по кнопке «?».',
-    'Удаление закладок теперь можно сразу отменить через нижнее уведомление.',
-    'Запрос на уведомления браузера сначала объясняет, зачем они нужны.'
+    'Добавлена таблица возможностей устройства и браузера в Настройках с указанием запасных способов для iOS, Android и компьютера.',
+    'Улучшено аудио чтения сур: восстановление потока при подвисании сети, не гаснущий экран во время воспроизведения и прогресс для экрана блокировки.',
+    'Добавлен необязательный счётчик повторений на иконке приложения и предварительная проверка файлов при импорте копии.',
+    'В разделе «Икра+» появился ввод служебного кода доступа без раскрытия настроек, а режим разработки автоматически исключается из счётчиков статистики.',
+    'Подготовлен расчёт направления Киблы и карта калибровки датчика (в черновиках до завершения фикх-аудита).'
   ];
 
   var HELP_ARTICLES = [
@@ -243,6 +243,31 @@
       limits: 'Раздел проверки оформления и техническая диагностика внизу настроек предназначены для отладки.',
       privacy: 'Обезличенная статистика считает только общие переходы и полностью отключается переключателем.',
       tier: 'Бесплатно навсегда'
+    },
+    {
+      id: 'device-capabilities',
+      featureIds: ['F13', 'F16', 'F18'],
+      screenKey: 'settings',
+      category: 'Настройки и данные',
+      title: 'Возможности устройства и разрешения',
+      what: 'Наглядная таблица совместимости функций на разных устройствах и единые понятные запросы разрешений.',
+      steps: [
+        'Откройте Настройки и нажмите «Таблица» в строке «Возможности устройства и браузера».',
+        'Проверьте статус каждой функции на вашем текущем устройстве и запасной способ.',
+        'При включении уведомлений или значка иконки сначала изучите короткое объяснение приложения.',
+        'Направляющие функции Киблы и времени намаза скрыты в черновиках до прохождения фикх-аудита.'
+      ],
+      example: 'Если браузер телефона не поддерживает вибрацию, экран счётчика тасбиха всё равно покажет мягкую визуальную отметку нажатия.',
+      tips: [
+        'Каждая функция имеет запасной сценарий, чтобы ни один раздел не блокировался на старых устройствах.',
+        'В Настройках под списком «Икра+» можно ввести служебный код доступа или при необходимости выключить режим разработки.'
+      ],
+      faq: [
+        'Передаются ли данные датчиков и геопозиции на сервер? Нет, любые координаты и датчики используются только на устройстве.'
+      ],
+      limits: 'Некоторые системные возможности в веб-версии зависят от версии операционной системы и установки на главный экран.',
+      privacy: 'Сенсоры, счётчик и случайный идентификатор установки хранятся только локально и не покидают устройство.',
+      tier: 'Бесплатно навсегда'
     }
   ];
 
@@ -435,7 +460,7 @@
     { id: 'confirmAsync', kind: 'dialog', title: 'Подтверждение действия (сброс, удаление, импорт, облако, разрешение)', source: 'js/app.js' },
     { id: 'openDay', kind: 'sheet', title: 'Сводка тасбиха за выбранную дату календаря', source: 'js/app.js' },
     { id: 'openScreenHelpSheet', kind: 'sheet', title: 'Кнопка «?» — справка по текущему экрану', source: 'js/components/help-center.js' },
-    { id: 'openHelpCenter', kind: 'dialog', title: 'Центр помощи (статьи, что нового, словарь)', source: 'js/components/help-center.js' },
+    { id: 'openHelpCenter', kind: 'dialog', title: 'Экскурсия по Икра (статьи, что нового, словарь)', source: 'js/components/help-center.js' },
     { id: 'openWhatsNewModal', kind: 'sheet', title: 'Карточка «Что нового» после обновления', source: 'js/components/help-center.js' },
     { id: 'openPathIntroSheet', kind: 'sheet', title: 'Краткое введение в раздел «Путь»', source: 'js/components/guide.js' },
     { id: 'openCounterTargetSheet', kind: 'sheet', title: 'Выбор цели круга тасбиха', source: 'js/components/tasbih.js' },
@@ -447,6 +472,8 @@
     { id: 'openTextErrorReport', kind: 'dialog', title: 'Сообщить об ошибке в тексте', source: 'js/components/share.js' },
     { id: 'openShareAppModal', kind: 'sheet', title: 'Поделиться приложением и открытка', source: 'js/components/share.js' },
     { id: 'openWidgetsModal', kind: 'sheet', title: 'Карточки на главной и ярлыки на экран Домой', source: 'js/components/widgets.js' },
+    { id: 'openPlatformCapabilitiesModal', kind: 'dialog', title: 'Таблица возможностей устройства и браузера', source: 'js/components/settings.js' },
+    { id: 'openAccessCodeSheet', kind: 'sheet', title: 'Ввод служебного кода доступа', source: 'js/components/settings.js' },
     { id: '_promptCorruptedRecoveryIfNeeded', kind: 'dialog', title: 'Восстановление данных после сбоя хранения', source: 'js/app.js' }
   ];
 
@@ -586,7 +613,7 @@
     var tab = _hcState.tab || 'articles';
 
     var tabsHtml =
-      '<div class="hc-tabs" role="tablist" aria-label="Разделы центра помощи">' +
+      '<div class="hc-tabs" role="tablist" aria-label="Разделы экскурсии по Икра">' +
         '<button type="button" class="filter-chip' + (tab === 'articles' ? ' active' : '') + '" role="tab" aria-selected="' + (tab === 'articles') + '" data-click=\'[["selectHelpCategory","tab:articles"]]\'>Инструкции</button>' +
         '<button type="button" class="filter-chip' + (tab === 'glossary' ? ' active' : '') + '" role="tab" aria-selected="' + (tab === 'glossary') + '" data-click=\'[["selectHelpCategory","tab:glossary"]]\'>Слова и обозначения</button>' +
         '<button type="button" class="filter-chip' + (tab === 'whatsnew' ? ' active' : '') + '" role="tab" aria-selected="' + (tab === 'whatsnew') + '" data-click=\'[["selectHelpCategory","tab:whatsnew"]]\'>Что нового</button>' +
@@ -711,8 +738,8 @@
     var html =
       '<div class="modal-head">' +
         '<div>' +
-          '<div class="modal-kicker">Справка и ответы</div>' +
-          '<h2 class="modal-title">Центр помощи</h2>' +
+          '<div class="modal-kicker">Знакомство с разделами и возможностями</div>' +
+          '<h2 class="modal-title">Экскурсия по Икра</h2>' +
         '</div>' +
         '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
       '</div>' +
@@ -787,7 +814,7 @@
           (hasSlot
             ? '<button type="button" class="btn secondary" data-click=\'[["closeModal"],["toggleScreenGuide",' + JSON.stringify(key) + ',"card"]]\'>Подсказка на экране</button>'
             : '') +
-          '<button type="button" class="btn secondary" data-click=\'[["openHelpCenter"]]\'>Весь Центр помощи</button>' +
+          '<button type="button" class="btn secondary" data-click=\'[["openHelpCenter"]]\'>Вся Экскурсия по Икра</button>' +
         '</div>' +
       '</div>';
 
@@ -799,7 +826,8 @@
     var o = (opts && typeof opts === 'object') ? opts : {};
     if (typeof state !== 'undefined' && state && state.settings) {
       state.settings.seenWhatsNewVersion = WHATS_NEW_VERSION;
-      if (typeof save === 'function') save();
+      if (typeof saveNow === 'function') saveNow();
+      else if (typeof save === 'function') save();
     }
     var itemsHtml = WHATS_NEW_ITEMS.map(function (it, idx) {
       return '<li class="path-intro-step">' +
@@ -819,10 +847,10 @@
         '<ol class="path-intro-steps">' + itemsHtml + '</ol>' +
         '<div class="shs-actions">' +
           '<button type="button" class="btn" data-click=\'[["closeModal"]]\'>Понятно</button>' +
-          '<button type="button" class="btn secondary" data-click=\'[["openHelpCenter"]]\'>Открыть Центр помощи</button>' +
+          '<button type="button" class="btn secondary" data-click=\'[["openHelpCenter"]]\'>Открыть Экскурсию по Икра</button>' +
         '</div>' +
       '</div>';
-    showModal(html, { variant: 'sheet', uninitiated: !!o.uninitiated });
+    showModal(html, { variant: 'sheet', className: 'screen-help-sheet whats-new-sheet', uninitiated: !!o.uninitiated });
   }
 
   function maybeShowWhatsNewOnBoot() {

@@ -58,13 +58,13 @@
     'анам': 6, 'ан‘ам': 6, 'скот': 6,
     'араф': 7, 'а‘раф': 7, 'преграды': 7, 'ограды': 7,
     'анфаль': 8, 'добыча': 8, 'трофеи': 8,
-    'тауба': 9, 'покаяние': 9, 'бараа': 9,
-    'юнус': 10, 'худ': 11, 'юсуф': 12,
+    'тауба': 9, 'покаяние': 9, 'бараа': 9, 'отречение': 9, 'освобождение от договоров': 9,
+    'юнус': 10, 'йунус': 10, 'юунус': 10, 'худ': 11, 'юсуф': 12,
     'рад': 13, 'ра‘д': 13, 'гром': 13,
     'ибрахим': 14, 'ибрагим': 14,
     'хиджр': 15,
     'нахль': 16, 'пчелы': 16, 'пчёлы': 16,
-    'исра': 17, 'ночной перенос': 17, 'перенос ночью': 17, 'сыны исраила': 17, 'бани исраил': 17,
+    'исра': 17, 'ночной перенос': 17, 'перенос ночью': 17, 'перенесен ночью': 17, 'перенесён ночью': 17, 'сыны исраила': 17, 'бани исраил': 17,
     'кахф': 18, 'пещера': 18,
     'марьям': 19,
     'та ха': 20, 'таха': 20, 'та-ха': 20,
@@ -109,7 +109,7 @@
     'хашр': 59, 'сбор': 59, 'изгнание': 59,
     'мумтахана': 60, 'испытуемая': 60,
     'сафф': 61, 'ряды': 61,
-    'джумуа': 62, 'джуму‘а': 62, 'собрание': 62, 'пятница': 62,
+    'джумуа': 62, 'джуму‘а': 62, 'джума': 62, 'собрание': 62, 'пятница': 62,
     'мунафикун': 63, 'лицемеры': 63,
     'тагабун': 64, 'взаимный обман': 64, 'раскрытие самообмана': 64,
     'талак': 65, 'развод': 65,
@@ -129,7 +129,7 @@
     'назиат': 79, 'нази‘ат': 79, 'вырывающие': 79, 'исторгающие': 79,
     'абаса': 80, 'нахмурился': 80,
     'таквир': 81, 'скручивание': 81,
-    'инфитар': 82, 'раскалывание': 82,
+    'инфитар': 82, 'раскалывание': 82, 'расщепление': 82,
     'мутаффифин': 83, 'обвешивающие': 83,
     'иншикак': 84, 'разверзание': 84,
     'бурудж': 85, 'созвездия': 85,
@@ -159,7 +159,7 @@
     'кафирун': 109, 'неверующие': 109,
     'наср': 110, 'помощь': 110,
     'масад': 111, 'пальмовые волокна': 111, 'таббат': 111, 'ляхаб': 111,
-    'ихлас': 112, 'очищение веры': 112, 'искренность': 112,
+    'ихлас': 112, 'очищение веры': 112, 'очищение': 112, 'искренность': 112,
     'фаляк': 113, 'рассвет': 113,
     'нас': 114, 'люди': 114
   };
@@ -249,9 +249,10 @@
     var s = String(name).toLowerCase()
       .replace(/[«»"“”„']/g, '')
       .replace(/[‘’`]/g, '')
+      .replace(/[!.,:;?]+$/g, '')
       .replace(/\s+/g, ' ')
       .trim();
-    s = s.replace(/^(?:аль-|ан-|ат-|ас-|аш-|ар-|аз-|ад-|аль\s+)/i, '');
+    s = s.replace(/^(?:аль-|ан-|ат-|ас-|аш-|ар-|аз-|ад-|аль\s+|алю\s+)/i, '');
     return s.trim();
   }
 
@@ -391,9 +392,15 @@
       }
     }
 
-    // 2. N[-M]-й аят суры «Имя» [(N)]
+    // 2. N[-M]-й аят суры «Имя» [(N)] (игнорируем количественные числительные вроде «Последние 2 аята суры...»)
     var reAyahOfSurah = /(?:(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?(?:\s*[-–—]?\s*(?:м|ом|ем|му|ого|го|й|я|е|х|ех))?\s+(?:аяте|аятах|аят|аята|аяты|аятом)\s+сур[аеыу]\s*[«"“]([^»"”\n]{1,42})[»"”](?:\s*\((\d{1,3})\))?)/gi;
     while ((m = reAyahOfSurah.exec(src)) !== null) {
+      var pre2 = src.slice(Math.max(0, m.index - 24), m.index);
+      var head2 = m[0].slice(0, m[0].search(/\s+(?:аяте|аятах|аят|аята|аяты|аятом)\b/i));
+      var hasOrd = /(?:м|ом|ем|му|ого|го|й|я|е|х|ех)$/i.test(head2.trim());
+      if (!hasOrd && /(?:последн(?:ий|яя|ее|ие|их|им|ую)|перв(?:ый|ая|ое|ые|ых|ым|ую)|эт(?:от|а|о|и|их)|следующ(?:ий|ая|ее|ие|их)|все|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять)\s+$/i.test(pre2)) {
+        continue;
+      }
       var a2 = parseInt(m[1], 10);
       var b2 = m[2] ? parseInt(m[2], 10) : a2;
       var s2 = m[4] ? parseInt(m[4], 10) : resolveRuSurah(m[3]);
@@ -411,8 +418,8 @@
       }
     }
 
-    // 3. (сура N, аят M[-K]) or сура N, аят M[-K]
-    var reNumSurahAyah = /(?:сур[аеыу]\s+(\d{1,3}),?\s+(?:аятах?|аяте|аята|аяты?)\s+(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?)/gi;
+    // 3. (сура N, аят M[-K]) или (сура N «Имя», аят M[-K])
+    var reNumSurahAyah = /(?:сур[аеыу]\s+(\d{1,3})(?:\s*\(?\s*[«"“][^»"”\n]{1,42}[»"”]\s*\)?)?\s*,?\s+(?:аятах?|аяте|аята|аяты?)\s+(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?)/gi;
     while ((m = reNumSurahAyah.exec(src)) !== null) {
       var s3 = parseInt(m[1], 10);
       var a3 = parseInt(m[2], 10);
@@ -429,26 +436,71 @@
       });
     }
 
-    // 4. Standalone Сура «Имя» [(N)]
-    var reQuotedSurah = /(?:сур[аеыу]\s*[«"“]([^»"”\n]{1,42})[»"”](?:\s*\((\d{1,3})\))?)/gi;
-    while ((m = reQuotedSurah.exec(src)) !== null) {
-      var s4 = m[2] ? parseInt(m[2], 10) : resolveRuSurah(m[1]);
-      if (s4) {
+    // 4. Standalone Сура «Имя» [(N)] и списки сур: суры («Аль-Фаляк» и «Ан-Нас»), Суры «Аль-Ихлас», «Аль-Фаляк» и «Ан-Нас»
+    var reQuotedSurahList = /(сур[аеыу]\s*)(\()?\s*([«"“]([^»"”\n]{1,42})[»"”](?:\s*\((\d{1,3})\))?)/gi;
+    while ((m = reQuotedSurahList.exec(src)) !== null) {
+      var firstSurah = m[5] ? parseInt(m[5], 10) : resolveRuSurah(m[4]);
+      if (firstSurah) {
+        var firstStart = m[2] ? (m.index + m[1].length + m[2].length + (m[0].slice(m[1].length + m[2].length).search(/[«"“]/))) : m.index;
+        var firstEnd = m.index + m[0].length;
         _addCandidate(candidates, {
-          start: m.index,
-          end: m.index + m[0].length,
+          start: firstStart,
+          end: firstEnd,
           type: 'surah',
-          surah: s4,
+          surah: firstSurah,
           ayah_from: 1,
           ayah_to: 1,
-          raw: m[0],
+          raw: src.slice(firstStart, firstEnd),
           priority: 6
         });
+      }
+      var listCursor = m.index + m[0].length;
+      if (!firstSurah) {
+        var parenHead = /^\s*\(\s*([«"“]([^»"”\n]{1,42})[»"”](?:\s*\((\d{1,3})\))?)/i.exec(src.slice(listCursor));
+        if (parenHead) {
+          var pSurah = parenHead[3] ? parseInt(parenHead[3], 10) : resolveRuSurah(parenHead[2]);
+          if (pSurah) {
+            var pOff = parenHead[0].length - parenHead[1].length;
+            _addCandidate(candidates, {
+              start: listCursor + pOff,
+              end: listCursor + parenHead[0].length,
+              type: 'surah',
+              surah: pSurah,
+              ayah_from: 1,
+              ayah_to: 1,
+              raw: src.slice(listCursor + pOff, listCursor + parenHead[0].length),
+              priority: 6
+            });
+            listCursor = listCursor + parenHead[0].length;
+          }
+        }
+      }
+      while (listCursor < src.length) {
+        var tail = src.slice(listCursor);
+        var nextM = /^\s*(?:,|и|или|а\s+также)\s*([«"“]([^»"”\n]{1,42})[»"”](?:\s*\((\d{1,3})\))?)/i.exec(tail);
+        if (!nextM) break;
+        var itemOffset = nextM[0].length - nextM[1].length;
+        var itemStart = listCursor + itemOffset;
+        var itemEnd = listCursor + nextM[0].length;
+        var nextSurah = nextM[3] ? parseInt(nextM[3], 10) : resolveRuSurah(nextM[2]);
+        if (nextSurah) {
+          _addCandidate(candidates, {
+            start: itemStart,
+            end: itemEnd,
+            type: 'surah',
+            surah: nextSurah,
+            ayah_from: 1,
+            ayah_to: 1,
+            raw: src.slice(itemStart, itemEnd),
+            priority: 6
+          });
+        }
+        listCursor = itemEnd;
       }
     }
 
     // 5. Unquoted transliterated Surah mention: суре Аль-Бакара / сура аль-Фатиха / суры Та Ха / сура Аль Имран
-    var reUnquotedSurah = /(?:сур[аеыу]\s+((?:Аль|Али|Ан|Ат|Ас|Аш|Ар|Аз|Ад)(?:\s+|-)[\u0410-\u044F\u0401\u0451‘'’-]{2,24}|(?:Фатих[аеыу]|Бакар[аеыу]|Юнус[аеу]?|Юсуф[аеу]?|Ибрахим[аеу]?|Ибрагим[аеу]?|Марьям|Та\s+Ха|Таха|Йа\s+Син|Ясин|Лукман[аеу]?|Нух[аеу]?|Мухаммад[аеу]?|Курайш)))(?![А-Яа-яЁёA-Za-z«"“])/gi;
+    var reUnquotedSurah = /(?:сур[аеыу]\s+((?:Аль|Али|Ан|Ат|Ас|Аш|Ар|Аз|Ад)(?:\s+|-)[\u0410-\u044F\u0401\u0451‘'’-]{2,24}|(?:Фатих[аеыу]|Бакар[аеыу]|Юнус[аеу]?|Йунус[аеу]?|Юсуф[аеу]?|Ибрахим[аеу]?|Ибрагим[аеу]?|Марьям|Та\s+Ха|Таха|Йа\s+Син|Ясин|Лукман[аеу]?|Нух[аеу]?|Мухаммад[аеу]?|Курайш)))(?![А-Яа-яЁёA-Za-z«"“])/gi;
     while ((m = reUnquotedSurah.exec(src)) !== null) {
       var s5 = resolveRuSurah(m[1]);
       if (s5) {
@@ -465,8 +517,32 @@
       }
     }
 
-    // 6. Numeric S:A or S:A-B (supports Unicode dash, checks ayah_count strictly)
-    var reColon = /\b([1-9][0-9]?|1[01][0-4]):([1-9][0-9]{0,2})(?:\s*[-–—]\s*([1-9][0-9]{0,2}))?\b/g;
+    // 6a. Double-colon range (S:A:B e.g. 4:77:78 in corpus), strictly bounded against HH:MM:SS timestamps
+    var reDoubleColon = /(11[0-4]|10[0-9]|[1-9][0-9]?)\s*:\s*([1-9][0-9]{0,2})\s*:\s*([1-9][0-9]{0,2})/g;
+    while ((m = reDoubleColon.exec(src)) !== null) {
+      var dcStart = m.index;
+      var dcEnd = m.index + m[0].length;
+      if (_isForbiddenRuContext(src, dcStart, dcEnd)) continue;
+      var beforeDc = src.slice(Math.max(0, dcStart - 16), dcStart);
+      if (/(?:\bв|\bдо|\bпосле|\bоколо|\bвремя|\bчас\w*)\s*$/i.test(beforeDc)) continue;
+      var sdc = parseInt(m[1], 10);
+      var adc = parseInt(m[2], 10);
+      var bdc = parseInt(m[3], 10);
+      if (bdc < adc || bdc - adc > 30 || !isValidAyah(sdc, adc) || !isValidAyah(sdc, bdc)) continue;
+      _addCandidate(candidates, {
+        start: dcStart,
+        end: dcEnd,
+        type: bdc > adc ? 'range' : 'ayah',
+        surah: sdc,
+        ayah_from: adc,
+        ayah_to: bdc,
+        raw: m[0],
+        priority: 9
+      });
+    }
+
+    // 6b. Numeric S:A or S:A-B (включая суры 105-109 и пробел после двоеточия вроде 9: 101)
+    var reColon = /\b(11[0-4]|10[0-9]|[1-9][0-9]?)\s*:\s*([1-9][0-9]{0,2})(?:\s*[-–—]\s*([1-9][0-9]{0,2}))?\b/g;
     while ((m = reColon.exec(src)) !== null) {
       if (_isForbiddenRuContext(src, m.index, m.index + m[0].length)) continue;
       var s6 = parseInt(m[1], 10);
@@ -495,8 +571,8 @@
     var candidates = [];
     var m;
 
-    // 1. Inside [ ... ] or ( ... ): e.g. [الحجر: ٨٧], [ الكهف : 46 ], [ البقرة : 3 ، 4 ], [ الانشقاق : 25 ، والتين : 6 ]
-    var reArPair = /(?:[\[\(]\s*)?([\u0621-\u064A\u0671\s]{2,28}?)\s*:\s*([1-9][0-9]{0,2})(?:\s*[-–—]\s*([1-9][0-9]{0,2}))?(?=\s*(?:[\]\)]|،|$))/g;
+    // 1. Inside [ ... ] or ( ... ): e.g. [الحجر: ٨٧], [ الكهف : 46 ], [ الناس : 1 ، 2 ], [ الأعراف : 63 : 69 ], [ الانشقاق : 25 ، والتين : 6 ]
+    var reArPair = /(?:[\[\(]\s*)?([\u0621-\u064A\u0671\s]{2,28}?)\s*:\s*([1-9][0-9]{0,2})(?:\s*([-–—:]|،)\s*([1-9][0-9]{0,2}))?(?=\s*(?:[\]\)]|،|$))/g;
     while ((m = reArPair.exec(norm)) !== null) {
       var fullMatch = m[0];
       var trimMatch = fullMatch.match(/^(?:[\[\(]\s*|\s+)(?:و(?=(?:سورة\s+)?(?:ال|\u0627\u0644|[\u0621-\u064A]{3})))?(?:في\s+)?/);
@@ -505,10 +581,27 @@
       var s1 = resolveArSurah(rawName);
       if (!s1) continue;
       var a1 = parseInt(m[2], 10);
-      var b1 = m[3] ? parseInt(m[3], 10) : a1;
+      var b1 = a1;
+      var segEnd = m.index + fullMatch.length;
+      if (m[3] && m[4]) {
+        var candB = parseInt(m[4], 10);
+        var okRange = false;
+        if (m[3] === '،') {
+          okRange = (candB > a1 && candB - a1 <= 5 && isValidAyah(s1, candB));
+        } else if (m[3] === ':') {
+          okRange = (candB >= a1 && candB - a1 <= 40 && isValidAyah(s1, candB));
+        } else {
+          okRange = (candB >= a1 && isValidAyah(s1, candB));
+        }
+        if (okRange) {
+          b1 = candB;
+        } else {
+          var firstAyahPos = fullMatch.indexOf(m[2], fullMatch.indexOf(':'));
+          if (firstAyahPos !== -1) segEnd = m.index + firstAyahPos + m[2].length;
+        }
+      }
       if (!isValidAyah(s1, a1) || !isValidAyah(s1, b1)) continue;
       var segStart = m.index + trimLead;
-      var segEnd = m.index + fullMatch.length;
       _addCandidate(candidates, {
         start: segStart,
         end: segEnd,
@@ -522,7 +615,7 @@
     }
 
     // 2. Numeric [S:A] or (S:A[-B])
-    var reArNumColon = /([\[\(])\s*([1-9][0-9]?|1[01][0-4])\s*:\s*([1-9][0-9]{0,2})(?:\s*[-–—]\s*([1-9][0-9]{0,2}))?\s*([\]\)])/g;
+    var reArNumColon = /([\[\(])\s*(11[0-4]|10[0-9]|[1-9][0-9]?)\s*:\s*([1-9][0-9]{0,2})(?:\s*[-–—]\s*([1-9][0-9]{0,2}))?\s*([\]\)])/g;
     while ((m = reArNumColon.exec(norm)) !== null) {
       var s2 = parseInt(m[2], 10);
       var a2 = parseInt(m[3], 10);
@@ -661,7 +754,7 @@
       var rangeArgs = r.ayah_to > r.ayah_from
         ? (r.surah + ',' + r.ayah_from + ',' + r.ayah_to)
         : (r.surah + ',' + r.ayah_from);
-      out += '<button type="button" class="tafsir-ayah-link" data-surah="' + r.surah + '" data-ayah-from="' + r.ayah_from + '" data-ayah-to="' + r.ayah_to + '" data-ref-type="' + r.type + '" onclick="event.stopPropagation();navigateToAyahFromTafsir(' + rangeArgs + ')" title="' + _escAttr(titleText) + '">' + labelHtml + '</button>';
+      out += '<button type="button" class="tafsir-ayah-link" data-surah="' + r.surah + '" data-ayah-from="' + r.ayah_from + '" data-ayah-to="' + r.ayah_to + '" data-ref-type="' + r.type + '" onclick="event.stopPropagation();if(typeof navigateToAyahFromTafsir===\'function\'){navigateToAyahFromTafsir(' + rangeArgs + ');}else if(typeof openQuran===\'function\'){openQuran(\'q' + r.surah + '\',' + (r.ayah_from - 1) + ');}" title="' + _escAttr(titleText) + '">' + labelHtml + '</button>';
       cursor = r.end;
     }
     if (cursor < raw.length) {
@@ -669,6 +762,35 @@
       out += (opts && opts.preserveNewlines) ? tail.replace(/\n/g, '<br>') : tail;
     }
     return out;
+  }
+
+  function _decodeBasicEntities(s) {
+    return String(s || '')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
+  }
+
+  function linkifySafeHtml(safeHtml, opts) {
+    if (!safeHtml) return '';
+    var lang = (opts && opts.lang) || 'ru';
+    var parts = String(safeHtml).split(/(<[^>]+>)/g);
+    var interactiveDepth = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var seg = parts[i];
+      if (!seg) continue;
+      if (i % 2 === 1) {
+        if (/^<(?:button|a)\b/i.test(seg)) interactiveDepth++;
+        else if (/^<\/(?:button|a)\b/i.test(seg) && interactiveDepth > 0) interactiveDepth--;
+        continue;
+      }
+      if (interactiveDepth > 0) continue;
+      var plain = _decodeBasicEntities(seg);
+      parts[i] = renderTextWithCitations(plain, { lang: lang });
+    }
+    return parts.join('');
   }
 
   function stripCitationMarkup(html) {
@@ -701,6 +823,7 @@
     prefetchSurahRefs: prefetchSurahRefs,
     getRefsForText: getRefsForText,
     renderTextWithCitations: renderTextWithCitations,
+    linkifySafeHtml: linkifySafeHtml,
     stripCitationMarkup: stripCitationMarkup
   };
 

@@ -59,6 +59,7 @@ function defaultSettings() {
     wakeLock: true,
     vibrate: true,
     goalNotify: false,
+    badgeNotify: false,
     tajweedMode: false,
     analytics: true,
     lastRead: null,
@@ -82,7 +83,8 @@ function defaultSettings() {
       activityHours: {}, snoozed: {}, mutedRules: {}, firedCounts: {}, firedKeys: {}, deliveryLog: []
     },
     nightChecklist: { date: '', done: [] },
-    widgetPrefs: { enabled: ['goal_ring', 'night_check', 'mini_tasbih', 'daily_dhikr'] }
+    widgetPrefs: { enabled: ['goal_ring', 'night_check', 'mini_tasbih', 'daily_dhikr'] },
+    seenWhatsNewVersion: ''
   };
 }
 
@@ -358,6 +360,7 @@ function load() {
   var defSet = defaultSettings();
   s.settings = Object.assign(defSet, s.settings || {});
   if (typeof s.settings.tajweedMode !== 'boolean') s.settings.tajweedMode = false;
+  if (typeof s.settings.badgeNotify !== 'boolean') s.settings.badgeNotify = false;
   if (typeof s.settings.analytics !== 'boolean') s.settings.analytics = true;
   if (s.settings.theme === 'night') s.settings.theme = 'dark';
   if (s.settings.lastRead && !s.settings.lastRead.type && s.settings.lastRead.quranId) {

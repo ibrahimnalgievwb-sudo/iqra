@@ -13,6 +13,8 @@ function openSettings() {
   document.getElementById('opt-wake').checked = state.settings.wakeLock;
   document.getElementById('opt-vibrate').checked = state.settings.vibrate;
   document.getElementById('opt-goal-notify').checked = !!state.settings.goalNotify;
+  var optBadge = document.getElementById('opt-badge-notify');
+  if (optBadge) optBadge.checked = !!state.settings.badgeNotify;
   var optAn = document.getElementById('opt-analytics');
   if (optAn) optAn.checked = state.settings.analytics !== false;
   document.querySelectorAll('#theme-seg button').forEach(b=>b.classList.toggle('active', b.dataset.themeOpt===state.settings.theme));
@@ -123,6 +125,14 @@ function renderSettingsArchitecture() {
     }).join('');
     var extraPlusCaps = plusCaps.filter(function (c) { return !renderedCapIds[c.id]; });
 
+    var isDevMode = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
+    var devStatusHtml = isDevMode
+      ? '<div class="dev-status-bar" role="status">' +
+          '<div><strong>Режим разработчика активен</strong><div class="sub">Счётчики аналитики исключены</div></div>' +
+          '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["disableDeveloperMode"]]\'>Выйти</button>' +
+        '</div>'
+      : '';
+
     plansSlot.innerHTML =
       '<div class="plan-block">' +
         '<div class="plan-head"><div class="plan-name">Бесплатно навсегда</div><span class="plan-status plan-status--active">Активно</span></div>' +
@@ -134,6 +144,10 @@ function renderSettingsArchitecture() {
         '<div class="plan-desc">4 опциональных модуля обучения, хифза, дневника, трекера Када и облачного бэкапа. Базовое ядро и чтение Корана с таджвидом навсегда остаются бесплатными.</div>' +
         '<div class="ipm-grid">' + moduleCardsHtml + '</div>' +
         (extraPlusCaps.length ? renderCapList(extraPlusCaps) : '') +
+        '<div class="plan-access-bar">' +
+          '<button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-access-code-btn" data-click=\'[["openAccessCodeSheet"]]\'>У меня есть код</button>' +
+        '</div>' +
+        devStatusHtml +
       '</div>';
   }
 }
@@ -182,6 +196,14 @@ function setAnalyticsPref(v) {
   if (!state || !state.settings) return;
   state.settings.analytics = !!v;
   saveNow();
+  if (state.settings.analytics) {
+    if (typeof window !== 'undefined' && typeof window.__iqraInjectUmami === 'function') {
+      window.__iqraInjectUmami();
+    }
+    if (typeof window !== 'undefined' && typeof window.__iqraFlushAnalytics === 'function') {
+      window.__iqraFlushAnalytics();
+    }
+  }
   if (typeof showMarkToast === 'function') {
     showMarkToast(state.settings.analytics ? 'Обезличенная статистика включена' : 'Обезличенная статистика отключена');
   }
@@ -854,7 +876,7 @@ function sanitizeSettings(raw) {
   out.theme = ['auto', 'light', 'dark', 'mono'].indexOf(src.theme) >= 0 ? src.theme : base.theme;
   out.arSize = num(src.arSize, 0.8, 1.6, base.arSize);
   out.dailyGoal = Math.floor(num(src.dailyGoal, 0, 1000000, base.dailyGoal));
-  ['autoNext', 'wakeLock', 'vibrate', 'goalNotify'].forEach(function (k) { out[k] = bool(src[k], base[k]); });
+  ['autoNext', 'wakeLock', 'vibrate', 'goalNotify', 'badgeNotify'].forEach(function (k) { out[k] = bool(src[k], base[k]); });
   out.tajweedMode = bool(src.tajweedMode, false);
   out.analytics = bool(src.analytics, true);
   const lr = src.lastRead;
@@ -864,6 +886,9 @@ function sanitizeSettings(raw) {
   out.readScrolls = _impNumMap(src.readScrolls);
   out.readAyah = _impNumMap(src.readAyah);
   out.seenGuides = _impBoolMap(src.seenGuides);
+  out.seenWhatsNewVersion = (typeof src.seenWhatsNewVersion === 'string' && /^[a-zA-Z0-9._-]{0,24}$/.test(src.seenWhatsNewVersion))
+    ? src.seenWhatsNewVersion
+    : '';
   const rp = (src.readerPrefs && typeof src.readerPrefs === 'object' && !Array.isArray(src.readerPrefs)) ? src.readerPrefs : {};
   out.readerPrefs = {
     showTranscription: bool(rp.showTranscription, base.readerPrefs.showTranscription),
@@ -1130,7 +1155,12 @@ function _applyValidatedBackup(validated, opts) {
 function importData(e) {
   const f = e.target.files[0]; if (!f) return;
   const maxBytes = (typeof IqraSnapshot !== 'undefined' && IqraSnapshot.MAX_SNAPSHOT_BYTES) ? IqraSnapshot.MAX_SNAPSHOT_BYTES : (5 * 1024 * 1024);
-  if (f.size > maxBytes) { showMarkToast('Файл слишком большой (лимит 5 МБ)', 3200); e.target.value = ''; return; }
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.validateImportFile === 'function') {
+    const check = IqraPlatform.validateImportFile(f, maxBytes);
+    if (!check.ok) { showMarkToast(check.error || check.reason || 'Неверный файл копии', 3200); e.target.value = ''; return; }
+  } else if (f.size > maxBytes) {
+    showMarkToast('Файл слишком большой (лимит 5 МБ)', 3200); e.target.value = ''; return;
+  }
   const r = new FileReader();
   r.onload = async () => {
     let parsed;
@@ -1510,9 +1540,17 @@ function filterSettingsRows(q) {
     }
     var anyItemMatch = false;
     filterables.forEach(function (item) {
-      if (item.getAttribute && item.getAttribute('data-draft') === 'prayer-times') {
+      var draftKind = item.getAttribute ? item.getAttribute('data-draft') : '';
+      if (draftKind === 'prayer-times') {
         var prayerDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('prayerTimes');
         if (!prayerDraftOn) {
+          item.hidden = true;
+          return;
+        }
+      }
+      if (draftKind === 'qibla') {
+        var qiblaDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('qibla');
+        if (!qiblaDraftOn) {
           item.hidden = true;
           return;
         }
@@ -1535,6 +1573,239 @@ function filterSettingsRows(q) {
   }
 }
 
+async function requestPermissionWithExplainer(kind) {
+  if (kind === 'notifications') {
+    return requestNotificationWithExplainer();
+  }
+  if (kind === 'geolocation') {
+    if (typeof confirmAsync === 'function') {
+      var geoOk = await confirmAsync(
+        'Определить город по геолокации?',
+        'Координаты запрашиваются один раз и остаются только на вашем устройстве. Вы всегда можете выбрать город вручную.',
+        'Определить',
+        'Выбрать вручную'
+      );
+      if (!geoOk) return { ok: false, reason: 'declined' };
+    }
+    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.requestGeolocationOnce === 'function') {
+      return IqraPlatform.requestGeolocationOnce();
+    }
+    return { ok: false, reason: 'unsupported' };
+  }
+  if (kind === 'compass') {
+    if (typeof confirmAsync === 'function') {
+      var compOk = await confirmAsync(
+        'Доступ к датчику компаса',
+        'Данные ориентации устройства обрабатываются только локально и помогают уточнить направление без отправки куда-либо.',
+        'Разрешить',
+        'Показать азимут'
+      );
+      if (!compOk) return { ok: false, reason: 'declined' };
+    }
+    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.probeCompass === 'function') {
+      return IqraPlatform.probeCompass();
+    }
+    return { supported: false, permissionRequired: false, permissionState: 'unsupported' };
+  }
+  return { ok: false, reason: 'unknown' };
+}
+
+function syncAppBadge() {
+  if (typeof IqraPlatform === 'undefined' || !IqraPlatform.safeBadging) return false;
+  var enabled = !!(typeof state !== 'undefined' && state && state.settings && state.settings.badgeNotify);
+  if (!enabled) {
+    IqraPlatform.safeBadging.clear();
+    return false;
+  }
+  var count = 0;
+  try {
+    if (typeof state !== 'undefined' && state && Array.isArray(state.reminders)) {
+      count = state.reminders.filter(function (r) { return r && r.on; }).length;
+    }
+  } catch (e) {}
+  return IqraPlatform.safeBadging.set(count);
+}
+
+async function setBadgeNotifyPref(val) {
+  if (!state || !state.settings) return;
+  if (val && typeof confirmAsync === 'function') {
+    var ok = await confirmAsync(
+      'Значок повторений на иконке?',
+      'При включении установленное приложение сможет показывать число активных напоминаний на иконке (если платформа поддерживает Badging API).',
+      'Включить',
+      'Не сейчас'
+    );
+    if (!ok) {
+      state.settings.badgeNotify = false;
+      var cb = document.getElementById('opt-badge-notify');
+      if (cb) cb.checked = false;
+      save();
+      syncAppBadge();
+      return;
+    }
+  }
+  state.settings.badgeNotify = !!val;
+  save();
+  syncAppBadge();
+  if (typeof showMarkToast === 'function') {
+    showMarkToast(state.settings.badgeNotify ? 'Значок повторений на иконке включён' : 'Значок повторений на иконке отключён');
+  }
+}
+
+function openPlatformCapabilitiesModal() {
+  if (typeof showModal !== 'function') return;
+  var rows = (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.getCapabilityMatrix === 'function')
+    ? IqraPlatform.getCapabilityMatrix()
+    : [];
+  var platLabel = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.getPlatformLabel === 'function')
+    ? IqraDevAccess.getPlatformLabel()
+    : 'Браузер';
+  var supportedCount = rows.filter(function (r) { return r.supportedHere; }).length;
+  var listHtml = rows.map(function (r) {
+    return '<div class="cap-row">' +
+      '<div class="cap-row-top">' +
+        '<div class="cap-title">' + esc(r.title) + '</div>' +
+        '<span class="cap-badge ' + (r.supportedHere ? 'is-on' : 'is-off') + '">' +
+          (r.supportedHere ? 'Доступно здесь' : 'Запасной режим') +
+        '</span>' +
+      '</div>' +
+      '<div class="cap-purpose">' + esc(r.purpose) + '</div>' +
+      '<div class="cap-meta"><span>iOS: ' + esc(r.iosSupport) + '</span><span>Android: ' + esc(r.androidSupport) + '</span><span>Компьютер: ' + esc(r.desktopSupport) + '</span></div>' +
+      '<div class="cap-fallback">Запасной способ: ' + esc(r.fallback) + '</div>' +
+    '</div>';
+  }).join('');
+
+  showModal(
+    '<div class="modal-head">' +
+      '<div>' +
+        '<div class="modal-kicker">' + esc(platLabel) + ' · доступно ' + supportedCount + ' из ' + rows.length + '</div>' +
+        '<h2 class="modal-title">Возможности устройства и браузера</h2>' +
+      '</div>' +
+      '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="modal-body-pad">' +
+      '<p class="hc-note">Все данные датчиков, геолокации и локального счётчика остаются только на вашем устройстве. Для каждой функции предусмотрен запасной способ.</p>' +
+      '<div class="cap-matrix-list">' + listHtml + '</div>' +
+      '<div class="shs-actions">' +
+        '<button type="button" class="btn secondary" data-click=\'[["openHelpArticle","device-capabilities"]]\'>Подробнее в Экскурсии</button>' +
+        '<button type="button" class="btn" data-click=\'[["closeModal"]]\'>Понятно</button>' +
+      '</div>' +
+    '</div>',
+    { className: 'help-center-modal' }
+  );
+}
+
+function openQiblaDraftModal() {
+  if (typeof showModal !== 'function') return;
+  var qiblaDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('qibla');
+  if (!qiblaDraftOn) {
+    showModal(
+      '<div class="modal-head">' +
+        '<div>' +
+          '<div class="modal-kicker">Черновик · ожидает фикх-аудит</div>' +
+          '<h2 class="modal-title">Направление Киблы</h2>' +
+        '</div>' +
+        '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+      '</div>' +
+      '<div class="modal-body-pad">' +
+        '<div class="qibla-draft-box">' +
+          '<p>Функция расчёта направления Киблы скрыта в черновиках до завершения фикх-аудита и проверки точности датчиков по местности.</p>' +
+          '<p class="hc-note">Для точного определения направления ориентируйтесь по местным ориентирам и мечети.</p>' +
+        '</div>' +
+        '<button type="button" class="btn" data-click=\'[["closeModal"]]\'>Понятно</button>' +
+      '</div>',
+      { variant: 'sheet' }
+    );
+    return;
+  }
+  var prefs = (state && state.settings && state.settings.prayerPrefs) || {};
+  var res = (typeof IqraQibla !== 'undefined' && IqraQibla.isValidCoords(prefs.lat, prefs.lng))
+    ? {
+        bearing: IqraQibla.computeQiblaBearing(prefs.lat, prefs.lng),
+        distanceKm: IqraQibla.computeDistanceKm(prefs.lat, prefs.lng),
+        guide: IqraQibla.getCalibrationGuide()
+      }
+    : null;
+  showModal(
+    '<div class="modal-head">' +
+      '<div>' +
+        '<div class="modal-kicker">Предварительный расчёт</div>' +
+        '<h2 class="modal-title">Азимут Киблы</h2>' +
+      '</div>' +
+      '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="modal-body-pad">' +
+      (res && res.bearing != null
+        ? '<p class="qibla-azimuth-val">' + res.bearing + '° (' + esc(IqraQibla.getCardinalRu(res.bearing)) + ') · ' + res.distanceKm + ' км до Мекки</p>'
+        : '<p class="hc-note">Выберите город в настройках для расчёта азимута.</p>') +
+      '<button type="button" class="btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
+    '</div>',
+    { variant: 'sheet' }
+  );
+}
+
+function openAccessCodeSheet() {
+  if (typeof showModal !== 'function') return;
+  var installId = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.getInstallId === 'function')
+    ? IqraDevAccess.getInstallId()
+    : '';
+  showModal(
+    '<div class="modal-head">' +
+      '<div>' +
+        '<div class="modal-kicker">Дополнительный доступ</div>' +
+        '<h2 class="modal-title">У меня есть код</h2>' +
+      '</div>' +
+      '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div class="modal-body-pad access-code-form">' +
+      '<p class="hc-note">Введите 24-символьный код формата 6 групп по 4 знака, выданный владельцем проекта. Регулярное чтение Корана и базовый функционал навсегда бесплатны и не требуют кода.</p>' +
+      '<div class="field">' +
+        '<label for="iqra-access-code-input">Служебный код доступа</label>' +
+        '<input id="iqra-access-code-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">' +
+      '</div>' +
+      (installId
+        ? '<div class="hc-note">Локальный код установки (случайный идентификатор без привязки к устройству): <span>' + esc(installId) + '</span></div>'
+        : '') +
+      '<div id="iqra-access-code-status" class="cloud-vault-status" role="status" aria-live="polite"></div>' +
+      '<div class="shs-actions">' +
+        '<button type="button" class="btn" id="iqra-access-code-submit" data-click=\'[["submitAccessCode"]]\'>Проверить формат кода</button>' +
+        '<button type="button" class="btn secondary" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
+      '</div>' +
+    '</div>',
+    { variant: 'sheet' }
+  );
+}
+
+function submitAccessCode() {
+  var inp = document.getElementById('iqra-access-code-input');
+  var statusEl = document.getElementById('iqra-access-code-status');
+  var raw = inp ? inp.value : '';
+  var check = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.validateAccessCodeSyntax === 'function')
+    ? IqraDevAccess.validateAccessCodeSyntax(raw)
+    : { valid: false, reason: 'unavailable' };
+  if (inp && check.formatted) {
+    inp.value = check.formatted;
+  }
+  if (!check.valid) {
+    var errMsg = check.reason === 'empty'
+      ? 'Введите код доступа из 24 символов.'
+      : (check.reason === 'format'
+        ? 'Ожидается 24 символа в формате 6 групп по 4 знака (без 0, O, I, l, 1).'
+        : 'Модуль проверки недоступен.');
+    if (statusEl) {
+      statusEl.textContent = errMsg;
+      statusEl.classList.remove('is-success');
+      statusEl.classList.add('is-error');
+    }
+    return;
+  }
+  if (statusEl) {
+    statusEl.textContent = 'Формат кода верный. Серверная проверка кодов готовится; локальный доступ без подтверждения сервера не выдаётся.';
+    statusEl.classList.remove('is-error');
+    statusEl.classList.add('is-success');
+  }
+}
+
 window.saveToCloudVault = saveToCloudVault;
 window.createNewCloudVault = createNewCloudVault;
 window.restoreFromCloudVault = restoreFromCloudVault;
@@ -1547,3 +1818,10 @@ window.unmuteAllRetentionRules = unmuteAllRetentionRules;
 window.exportRemindersIcs = exportRemindersIcs;
 window.openPrayerTimesModal = openPrayerTimesModal;
 window.openReminderLogModal = openReminderLogModal;
+window.requestPermissionWithExplainer = requestPermissionWithExplainer;
+window.syncAppBadge = syncAppBadge;
+window.setBadgeNotifyPref = setBadgeNotifyPref;
+window.openPlatformCapabilitiesModal = openPlatformCapabilitiesModal;
+window.openQiblaDraftModal = openQiblaDraftModal;
+window.openAccessCodeSheet = openAccessCodeSheet;
+window.submitAccessCode = submitAccessCode;

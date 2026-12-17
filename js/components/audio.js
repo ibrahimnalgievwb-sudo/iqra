@@ -102,6 +102,7 @@
         }
       }
       _syncMediaSession();
+      _syncAudioWakeLock(true);
       _renderUI();
     });
     el.addEventListener('pause', function () {
@@ -114,11 +115,22 @@
         }
       }
       _syncMediaSession();
+      _syncAudioWakeLock(false);
       _renderUI();
     });
     el.addEventListener('waiting', function () {
       _state.loading = true;
       _renderUI();
+    });
+    el.addEventListener('stalled', function () {
+      _state.loading = false;
+      _renderUI();
+    });
+    el.addEventListener('loadedmetadata', function () {
+      _syncMediaPositionState(el);
+    });
+    el.addEventListener('timeupdate', function () {
+      _syncMediaPositionState(el);
     });
     el.addEventListener('canplay', function () {
       _state.loading = false;
@@ -131,6 +143,7 @@
       _state.playing = false;
       _state.loading = false;
       _state.error = true;
+      _syncAudioWakeLock(false);
       _renderUI();
       if (typeof showMarkToast === 'function') {
         showMarkToast('Не удалось загрузить аудио. Проверьте интернет.', 3200);
@@ -141,9 +154,32 @@
     return el;
   }
 
+  function _syncAudioWakeLock(shouldKeep) {
+    if (typeof IqraPlatform === 'undefined' || !IqraPlatform.safeWakeLock) return;
+    var wakeEnabled = (typeof state !== 'undefined' && state && state.settings) ? state.settings.wakeLock !== false : true;
+    if (shouldKeep && wakeEnabled) {
+      IqraPlatform.safeWakeLock.acquire();
+    } else if (typeof activeId === 'undefined' || !activeId) {
+      IqraPlatform.safeWakeLock.release();
+    }
+  }
+
+  function _syncMediaPositionState(el) {
+    if (!el || typeof IqraPlatform === 'undefined' || !IqraPlatform.safeMediaSession || typeof IqraPlatform.safeMediaSession.setPositionState !== 'function') return;
+    if (!isFinite(el.duration) || el.duration <= 0) return;
+    IqraPlatform.safeMediaSession.setPositionState({
+      duration: el.duration,
+      playbackRate: el.playbackRate || 1,
+      position: el.currentTime || 0
+    });
+  }
+
   function _syncMediaSession() {
     if (typeof IqraPlatform === 'undefined' || !IqraPlatform.safeMediaSession) return;
-    if (!_state.quranId) return;
+    if (!_state.quranId) {
+      IqraPlatform.safeMediaSession.setPlaybackState('none');
+      return;
+    }
     IqraPlatform.safeMediaSession.setMetadata({
       title: (_state.surahTitle || 'Сура') + ' · аят ' + (_state.ayahIdx + 1),
       artist: 'Мишари Рашид аль-Афаси',
@@ -155,6 +191,7 @@
     IqraPlatform.safeMediaSession.setActionHandler('previoustrack', function () { prevAudioAyah(); });
     IqraPlatform.safeMediaSession.setActionHandler('nexttrack', function () { nextAudioAyah(); });
     IqraPlatform.safeMediaSession.setActionHandler('stop', function () { stopAudioPlayer(); });
+    if (_audioEl) _syncMediaPositionState(_audioEl);
   }
 
   function _highlightActiveAyah() {
@@ -409,6 +446,7 @@
     _state.playing = false;
     _state.loading = false;
     _state.error = false;
+    _syncAudioWakeLock(false);
     _syncMediaSession();
     _renderUI();
   }

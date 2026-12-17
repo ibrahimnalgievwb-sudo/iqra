@@ -11,9 +11,13 @@ var _cachedPathIndex = null;
 var _cachedPathSig = '';
 
 function _pathLinkify(safeHtml, opts) {
-  var out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
-    ? IqraScholars.linkifyScholars(safeHtml, opts)
-    : (safeHtml == null ? '' : String(safeHtml));
+  var out = (safeHtml == null ? '' : String(safeHtml));
+  if (!(opts && opts.skipRefs) && typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.linkifySafeHtml === 'function') {
+    out = IqraTafsirRefs.linkifySafeHtml(out, { lang: 'ru' });
+  }
+  if (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function') {
+    out = IqraScholars.linkifyScholars(out, opts);
+  }
   if (typeof IqraScholars !== 'undefined' && typeof IqraScholars.formatSacredTermsHtml === 'function') {
     out = IqraScholars.formatSacredTermsHtml(out);
   }

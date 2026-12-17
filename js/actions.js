@@ -55,7 +55,9 @@
     'openHelpCenter', 'openScreenHelpSheet', 'openWhatsNewModal', 'skipScreenGuide',
     'selectHelpCategory', 'filterHelpCenter', 'openHelpArticle', 'startOnboarding',
     'setPrayerCityPreset', 'setRetentionPref', 'toggleAllReminders',
-    'unmuteAllRetentionRules', 'exportRemindersIcs', 'openPrayerTimesModal', 'openReminderLogModal'
+    'unmuteAllRetentionRules', 'exportRemindersIcs', 'openPrayerTimesModal', 'openReminderLogModal',
+    'setBadgeNotifyPref', 'openPlatformCapabilitiesModal', 'openQiblaDraftModal',
+    'openAccessCodeSheet', 'submitAccessCode', 'disableDeveloperMode'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

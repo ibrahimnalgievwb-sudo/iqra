@@ -93,11 +93,11 @@
         },
         {
           "start": 12049,
-          "end": 12059,
-          "type": "ayah",
+          "end": 12062,
+          "type": "range",
           "surah": 1,
           "ayah_from": 6,
-          "ayah_to": 6
+          "ayah_to": 7
         },
         {
           "start": 13380,
@@ -141,11 +141,11 @@
         },
         {
           "start": 17534,
-          "end": 17546,
-          "type": "ayah",
+          "end": 17551,
+          "type": "range",
           "surah": 7,
           "ayah_from": 199,
-          "ayah_to": 199
+          "ayah_to": 200
         },
         {
           "start": 17743,
@@ -189,11 +189,11 @@
         },
         {
           "start": 19127,
-          "end": 19136,
-          "type": "ayah",
+          "end": 19140,
+          "type": "range",
           "surah": 16,
           "ayah_from": 98,
-          "ayah_to": 98
+          "ayah_to": 99
         },
         {
           "start": 19947,
@@ -405,11 +405,11 @@
         },
         {
           "start": 46078,
-          "end": 46088,
-          "type": "ayah",
+          "end": 46091,
+          "type": "range",
           "surah": 14,
           "ayah_from": 1,
-          "ayah_to": 1
+          "ayah_to": 2
         },
         {
           "start": 46185,
@@ -564,11 +564,11 @@
         },
         {
           "start": 1022,
-          "end": 1031,
-          "type": "ayah",
+          "end": 1035,
+          "type": "range",
           "surah": 114,
           "ayah_from": 1,
-          "ayah_to": 1
+          "ayah_to": 2
         },
         {
           "start": 1116,
@@ -708,11 +708,11 @@
         },
         {
           "start": 2221,
-          "end": 2232,
-          "type": "ayah",
+          "end": 2236,
+          "type": "range",
           "surah": 1,
           "ayah_from": 6,
-          "ayah_to": 6
+          "ayah_to": 7
         },
         {
           "start": 3600,
@@ -836,11 +836,11 @@
         },
         {
           "start": 448,
-          "end": 459,
-          "type": "ayah",
+          "end": 464,
+          "type": "range",
           "surah": 4,
           "ayah_from": 69,
-          "ayah_to": 69
+          "ayah_to": 70
         },
         {
           "start": 692,
@@ -892,11 +892,11 @@
         },
         {
           "start": 6522,
-          "end": 6534,
-          "type": "ayah",
+          "end": 6539,
+          "type": "range",
           "surah": 5,
           "ayah_from": 78,
-          "ayah_to": 78
+          "ayah_to": 79
         },
         {
           "start": 8491,
@@ -940,11 +940,11 @@
         },
         {
           "start": 13322,
-          "end": 13331,
-          "type": "ayah",
+          "end": 13336,
+          "type": "range",
           "surah": 10,
           "ayah_from": 88,
-          "ayah_to": 88
+          "ayah_to": 89
         },
         {
           "start": 13467,

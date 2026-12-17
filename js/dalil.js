@@ -20,11 +20,15 @@
   }
 
   function _linkify(html, customLinkify) {
-    if (typeof customLinkify === 'function') return customLinkify(html);
-    if (typeof root !== 'undefined' && root.IqraScholars && typeof root.IqraScholars.linkifyScholars === 'function') {
-      return root.IqraScholars.linkifyScholars(html);
+    var out = html;
+    if (typeof root !== 'undefined' && root.IqraTafsirRefs && typeof root.IqraTafsirRefs.linkifySafeHtml === 'function') {
+      out = root.IqraTafsirRefs.linkifySafeHtml(out, { lang: 'ru' });
     }
-    return html;
+    if (typeof customLinkify === 'function') return customLinkify(out);
+    if (typeof root !== 'undefined' && root.IqraScholars && typeof root.IqraScholars.linkifyScholars === 'function') {
+      return root.IqraScholars.linkifyScholars(out);
+    }
+    return out;
   }
 
   function _pluralHadith(n) {

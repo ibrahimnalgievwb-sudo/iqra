@@ -1,5 +1,5 @@
 const SW_VERSION   = 'iqra-v499'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = '5a15d75ece0e';
+const BUILD_HASH   = '26736e35aedf';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -25,6 +25,8 @@ const PRECACHE_STATIC = [
   './js/core/platform.js',
   './js/core/idb-mirror.js',
   './js/core/feature-flags.js',
+  './js/core/qibla.js',
+  './js/core/dev-access.js',
   './js/core/storage-snapshot.js',
   './js/core/tafsir-refs.js',
   './js/core/nav-stack.js',

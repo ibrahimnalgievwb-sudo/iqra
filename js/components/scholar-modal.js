@@ -8,6 +8,9 @@
 
 function _formatModalTextHtml(safeHtml, excludeId) {
   var out = safeHtml;
+  if (typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.linkifySafeHtml === 'function') {
+    out = IqraTafsirRefs.linkifySafeHtml(out, { lang: 'ru' });
+  }
   if (typeof IqraScholars !== 'undefined') {
     if (typeof IqraScholars.linkifyScholars === 'function') {
       out = IqraScholars.linkifyScholars(out, { excludeId: excludeId || '' });

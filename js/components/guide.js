@@ -113,7 +113,7 @@ function openPathIntroSheet() {
     '</div>' +
     '<div class="modal-body-pad">' +
       listHtml +
-      '<div class="modal-actions-row" style="margin-top:16px">' +
+      '<div class="modal-actions-row">' +
         '<button type="button" class="btn secondary" onclick="closeModal();if(typeof openHelpArticle===\'function\')openHelpArticle(\'smart-book-path\')">Полная статья</button>' +
         '<button type="button" class="btn" onclick="dismissScreenGuide(\'path\');closeModal()">Понятно</button>' +
       '</div>' +

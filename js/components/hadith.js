@@ -89,10 +89,14 @@ function renderHadithList() {
   }).join('');
 }
 
-function _hadithLinkify(html) {
-  var out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
-    ? IqraScholars.linkifyScholars(html)
-    : html;
+function _hadithLinkify(html, skipRefs) {
+  var out = html;
+  if (!skipRefs && typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.linkifySafeHtml === 'function') {
+    out = IqraTafsirRefs.linkifySafeHtml(out, { lang: 'ru' });
+  }
+  out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
+    ? IqraScholars.linkifyScholars(out)
+    : out;
   if (typeof IqraScholars !== 'undefined' && typeof IqraScholars.formatSacredTermsHtml === 'function') {
     out = IqraScholars.formatSacredTermsHtml(out);
   }
@@ -127,7 +131,7 @@ function openHadith(id, showOpts) {
       <span class="lt-icon">${h.learned?'<svg class="ico ico-sm"><use href="#i-check"/></svg>':'<svg class="ico ico-sm"><use href="#i-book"/></svg>'}</span>
       <span class="lt-body"><span class="lt-title">${h.learned?'Изучено':'Отметить как изученный'}</span><span class="lt-sub">${h.learned?'Нажми, чтобы снять отметку':'Изучи хадис и отметь'}</span></span>
     </button>
-    ${h.source ? `<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">${_hadithLinkify(esc(h.source))}</div></div>` : ''}
+    ${h.source ? `<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">${_hadithLinkify(esc(h.source), true)}</div></div>` : ''}
     ${typeof renderEcosystemSection === 'function' ? renderEcosystemSection('hadith:' + h.id, { title: 'Связи в Умной книге' }) : ''}
     ${transcriptionNote()}
   `;

@@ -753,10 +753,14 @@ async function openRead(id, targetAyahIdx, dir) {
     return _buildReadAyahHtml(item, a, idx);
   }).join('');
 
-  var linkifyFn = function (s) {
-    var out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
-      ? IqraScholars.linkifyScholars(s)
-      : s;
+  var linkifyFn = function (s, skipRefs) {
+    var out = s;
+    if (!skipRefs && typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.linkifySafeHtml === 'function') {
+      out = IqraTafsirRefs.linkifySafeHtml(out, { lang: 'ru' });
+    }
+    out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
+      ? IqraScholars.linkifyScholars(out)
+      : out;
     return _readerFormatSacred(out);
   };
 
@@ -817,7 +821,7 @@ async function openRead(id, targetAyahIdx, dir) {
       ? '<div id="read-more-sentinel" class="read-more-sentinel" aria-hidden="true"></div>' +
         '<button type="button" id="read-more-ayahs-btn" class="show-all-btn" onclick="appendReadAyahBatch()">Показать следующие аяты (' + initialCount + ' из ' + ayahs.length + ')</button>'
       : '') +
-    (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + linkifyFn(esc(item.source)) + '</div></div>' : '') +
+    (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + linkifyFn(esc(item.source), true) + '</div></div>' : '') +
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection('quran:' + item.id, { title: 'Связи в Умной книге', inReader: true }) : '') +
     transcriptionNote();
 

@@ -330,10 +330,14 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     '</div>';
   }
 
-  var _qLinkify = function (h) {
-    var out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
-      ? IqraScholars.linkifyScholars(h)
-      : h;
+  var _qLinkify = function (h, skipRefs) {
+    var out = h;
+    if (!skipRefs && typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.linkifySafeHtml === 'function') {
+      out = IqraTafsirRefs.linkifySafeHtml(out, { lang: 'ru' });
+    }
+    out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
+      ? IqraScholars.linkifyScholars(out)
+      : out;
     return _quranFormatSacred(out);
   };
 
@@ -378,7 +382,7 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     '<div class="spacer-sm"></div>' +
     visibleAyahs.map(function (a, idx) { return _buildQuranDetailAyahHtml(item, a, idx); }).join('') +
     (hasMore ? '<button type="button" class="show-all-btn" onclick="showMoreQuranDetailAyahs()">Показать ещё аяты (' + visibleCount + ' из ' + ayahs.length + ')</button>' : '') +
-    (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + _qLinkify(esc(item.source)) + '</div></div>' : '') +
+    (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + _qLinkify(esc(item.source), true) + '</div></div>' : '') +
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection('quran:' + item.id, { title: 'Связи в Умной книге', inReader: false }) : '') +
     transcriptionNote();
 

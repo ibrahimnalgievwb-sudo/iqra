@@ -103,8 +103,25 @@ let _reminderTimer = null;
 let _progFilter = '';
 
 /* ---------- WAKELOCK ---------- */
-async function requestWakeLock() { try { if ('wakeLock' in navigator) { wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{wakeLock=null;}); } } catch(e){} }
-function releaseWakeLock() { try { if (wakeLock) { wakeLock.release(); wakeLock=null; } } catch(e){} }
+async function requestWakeLock() {
+  try {
+    if (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeWakeLock) {
+      return await IqraPlatform.safeWakeLock.acquire('tasbih');
+    }
+    if ('wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+function releaseWakeLock() {
+  try {
+    if (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeWakeLock) {
+      IqraPlatform.safeWakeLock.release('tasbih');
+    }
+    if (wakeLock) { wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
 
 /* ---------- REMINDERS ---------- */
 function checkSmartBrowserNotification() {
@@ -1495,14 +1512,31 @@ var _debugTapCount = 0;
 var _debugTapTimer = null;
 function initDebugMode() {
   try {
-    var qs = new URLSearchParams(location.search);
-    if (qs.get('debug') === '1' || localStorage.getItem('iqra_debug') === '1') {
+    var active = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function')
+      ? IqraDevAccess.isDeveloperMode()
+      : (new URLSearchParams(location.search).get('debug') === '1' || localStorage.getItem('iqra_debug') === '1');
+    if (active) {
       document.documentElement.classList.add('is-debug');
       var fab = document.getElementById('debug-fab');
       if (fab) fab.classList.add('visible');
     }
   } catch(e) {}
 }
+function disableDeveloperMode() {
+  try {
+    if (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.disableDeveloperMode === 'function') {
+      IqraDevAccess.disableDeveloperMode();
+    } else {
+      localStorage.removeItem('iqra_debug');
+    }
+  } catch (e) {}
+  document.documentElement.classList.remove('is-debug');
+  var fab = document.getElementById('debug-fab');
+  if (fab) fab.classList.remove('visible');
+  if (typeof renderSettingsArchitecture === 'function') renderSettingsArchitecture();
+  if (typeof showMarkToast === 'function') showMarkToast('Режим разработчика выключен', 3000);
+}
+window.disableDeveloperMode = disableDeveloperMode;
 function unlockDebugModeTap() {
   _debugTapCount++;
   if (_debugTapTimer) clearTimeout(_debugTapTimer);
@@ -1513,6 +1547,7 @@ function unlockDebugModeTap() {
     document.documentElement.classList.add('is-debug');
     var fab = document.getElementById('debug-fab');
     if (fab) fab.classList.add('visible');
+    if (typeof renderSettingsArchitecture === 'function') renderSettingsArchitecture();
     if (typeof showMarkToast === 'function') showMarkToast('Режим разработчика активирован!', 3000);
   } else if (_debugTapCount >= 3) {
     if (typeof showMarkToast === 'function') showMarkToast('Ещё ' + (5 - _debugTapCount) + ' тапа до режима разработчика', 1500);
@@ -1916,24 +1951,50 @@ async function _boot() {
       }
     } catch (e) {}
     initDebugMode();
+    if (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.getInstallId === 'function') {
+      IqraDevAccess.getInstallId();
+    }
     if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.applyViewportGeometry === 'function') {
       IqraPlatform.applyViewportGeometry();
     }
     initApp();
+    if (typeof syncAppBadge === 'function') syncAppBadge();
     if (window.__iqraMirrorRestored && typeof showMarkToast === 'function') {
       showMarkToast('Данные восстановлены из резервного слоя', 3200);
     }
     var widgetParam = '';
     var qsAction = '';
+    var continueParam = '';
+    var tabParam = '';
     try {
       const qs2 = new URLSearchParams(location.search);
       const rawWidget = qs2.get('widget') || '';
       const allowedWidgets = ['dhikr', 'night', 'stats', 'ayah'];
       widgetParam = allowedWidgets.indexOf(rawWidget) !== -1 ? rawWidget : '';
       qsAction = qs2.get('smart_action') || '';
+      continueParam = qs2.get('continue') || '';
+      tabParam = qs2.get('tab') || '';
       if (widgetParam && typeof renderStandaloneWidgetMode === 'function') {
         state.migrations.onboarded = true;
         renderStandaloneWidgetMode(widgetParam);
+      } else if (continueParam === '1') {
+        state.migrations.onboarded = true;
+        const lr = state && state.settings && state.settings.lastRead;
+        if (lr && lr.type === 'quran' && lr.id && typeof openRead === 'function') {
+          setTimeout(function () { openRead(lr.id); }, 100);
+        } else if (lr && lr.type === 'dua' && lr.id && typeof openDua === 'function') {
+          setTimeout(function () { openDua(lr.id); }, 100);
+        } else if (lr && lr.type === 'hadith' && lr.id && typeof openHadith === 'function') {
+          setTimeout(function () { openHadith(lr.id); }, 100);
+        } else {
+          switchTab('quran');
+        }
+      } else if (tabParam) {
+        const allowedTabs = ['dashboard', 'quran', 'path', 'library', 'tasbih', 'cal', 'settings'];
+        if (allowedTabs.indexOf(tabParam) !== -1) {
+          if (tabParam === 'settings' && typeof openSettings === 'function') openSettings();
+          else switchTab(tabParam);
+        }
       } else if (qsAction && typeof executeSmartAction === 'function') {
         const parts = qsAction.split(':');
         const allowedTypes = ['read', 'counter', 'dua', 'hadith', 'night', 'tab'];
@@ -1944,7 +2005,7 @@ async function _boot() {
       }
     } catch (e) {}
     var isUiKitHash = !!(location.hash && (location.hash.indexOf('#/ui-kit') === 0 || location.hash.indexOf('#/uikit') === 0));
-    if (!widgetParam && !qsAction && location.hash && location.hash.indexOf('#/') === 0) {
+    if (!widgetParam && !qsAction && continueParam !== '1' && !tabParam && location.hash && location.hash.indexOf('#/') === 0) {
       applyPublicHashRoute(location.hash);
     }
     if (!widgetParam) {
@@ -2006,7 +2067,12 @@ if (document.readyState === 'loading') {
 /* ---------- SETTINGS LISTENERS (opt-*) ---------- */
 document.getElementById('opt-autonext').addEventListener('change', e=>{ state.settings.autoNext = e.target.checked; save(); });
 document.getElementById('opt-wake').addEventListener('change', e=>{ state.settings.wakeLock = e.target.checked; save(); });
-document.getElementById('opt-vibrate').addEventListener('change', e=>{ state.settings.vibrate = e.target.checked; save(); });
+document.getElementById('opt-vibrate').addEventListener('change', e=>{
+  state.settings.vibrate = e.target.checked;
+  if (typeof saveNow === 'function') saveNow(); else save();
+  if (typeof syncCounterVibrateBtn === 'function') syncCounterVibrateBtn();
+  if (state.settings.vibrate) _appSafeVibrate(20);
+});
 document.getElementById('opt-goal-notify').addEventListener('change', e=>{ state.settings.goalNotify = e.target.checked; save(); });
 
 /* ---------- GLOBAL EVENT LISTENERS ---------- */
@@ -2027,7 +2093,10 @@ document.addEventListener('visibilitychange', () => {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.settings.theme === 'auto') applyTheme(); });
 document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible' && activeId && state.settings.wakeLock) requestWakeLock(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') checkReminders();
+  if (document.visibilityState === 'visible') {
+    checkReminders();
+    if (typeof syncAppBadge === 'function') syncAppBadge();
+  }
 });
 
 document.addEventListener('keydown', (e) => {
@@ -2722,12 +2791,13 @@ window.addEventListener('appinstalled', () => {
 (function initHaptic() {
   document.addEventListener('click', function(e) {
     if (!state || !state.settings || !state.settings.vibrate) return;
+    if (e.target && e.target.closest && e.target.closest('#counter-area, #c-vibrate-btn, #c-target')) return;
     var t = e.target && e.target.closest && e.target.closest(
       '.btn, .icon-btn, .path-chip, .nav button, .filter-chip, .preset-chip, .target-preset-chip, ' +
       '.cal-day, .fab, .dash-grid-item, .dash-quick, .content-card, .continue-card, ' +
       '.ob-option, .ayah-share-btn, .ayah-copy-btn, .ayah-play-btn, .rt-btn, .star-btn, .show-all-btn, .fs-bottom-nav button'
     );
-    if (t) _appSafeVibrate(8);
+    if (t) _appSafeVibrate(14);
   }, { passive: true });
 })();
 

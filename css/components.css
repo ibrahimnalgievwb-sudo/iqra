@@ -177,11 +177,14 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+  hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 .continue-card:active { transform:scale(.98); }
-.continue-card .cc-label { font-size: var(--fs-xs); color:var(--accent); text-transform:uppercase; letter-spacing:.5px; font-weight:700; margin-bottom:4px; }
-.continue-card .cc-title { font-size: var(--fs-lg); font-weight:700; margin-bottom:2px; }
-.continue-card .cc-sub { font-size: var(--fs-xs); color:var(--muted); }
+.continue-card .cc-label { font-size: var(--fs-xs); color:var(--accent); text-transform:uppercase; letter-spacing:.5px; font-weight:700; margin-bottom:4px; hyphens: none; word-break: normal; }
+.continue-card .cc-title { font-size: var(--fs-lg); font-weight:700; margin-bottom:2px; hyphens: none; word-break: normal; }
+.continue-card .cc-sub { font-size: var(--fs-xs); color:var(--muted); hyphens: none; word-break: normal; }
 
 /* === TASBIH CARD === */
 .tasbih-card { background:var(--card); border-radius:var(--radius); padding: var(--space-3); margin-bottom: var(--space-2); cursor:pointer; display:flex; align-items:center; gap: var(--space-3); position:relative; transition: transform var(--dur-fast) var(--ease-standard); width:100%; max-width:100%; box-sizing:border-box; }
@@ -1683,21 +1686,24 @@ html[data-theme] .content-card.content-card--feature, html:not([data-theme]) .co
 }
 
 .ayah-eco-details {
-  margin-top: 12px;
+  margin-top: var(--sp-2);
   text-align: left;
   direction: ltr;
 }
 .ayah-eco-details .aed-summary {
-  display: inline-flex;
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   min-height: var(--tap-min);
-  padding: 8px 14px;
-  border-radius: 999px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--gold-fg);
-  font-size: var(--fs-label);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
   font-weight: 700;
   cursor: pointer;
   list-style: none;

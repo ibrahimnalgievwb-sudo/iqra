@@ -130,11 +130,11 @@
         },
         {
           "start": 409,
-          "end": 422,
-          "type": "ayah",
+          "end": 427,
+          "type": "range",
           "surah": 29,
           "ayah_from": 53,
-          "ayah_to": 53
+          "ayah_to": 54
         },
         {
           "start": 463,
@@ -186,11 +186,11 @@
         },
         {
           "start": 1584,
-          "end": 1594,
-          "type": "ayah",
+          "end": 1599,
+          "type": "range",
           "surah": 15,
           "ayah_from": 49,
-          "ayah_to": 49
+          "ayah_to": 50
         },
         {
           "start": 2160,
@@ -376,11 +376,11 @@
         },
         {
           "start": 8145,
-          "end": 8155,
-          "type": "ayah",
+          "end": 8160,
+          "type": "range",
           "surah": 27,
           "ayah_from": 50,
-          "ayah_to": 50
+          "ayah_to": 51
         }
       ]
     },
@@ -527,11 +527,11 @@
       "refs": [
         {
           "start": 350,
-          "end": 360,
-          "type": "ayah",
+          "end": 365,
+          "type": "range",
           "surah": 18,
           "ayah_from": 87,
-          "ayah_to": 87
+          "ayah_to": 88
         },
         {
           "start": 414,
@@ -589,11 +589,11 @@
       "refs": [
         {
           "start": 669,
-          "end": 678,
-          "type": "ayah",
+          "end": 683,
+          "type": "range",
           "surah": 41,
           "ayah_from": 34,
-          "ayah_to": 34
+          "ayah_to": 35
         }
       ]
     },
@@ -635,11 +635,11 @@
       "refs": [
         {
           "start": 259,
-          "end": 272,
-          "type": "ayah",
+          "end": 277,
+          "type": "range",
           "surah": 23,
           "ayah_from": 55,
-          "ayah_to": 55
+          "ayah_to": 56
         },
         {
           "start": 485,
@@ -651,11 +651,11 @@
         },
         {
           "start": 552,
-          "end": 563,
-          "type": "ayah",
+          "end": 568,
+          "type": "range",
           "surah": 87,
           "ayah_from": 16,
-          "ayah_to": 16
+          "ayah_to": 17
         }
       ]
     },
@@ -683,11 +683,11 @@
         },
         {
           "start": 882,
-          "end": 891,
-          "type": "ayah",
+          "end": 896,
+          "type": "range",
           "surah": 10,
           "ayah_from": 96,
-          "ayah_to": 96
+          "ayah_to": 97
         },
         {
           "start": 1032,
@@ -914,11 +914,11 @@
       "refs": [
         {
           "start": 564,
-          "end": 574,
-          "type": "ayah",
+          "end": 579,
+          "type": "range",
           "surah": 89,
           "ayah_from": 25,
-          "ayah_to": 25
+          "ayah_to": 26
         },
         {
           "start": 854,
@@ -946,11 +946,11 @@
         },
         {
           "start": 2767,
-          "end": 2779,
-          "type": "ayah",
+          "end": 2784,
+          "type": "range",
           "surah": 56,
           "ayah_from": 32,
-          "ayah_to": 32
+          "ayah_to": 33
         },
         {
           "start": 2838,
@@ -1010,11 +1010,11 @@
         },
         {
           "start": 417,
-          "end": 430,
-          "type": "ayah",
+          "end": 436,
+          "type": "range",
           "surah": 17,
           "ayah_from": 107,
-          "ayah_to": 107
+          "ayah_to": 108
         },
         {
           "start": 632,
@@ -1082,11 +1082,11 @@
       "refs": [
         {
           "start": 738,
-          "end": 748,
-          "type": "ayah",
+          "end": 752,
+          "type": "range",
           "surah": 44,
           "ayah_from": 3,
-          "ayah_to": 3
+          "ayah_to": 4
         },
         {
           "start": 3871,
@@ -1170,11 +1170,11 @@
       "refs": [
         {
           "start": 1494,
-          "end": 1507,
-          "type": "ayah",
+          "end": 1513,
+          "type": "range",
           "surah": 7,
           "ayah_from": 156,
-          "ayah_to": 156
+          "ayah_to": 157
         },
         {
           "start": 1587,

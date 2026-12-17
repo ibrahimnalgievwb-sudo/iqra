@@ -425,22 +425,23 @@
 /* ---------- 17. ТАФСИР: классы вместо inline-стилей (js/components/tafsir.js) ---------- */
 .tafsir-full {
   --tg: var(--gold-text-light);                 /* золото для ТЕКСТА: достаточный контраст */
-  margin-top: 16px;
+  margin-top: var(--sp-2);
   background: var(--card2);
   border: 1px solid var(--nav-active-border);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   text-align: left; direction: ltr;
   overflow: hidden;
 }
 [data-theme="dark"] .tafsir-full, [data-theme="mono"] .tafsir-full { --tg: var(--gold-text-dark); }
 @media (prefers-color-scheme: dark) { html:not([data-theme]) .tafsir-full { --tg: var(--gold-text-dark); } }
-.tafsir-full.is-placeholder { padding: 14px; }
+.tafsir-full.is-placeholder { padding: var(--sp-3); }
 
 .tafsir-summary,
 .psb-tafsir-sum {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px;
-  padding: 14px; cursor: pointer; list-style: none; outline: none;
-  font-size: 14px; font-weight: 700; color: var(--tg);
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2);
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3); cursor: pointer; list-style: none; outline: none;
+  font-size: var(--fs-body-s); line-height: var(--lh-body-s); font-weight: 700; color: var(--tg);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -638,15 +639,25 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
 .sgc-list li + li { margin-top: 4px; }
 .sgc-foot {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  margin-top: 10px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
 }
-.sgc-ok {
-  margin: 0 !important;
-  min-height: var(--tap-min) !important;
-  padding: 8px 16px !important;
-  font-size: 14px !important;
-  width: auto !important;
+.sgc-foot .btn,
+.sgc-foot .sgc-ok {
+  margin: 0;
+  width: auto;
+  flex: 1 1 auto;
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 /* Быстрый переход по аятам (длинные суры) */
@@ -3059,21 +3070,26 @@ body.widget-mode > .install-banner {
   display: none;
 }
 
-/* Выровненная строка действий под каждым аятом */
+/* Выровненная компактная строка действий под каждым аятом */
 .ayah-actions-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
 }
+.ayah-actions-row .ayah-play-btn,
 .ayah-actions-row .ayah-tajweed-btn,
 .ayah-actions-row .ayah-share-btn,
 .ayah-actions-row .ayah-copy-btn {
-  margin-top: 0;
-  margin-left: 0;
-  margin-right: 0;
+  margin: 0;
   min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  border-radius: var(--r-md);
+  white-space: nowrap;
 }
 .ayah-copy-btn {
   display: inline-flex;
@@ -3247,11 +3263,12 @@ body.widget-mode > .install-banner {
   .rt-guide {
     margin-left: 0;
   }
+  .ayah-actions-row .ayah-play-btn,
   .ayah-actions-row .ayah-share-btn,
   .ayah-actions-row .ayah-copy-btn,
   .ayah-actions-row .ayah-tajweed-btn {
-    padding: 8px 10px;
-    font-size: 12px;
+    padding: var(--sp-2) var(--sp-3);
+    font-size: var(--fs-caption);
   }
 }
 
@@ -4431,8 +4448,8 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
    IQRA V477 — ПЛАШКА ТРАНСКРИПЦИИ НА КАЖДЫЙ АЯТ (ОТКРЫТИЕ ПО ЖЕЛАНИЮ)
    ============================================================ */
 .ayah-tr-disclosure {
-  margin: 4px 0 10px;
-  border-radius: 12px;
+  margin: var(--sp-2) 0 0;
+  border-radius: var(--r-md);
   background: var(--card2);
   border: 1px solid var(--border);
   overflow: hidden;
@@ -4444,13 +4461,14 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
 .ayah-tr-summary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-height: var(--tap-min);
-  padding: 8px 12px;
+  padding: var(--sp-2) var(--sp-3);
   cursor: pointer;
   list-style: none;
   outline: none;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
   font-weight: 700;
   color: var(--gold-text-light, var(--accent));
   touch-action: manipulation;
@@ -6815,18 +6833,35 @@ html:not(.is-debug) .is-dev-debug-only {
 
 /* Dashboard primary CTA inside Continue card & quiet kicker in Spiritual card */
 .continue-card {
-  background: linear-gradient(var(--gold-weak), var(--gold-weak)), var(--surface-1);
+  background-color: var(--surface-1);
+  background: color-mix(in srgb, var(--gold) 12%, var(--surface-1));
+  background-image: none;
   border-color: var(--border-strong);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.continue-card .cc-label,
+.continue-card .cc-title,
+.continue-card .cc-sub,
+.continue-card .cc-cta-btn {
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .continue-card .cc-cta-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-2);
+  gap: var(--sp-2) var(--sp-3);
   margin-top: var(--sp-2);
 }
 
@@ -6842,6 +6877,14 @@ html:not(.is-debug) .is-dev-debug-only {
   color: var(--gold-on-bg);
   font-size: var(--fs-body-s);
   font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.continue-card .cc-sub {
+  min-width: 0;
+  flex: 1 1 180px;
+  line-height: var(--lh-caption);
 }
 
 .spiritual-card .sc-kicker {
@@ -6868,8 +6911,8 @@ html:not(.is-debug) .is-dev-debug-only {
   border: 1px solid var(--border-subtle);
   border-radius: var(--r-lg);
   box-shadow: var(--e1);
-  padding: 20px;
-  margin-bottom: 16px;
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-3);
   scroll-margin-top: calc(var(--header-height) + var(--safe-top, 0px) + 12px);
 }
 
@@ -6879,25 +6922,27 @@ html:not(.is-debug) .is-dev-debug-only {
   padding: 0 7px;
   border-radius: var(--r-pill);
   font-variant-numeric: tabular-nums;
-  margin-bottom: 8px;
+  margin-bottom: var(--sp-1);
 }
 
 .read-ayah-ar {
   line-height: 2.1;
-  padding: 10px 0 14px;
+  padding: var(--sp-2) 0 var(--sp-3);
+  margin-bottom: var(--sp-1);
   overflow: visible;
 }
 
 .ayah-tr-summary,
 .tafsir-summary,
 .psb-tafsir-sum {
-  min-height: 48px;
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3);
   box-sizing: border-box;
 }
 
 .tafsir-full.is-placeholder > .tafsir-summary {
-  min-height: 44px;
-  padding: 8px 0;
+  min-height: var(--tap-min);
+  padding: var(--sp-2) 0;
 }
 
 .read-ayah-trn {
@@ -6910,7 +6955,8 @@ html:not(.is-debug) .is-dev-debug-only {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
 }
 
 .ayah-actions-row .ayah-play-btn,
@@ -6919,7 +6965,12 @@ html:not(.is-debug) .is-dev-debug-only {
 .ayah-actions-row .ayah-share-btn {
   min-height: var(--tap-min);
   min-width: var(--tap-min);
-  margin-top: 0;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  border-radius: var(--r-md);
+  white-space: nowrap;
 }
 
 /* P7: Tafsir tabs sticky inside modal, inline links, & compact floating return banner */
@@ -7413,17 +7464,25 @@ html:not(.is-debug) .is-dev-debug-only {
 /* P12: Overlays, Empty, Error & Skeleton patterns */
 .modal-actions-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-2);
   margin-top: var(--sp-4);
 }
 
-.modal-actions-row .btn {
+.modal-actions-row .btn,
+#onboarding .ob-nav .btn {
   width: auto;
-  min-width: 112px;
+  flex: 1 1 132px;
   min-height: var(--tap-min);
   margin: 0;
-  padding: 10px 18px;
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .empty-state,
@@ -8046,8 +8105,17 @@ body.has-open-modal {
 }
 
 .sgc-foot .btn {
+  margin: 0;
   width: auto;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .hc-search-wrap {
@@ -8215,7 +8283,16 @@ body.has-open-modal {
   padding-top: var(--sp-2);
 }
 
+.hc-footer-actions > .btn,
 .shs-actions > .btn {
+  margin: 0;
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 1 1 180px;
 }
 
@@ -8229,6 +8306,27 @@ body.has-open-modal {
 
 .screen-help-sheet .path-intro-steps {
   margin: 0;
+}
+
+.modal-bottom-sheet.whats-new-sheet {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+.whats-new-sheet .modal-head {
+  margin-bottom: var(--sp-2);
+}
+
+.whats-new-sheet .modal-body-pad {
+  gap: var(--sp-2);
+}
+
+.whats-new-sheet .path-intro-step {
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.whats-new-sheet .shs-actions {
+  padding-top: var(--sp-1);
 }
 
 .toast.has-action {
@@ -8547,10 +8645,164 @@ body.has-open-modal {
   .dt-row,
   .dash-soft-banner,
   .pt-row,
-  .irb-chip {
+  .irb-chip,
+  .cap-row,
+  .dev-status-bar,
+  .qibla-draft-box {
     border: 1px solid CanvasText !important;
   }
 }
+
+.plan-access-bar {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.dev-status-bar {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--gold);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.dev-status-bar strong {
+  display: block;
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  color: var(--gold-text);
+}
+
+.modal.help-center-modal > .modal-body-pad {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cap-matrix-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+  flex: 1 1 auto;
+  min-height: 180px;
+  overflow-y: auto;
+  padding-right: var(--sp-1);
+}
+
+.cap-row {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.cap-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.cap-title {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+.cap-badge {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-semibold);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+}
+
+.cap-badge.is-on {
+  color: var(--success-text);
+  background: var(--success-bg);
+  border-color: var(--success);
+}
+
+.cap-badge.is-off {
+  color: var(--muted);
+  background: var(--surface-1);
+}
+
+.cap-purpose {
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  color: var(--text);
+}
+
+.cap-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--muted);
+}
+
+.cap-fallback {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-2);
+}
+
+.access-code-form .field {
+  margin-bottom: var(--sp-3);
+}
+
+.access-code-form input {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+  letter-spacing: 0.04em;
+}
+
+.qibla-draft-box {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin-bottom: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+}
+
+.qibla-azimuth-val {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-bold);
+  color: var(--gold-text);
+  margin: var(--sp-2) 0 var(--sp-3);
+}
+
 
 
 

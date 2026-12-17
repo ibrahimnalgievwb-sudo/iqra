@@ -78,7 +78,8 @@
   }
 
   var DRAFT_FLAGS = Object.freeze({
-    prayerTimes: false
+    prayerTimes: false,
+    qibla: false
   });
 
   function isDraftEnabled(key) {

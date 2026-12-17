@@ -19,7 +19,10 @@ function _isolateInlineArabicHtml(safeHtml) {
 
 function _linkifyAyahCitations(text) {
   if (!text) return '';
-  var re = /\b([1-9][0-9]?|1[0-1][0-4]):([1-9][0-9]{0,2})\b/g;
+  if (typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.linkifySafeHtml === 'function') {
+    return IqraTafsirRefs.linkifySafeHtml(text, { lang: 'ru' });
+  }
+  var re = /\b(11[0-4]|10[0-9]|[1-9][0-9]?):([1-9][0-9]{0,2})\b/g;
   return text.replace(re, function (match, sStr, aStr) {
     var s = parseInt(sStr, 10);
     var a = parseInt(aStr, 10);
@@ -32,11 +35,22 @@ function _linkifyAyahCitations(text) {
 
 function _formatInlineTafsirSegment(rawParagraph) {
   if (!rawParagraph) return '';
-  var html = escNl(rawParagraph).replace(/\[\[([\s\S]*?)\]\]/g, function (_m, inner) {
-    var clean = String(inner || '').trim();
-    return clean ? '<span class="tafsir-inline-note">(прим.: ' + clean + ')</span>' : '';
-  });
-  html = _linkifyAyahCitations(html);
+  var hasRefs = (typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.renderTextWithCitations === 'function');
+  var parts = String(rawParagraph).split(/(\[\[[\s\S]*?\]\])/g);
+  var html = parts.map(function (seg) {
+    if (!seg) return '';
+    if (seg.indexOf('[[') === 0 && seg.slice(-2) === ']]') {
+      var clean = seg.slice(2, -2).trim();
+      if (!clean) return '';
+      var innerHtml = hasRefs
+        ? IqraTafsirRefs.renderTextWithCitations(clean, { lang: 'ru', preserveNewlines: true })
+        : _linkifyAyahCitations(escNl(clean));
+      return '<span class="tafsir-inline-note">(прим.: ' + innerHtml + ')</span>';
+    }
+    return hasRefs
+      ? IqraTafsirRefs.renderTextWithCitations(seg, { lang: 'ru', preserveNewlines: true })
+      : _linkifyAyahCitations(escNl(seg));
+  }).join('');
   var out = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
     ? IqraScholars.linkifyScholars(html)
     : html;
@@ -80,14 +94,16 @@ function formatTafsirText(text) {
   return introBlocks.join('') + parasHtml;
 }
 
-/* Чистый арабский текст без HTML-тегов: экранирование + абзацы */
+/* Чистый арабский текст без HTML-тегов: экранирование + абзацы + интерактивные ссылки на аяты */
 function formatArabicTafsirText(text) {
   if (!text) return '';
   var normalized = String(text).replace(/\r\n/g, '\n').trim();
   if (!normalized) return '';
+  var hasRefs = (typeof IqraTafsirRefs !== 'undefined' && typeof IqraTafsirRefs.renderTextWithCitations === 'function');
   var paras = normalized.split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
   return paras.map(function (p) {
-    return '<p class="tafsir-ar-para">' + esc(p) + '</p>';
+    var inner = hasRefs ? IqraTafsirRefs.renderTextWithCitations(p, { lang: 'ar' }) : esc(p);
+    return '<p class="tafsir-ar-para">' + inner + '</p>';
   }).join('');
 }
 

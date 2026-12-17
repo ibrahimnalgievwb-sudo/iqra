@@ -535,11 +535,11 @@
       "refs": [
         {
           "start": 238,
-          "end": 244,
-          "type": "ayah",
+          "end": 249,
+          "type": "range",
           "surah": 38,
           "ayah_from": 39,
-          "ayah_to": 39
+          "ayah_to": 40
         }
       ]
     },
@@ -785,11 +785,11 @@
         },
         {
           "start": 945,
-          "end": 954,
-          "type": "ayah",
+          "end": 958,
+          "type": "range",
           "surah": 94,
           "ayah_from": 5,
-          "ayah_to": 5
+          "ayah_to": 6
         }
       ]
     },
@@ -919,11 +919,11 @@
         },
         {
           "start": 3154,
-          "end": 3163,
-          "type": "ayah",
+          "end": 3168,
+          "type": "range",
           "surah": 19,
           "ayah_from": 27,
-          "ayah_to": 27
+          "ayah_to": 28
         }
       ]
     },
@@ -967,11 +967,11 @@
         },
         {
           "start": 915,
-          "end": 921,
-          "type": "ayah",
+          "end": 926,
+          "type": "range",
           "surah": 38,
           "ayah_from": 69,
-          "ayah_to": 69
+          "ayah_to": 70
         }
       ]
     },
@@ -1085,11 +1085,11 @@
         },
         {
           "start": 566,
-          "end": 579,
-          "type": "ayah",
+          "end": 584,
+          "type": "range",
           "surah": 3,
           "ayah_from": 42,
-          "ayah_to": 42
+          "ayah_to": 43
         },
         {
           "start": 1079,
@@ -1109,11 +1109,11 @@
         },
         {
           "start": 1597,
-          "end": 1609,
-          "type": "ayah",
+          "end": 1613,
+          "type": "range",
           "surah": 21,
           "ayah_from": 8,
-          "ayah_to": 8
+          "ayah_to": 9
         },
         {
           "start": 1666,
@@ -1141,11 +1141,11 @@
         },
         {
           "start": 3360,
-          "end": 3369,
-          "type": "ayah",
+          "end": 3374,
+          "type": "range",
           "surah": 40,
           "ayah_from": 50,
-          "ayah_to": 50
+          "ayah_to": 51
         }
       ]
     },
