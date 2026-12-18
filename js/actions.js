@@ -60,7 +60,7 @@
     'openAccessCodeSheet', 'submitAccessCode', 'disableDeveloperMode',
     'openIqraPlusModal', 'openTermsDraftModal', 'openInstallGuideModal',
     'openEncryptedBackupModal', 'generateVaultRecoveryKeyUI', 'copyVaultRecoveryKeyUI',
-    'exportEncryptedBackup', 'importEncryptedBackupFile'
+    'exportEncryptedBackup', 'importEncryptedBackupFile', 'toggleE2eeSecretVisibility'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {
