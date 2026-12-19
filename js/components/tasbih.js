@@ -46,20 +46,33 @@ function renderTasbih() {
       card.className = 'continue-card continue-card-btn';
       card.addEventListener('click', () => openRead(lrItem.id));
 
-      const lbl = document.createElement('div');
+      const topRow = document.createElement('div');
+      topRow.className = 'cc-top-row';
+
+      const lbl = document.createElement('span');
       lbl.className = 'cc-label';
       lbl.textContent = lrLabel;
+      topRow.appendChild(lbl);
+
+      if (lrItem.name_ar) {
+        const arName = document.createElement('span');
+        arName.className = 'cc-ar ar-font';
+        arName.setAttribute('dir', 'rtl');
+        arName.setAttribute('lang', 'ar');
+        arName.textContent = lrItem.name_ar;
+        topRow.appendChild(arName);
+      }
 
       const title = document.createElement('div');
       title.className = 'cc-title';
       title.textContent = lrItem.title;
 
-      card.appendChild(lbl);
+      card.appendChild(topRow);
       card.appendChild(title);
       if (lrItem.subtitle) {
         const sub = document.createElement('div');
         sub.className = 'cc-sub';
-        sub.textContent = lrItem.subtitle;
+        sub.textContent = typeof formatSurahSubtitle === 'function' ? formatSurahSubtitle(lrItem) : lrItem.subtitle;
         card.appendChild(sub);
       }
       contSlot.appendChild(card);

@@ -426,7 +426,7 @@
     padding-right: max(var(--space-3), calc((100% - 720px) / 2));
   }
   .list, .content-list, .detail-body, .cal, .settings, .form, .counter,
-  .fullscreen .fs-body, .library-controls, .search-filters {
+  .fullscreen .fs-body {
     padding-left: max(var(--space-4), calc((100% - 720px) / 2));
     padding-right: max(var(--space-4), calc((100% - 720px) / 2));
   }

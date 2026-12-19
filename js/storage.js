@@ -497,7 +497,19 @@ function load() {
 }
 
 let _saveTimer = null;
+var _resetInProgress = false;
+function markResetInProgress(flag) {
+  _resetInProgress = !!flag;
+  if (_resetInProgress && _saveTimer) {
+    clearTimeout(_saveTimer);
+    _saveTimer = null;
+  }
+  if (typeof window !== 'undefined') window.__iqraResetInProgress = _resetInProgress;
+}
+if (typeof window !== 'undefined') window.markResetInProgress = markResetInProgress;
+
 function saveNow() {
+  if (_resetInProgress || (typeof window !== 'undefined' && window.__iqraResetInProgress)) return;
   if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
   pruneHistory();
   var appState = (typeof state !== 'undefined' && state) || (typeof window !== 'undefined' && window.state);
@@ -556,6 +568,7 @@ function migrateData() {
 }
 
 function save() {
+  if (_resetInProgress || (typeof window !== 'undefined' && window.__iqraResetInProgress)) return;
   if (_saveTimer) clearTimeout(_saveTimer);
   _saveTimer = setTimeout(saveNow, 500);
   const ind = document.getElementById('save-indicator');
