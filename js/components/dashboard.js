@@ -163,11 +163,6 @@ function renderDashSpiritual() {
 
   el.innerHTML = `
     <div class="spiritual-card">
-      <svg class="sc-ornament" viewBox="0 0 64 64" width="64" height="64" fill="none" aria-hidden="true">
-        <rect x="14" y="14" width="36" height="36" rx="2" stroke="currentColor" stroke-width="1"/>
-        <rect x="14" y="14" width="36" height="36" rx="2" transform="rotate(45 32 32)" stroke="currentColor" stroke-width="1"/>
-        <circle cx="32" cy="32" r="9" stroke="currentColor" stroke-width="0.9"/>
-      </svg>
       <div class="sc-kicker">Бисмиллях · Аят дня</div>
       <div class="sc-ar-bismillah ar-font" dir="rtl" lang="ar">${esc(BISMILLAH.arabic)}</div>
       <div class="sc-tr-bismillah">${esc(BISMILLAH.transcription)}</div>
@@ -179,7 +174,7 @@ function renderDashSpiritual() {
       <div class="sc-tr-alyaq">${esc(trText)}</div>
       <div class="sc-trn-alyaq">${esc(trnText)}</div>
       
-      <button class="btn secondary btn-inline sc-read-btn" onclick="openRead('q96')">
+      <button class="btn secondary btn-inline" onclick="openRead('q96')">
         <svg class="ico ico-sm"><use href="#i-book"/></svg>
         Читать суру полностью
       </button>

@@ -2077,7 +2077,6 @@ document.getElementById('opt-goal-notify').addEventListener('change', e=>{ state
 
 /* ---------- GLOBAL EVENT LISTENERS ---------- */
 window.addEventListener('pagehide', () => {
-  if (typeof window !== 'undefined' && window.__iqraResetInProgress) return;
   var hadDirty = (typeof _saveTimer !== 'undefined' && _saveTimer !== null) || !!activeId || !!activeReadId;
   if (activeReadId) {
     const b = document.getElementById('read-body');
@@ -2087,7 +2086,6 @@ window.addEventListener('pagehide', () => {
   if (hadDirty && typeof saveNow === 'function' && state) saveNow();
 });
 document.addEventListener('visibilitychange', () => {
-  if (typeof window !== 'undefined' && window.__iqraResetInProgress) return;
   if (document.visibilityState === 'hidden' && typeof _saveTimer !== 'undefined' && _saveTimer !== null && typeof saveNow === 'function' && state) {
     saveNow();
   }

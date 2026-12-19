@@ -364,7 +364,7 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     '</div>' +
     (item.note ? '<div class="note-box"><svg class="ico ico-sm note-box-ico"><use href="#i-lightbulb"/></svg><div class="note-box-body">' + _qNoteHtml + '</div></div>' : '') +
     '<div class="detail-actions">' +
-      '<button type="button" class="btn qd-primary-btn" onclick="openRead(\'' + escAttr(item.id) + '\'' + ((typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) ? (',' + targetAyahIdx) : '') + ')"><svg class="ico ico-sm"><use href="#i-book"/></svg>Читать</button>' +
+      '<button type="button" class="btn secondary" onclick="openRead(\'' + escAttr(item.id) + '\'' + ((typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) ? (',' + targetAyahIdx) : '') + ')"><svg class="ico ico-sm"><use href="#i-book"/></svg>Читать</button>' +
       '<button type="button" class="btn secondary" onclick="openMemorize(\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>' +
       '<button type="button" class="btn secondary" onclick="openTajweedGuide()"><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
       '<button type="button" class="btn secondary" onclick="shareItem(\'quran\',\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +

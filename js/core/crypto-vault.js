@@ -265,13 +265,6 @@
     return out;
   }
 
-  function _tasbihScore(t) {
-    var tgt = Math.max(1, Number((t && t.target) || 33));
-    var cyc = Math.max(0, Number((t && t.cycles) || 0));
-    var cur = Math.max(0, Number((t && t.current) || 0));
-    return (cyc * tgt) + cur;
-  }
-
   function mergeTasbihs(localList, incomingList) {
     var byId = new Map();
     function ingest(list) {
@@ -282,58 +275,10 @@
         if (!cur) {
           byId.set(t.id, cloneJson(t));
         } else {
-          var next = _tasbihScore(t) > _tasbihScore(cur) ? cloneJson(t) : cloneJson(cur);
+          var next = cloneJson(cur);
           next.total = Math.max(Number(cur.total || 0), Number(t.total || 0));
           next.target = Math.max(Number(cur.target || 0), Number(t.target || 0)) || cur.target;
-          next.cycles = Math.max(Number(cur.cycles || 0), Number(t.cycles || 0));
           byId.set(t.id, next);
-        }
-      });
-    }
-    ingest(localList);
-    ingest(incomingList);
-    return Array.from(byId.values());
-  }
-
-  function mergeReminders(localList, incomingList) {
-    var byKey = new Map();
-    function ingest(list) {
-      if (!Array.isArray(list)) return;
-      list.forEach(function (r) {
-        if (!r || typeof r !== 'object') return;
-        var days = Array.isArray(r.days) ? r.days.slice().sort().join(',') : '';
-        var msg = String(r.message || r.label || r.title || '').trim().toLowerCase();
-        var key = String(r.time || '') + '|' + days + '|' + msg;
-        if (!byKey.has(key)) {
-          byKey.set(key, cloneJson(r));
-        } else {
-          var cur = byKey.get(key);
-          cur.enabled = Boolean(cur.enabled || r.enabled);
-          byKey.set(key, cur);
-        }
-      });
-    }
-    ingest(localList);
-    ingest(incomingList);
-    return Array.from(byKey.values()).slice(0, 50);
-  }
-
-  function mergeCatalogLists(localList, incomingList) {
-    var byId = new Map();
-    function ingest(list) {
-      if (!Array.isArray(list)) return;
-      list.forEach(function (item) {
-        if (!item || typeof item !== 'object' || !item.id) return;
-        var cur = byId.get(item.id);
-        if (!cur) {
-          byId.set(item.id, cloneJson(item));
-        } else {
-          var next = Object.assign({}, item, cur);
-          next.learned = Boolean(cur.learned || item.learned);
-          var cAt = cur.learnedAt ? String(cur.learnedAt) : '';
-          var iAt = item.learnedAt ? String(item.learnedAt) : '';
-          if (cAt || iAt) next.learnedAt = (cAt && iAt) ? (cAt < iAt ? cAt : iAt) : (cAt || iAt);
-          byId.set(item.id, next);
         }
       });
     }
@@ -396,10 +341,12 @@
       tasbihs: mergeTasbihs(localSnap.tasbihs, incomingSnap.tasbihs),
       history: mergeHistory(localSnap.history, incomingSnap.history),
       settings: mergeSettings(localSnap.settings, incomingSnap.settings),
-      reminders: mergeReminders(localSnap.reminders, incomingSnap.reminders),
+      reminders: (Array.isArray(incomingSnap.reminders) && incomingSnap.reminders.length && (!Array.isArray(localSnap.reminders) || !localSnap.reminders.length))
+        ? cloneJson(incomingSnap.reminders)
+        : cloneJson(Array.isArray(localSnap.reminders) ? localSnap.reminders : []),
       draft: localSnap.draft || incomingSnap.draft || null,
-      duas: mergeCatalogLists(localSnap.duas, incomingSnap.duas),
-      hadiths: mergeCatalogLists(localSnap.hadiths, incomingSnap.hadiths),
+      duas: Array.isArray(localSnap.duas) ? cloneJson(localSnap.duas) : [],
+      hadiths: Array.isArray(localSnap.hadiths) ? cloneJson(localSnap.hadiths) : [],
       quranProgress: mergeQuranProgress(localSnap.quranProgress, incomingSnap.quranProgress),
       favorites: mergeStringListsUnion(localSnap.favorites, incomingSnap.favorites),
       bookmarks: mergeBookmarks(localSnap.bookmarks, incomingSnap.bookmarks),

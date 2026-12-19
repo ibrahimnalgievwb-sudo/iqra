@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '1cb3f2b3a8bb';
+  window.IQRA_BUILD_HASH = '455de6bace6a';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -239,33 +239,22 @@
   
   <div class="list" id="dashboard-list">
     <div id="guide-slot-dashboard"></div>
+    <div id="dash-spiritual"></div> 
     <div class="dash-greeting-block">
-      <div class="dash-rub-emblem" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
-          <rect x="6" y="6" width="20" height="20" rx="2" stroke="currentColor" stroke-width="1.35"/>
-          <rect x="6" y="6" width="20" height="20" rx="2" transform="rotate(45 16 16)" stroke="currentColor" stroke-width="1.35"/>
-          <circle cx="16" cy="16" r="2.2" fill="currentColor"/>
-        </svg>
-      </div>
       <div class="dash-salam-subtle">Ас-саляму ‘алейкум</div>
       <div class="dash-hijri-gold" id="dash-hijri-header"></div>
     </div>
-    <div class="dash-bento-main">
-      <div id="dash-spiritual"></div>
-      <div id="dash-smart-reminder-slot" style="display:none;"></div>
-      <div class="dash-quote" id="dash-quote" role="button" tabindex="0" data-click='[["dashQuoteTap"]]'></div>
-    </div>
-    <div class="dash-bento-side">
-      <div id="dash-continue-block"></div>
-      <div id="dash-return-slot" hidden></div>
-      <div id="dash-today-slot" hidden></div>
-      <div id="dash-habit-suggest-slot" hidden></div>
-      <div id="dash-widgets-slot"></div>
-      <button type="button" class="dash-call-card" data-click='[["switchTab","path"]]'>
-        <span class="dcc-title">Что тревожит вашу душу?</span>
-        <span class="dcc-sub">Найдите ответ в Коране и Сунне</span>
-      </button>
-    </div>
+    <div id="dash-continue-block"></div>
+    <div id="dash-return-slot" hidden></div>
+    <div id="dash-today-slot" hidden></div>
+    <div id="dash-habit-suggest-slot" hidden></div>
+    <div id="dash-smart-reminder-slot" style="display:none;"></div>
+    <div id="dash-widgets-slot"></div>
+    <button type="button" class="dash-call-card" data-click='[["switchTab","path"]]'>
+      <span class="dcc-title">Что тревожит вашу душу?</span>
+      <span class="dcc-sub">Найдите ответ в Коране и Сунне</span>
+    </button>
+    <div class="dash-quote" id="dash-quote" role="button" tabindex="0" data-click='[["dashQuoteTap"]]'></div>
     <div class="dash-grid-2x2">
       <button type="button" class="dash-grid-item" data-click='[["goNightList"]]'>
         <svg class="ico dgi-icon"><use href="#i-moon"/></svg>

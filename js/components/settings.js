@@ -1164,10 +1164,6 @@ function importData(e) {
     showMarkToast('Файл слишком большой (лимит 5 МБ)', 3200); e.target.value = ''; return;
   }
   const r = new FileReader();
-  r.onerror = () => {
-    showMarkToast('Не удалось прочитать файл', 3200);
-    if (e && e.target) e.target.value = '';
-  };
   r.onload = async () => {
     let parsed;
     try {
@@ -1190,25 +1186,13 @@ function importData(e) {
 
 async function resetAll() {
   if (!await confirmAsync('Удалить все данные?', 'Закладки, история и настройки сотрутся без восстановления. Сохраните файл заранее.', 'Удалить всё', 'Оставить')) return;
-  if (typeof markResetInProgress === 'function') markResetInProgress(true);
-  else if (typeof window !== 'undefined') window.__iqraResetInProgress = true;
   try {
-    if (typeof activeId !== 'undefined') activeId = null;
-    if (typeof activeReadId !== 'undefined') activeReadId = null;
     var store = (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeStorage) ? IqraPlatform.safeStorage : localStorage;
-    var explicitKeys = [
-      typeof STORAGE_KEY !== 'undefined' ? STORAGE_KEY : 'iqra_data',
-      typeof PRE_MIGRATION_BACKUP_KEY !== 'undefined' ? PRE_MIGRATION_BACKUP_KEY : 'iqra_data_pre_migration',
-      typeof CORRUPTED_BACKUP_KEY !== 'undefined' ? CORRUPTED_BACKUP_KEY : 'iqra_corrupted_backup',
-      typeof CORRUPTED_BACKUP_TS_KEY !== 'undefined' ? CORRUPTED_BACKUP_TS_KEY : 'iqra_corrupted_backup_ts',
-      'iqra_last_tasbih',
-      'iqra_install_dismissed',
-      'iqra_tajweed_cache',
-      'iqra_sync_remote_stub',
-      'iqra_dev_install_id',
-      'iqra_debug'
-    ];
-    explicitKeys.forEach(function (k) { if (k) store.removeItem(k); });
+    store.removeItem(STORAGE_KEY);
+    store.removeItem('iqra_last_tasbih');
+    store.removeItem('iqra_install_dismissed');
+    store.removeItem('iqra_tajweed_cache');
+    store.removeItem('iqra_sync_remote_stub');
     var allKeys = (typeof store.keys === 'function') ? store.keys() : [];
     if (!allKeys.length && typeof localStorage !== 'undefined') {
       for (var _ri = 0; _ri < localStorage.length; _ri++) {
@@ -1217,17 +1201,10 @@ async function resetAll() {
       }
     }
     allKeys.forEach(function (k) {
-      if (k && k.indexOf('iqra_') === 0) store.removeItem(k);
+      if (k && (k.indexOf('iqra_quote_') === 0 || k.indexOf('iqra_tajweed') === 0)) {
+        store.removeItem(k);
+      }
     });
-    if (typeof sessionStorage !== 'undefined') {
-      try {
-        sessionStorage.removeItem('iqra_nav_stacks_v1');
-        sessionStorage.removeItem('iqra_sw_reload_ts');
-      } catch (se) {}
-    }
-    if (typeof IqraIdbMirror !== 'undefined' && IqraIdbMirror && typeof IqraIdbMirror.clearMirror === 'function') {
-      await IqraIdbMirror.clearMirror();
-    }
   } catch(e) {}
   location.reload();
 }
@@ -1987,10 +1964,7 @@ function openEncryptedBackupModal() {
         : '') +
       '<div class="e2ee-section">' +
         '<label class="e2ee-field-lbl" for="e2ee-secret-input">Пароль или ключ восстановления (от 8 символов)</label>' +
-        '<div class="e2ee-input-row">' +
-          '<input id="e2ee-secret-input" class="e2ee-input" type="password" autocomplete="new-password" spellcheck="false" placeholder="Введите пароль или сгенерируйте ключ">' +
-          '<button type="button" class="icon-btn ghost e2ee-eye-btn" id="e2ee-toggle-secret-btn" data-click=\'[["toggleE2eeSecretVisibility"]]\' aria-label="Показать пароль" aria-pressed="false"><svg class="ico ico-sm"><use href="#i-eye"/></svg></button>' +
-        '</div>' +
+        '<input id="e2ee-secret-input" class="e2ee-input" type="password" autocomplete="new-password" spellcheck="false" placeholder="Введите пароль или сгенерируйте ключ">' +
         '<div class="e2ee-key-tools">' +
           '<button type="button" class="btn secondary btn-inline" id="e2ee-gen-key-btn" data-click=\'[["generateVaultRecoveryKeyUI"]]\'>Сгенерировать ключ восстановления</button>' +
           '<button type="button" class="btn secondary btn-inline" id="e2ee-copy-key-btn" data-click=\'[["copyVaultRecoveryKeyUI"]]\' hidden>Копировать ключ</button>' +
@@ -2104,21 +2078,12 @@ function importEncryptedBackupFile(e) {
     return;
   }
   var maxBytes = (typeof IqraSnapshot !== 'undefined' && IqraSnapshot.MAX_SNAPSHOT_BYTES) ? IqraSnapshot.MAX_SNAPSHOT_BYTES : (5 * 1024 * 1024);
-  if (!f.size || f.size <= 2) {
-    _setE2eeStatus('Файл пустой или не содержит зашифрованных данных.', 'error');
-    if (fileInput) fileInput.value = '';
-    return;
-  }
   if (f.size > maxBytes * 2) {
     _setE2eeStatus('Файл слишком большой.', 'error');
     if (fileInput) fileInput.value = '';
     return;
   }
   var reader = new FileReader();
-  reader.onerror = function () {
-    _setE2eeStatus('Не удалось прочитать выбранный файл.', 'error');
-    if (fileInput) fileInput.value = '';
-  };
   reader.onload = async function () {
     try {
       var parsed = (typeof safeJsonParseGuarded === 'function') ? safeJsonParseGuarded(reader.result) : JSON.parse(reader.result);
@@ -2189,19 +2154,8 @@ window.openAccessCodeSheet = openAccessCodeSheet;
 window.submitAccessCode = submitAccessCode;
 window.openIqraPlusModal = openIqraPlusModal;
 window.openTermsDraftModal = openTermsDraftModal;
-function toggleE2eeSecretVisibility() {
-  var inp = document.getElementById('e2ee-secret-input');
-  var btn = document.getElementById('e2ee-toggle-secret-btn');
-  if (!inp || !btn) return;
-  var show = inp.type === 'password';
-  inp.type = show ? 'text' : 'password';
-  btn.setAttribute('aria-pressed', show ? 'true' : 'false');
-  btn.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль');
-}
-
 window.openEncryptedBackupModal = openEncryptedBackupModal;
 window.generateVaultRecoveryKeyUI = generateVaultRecoveryKeyUI;
 window.copyVaultRecoveryKeyUI = copyVaultRecoveryKeyUI;
 window.exportEncryptedBackup = exportEncryptedBackup;
 window.importEncryptedBackupFile = importEncryptedBackupFile;
-window.toggleE2eeSecretVisibility = toggleE2eeSecretVisibility;
