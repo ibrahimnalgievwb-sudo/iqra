@@ -236,7 +236,10 @@ test('search.js matches curated tafsirs, truncates long cards, and hides Show Al
   sandbox.renderGlobalSearch();
   const specificHtml = getEl('search-results').innerHTML;
   assert.ok(specificHtml.includes('search-tafsir-card'), 'Should surface curated tafsir match card');
-  assert.ok(specificHtml.includes('openTafsirReader(93,9)'), 'Should link directly to Tafsir 93:9');
+  assert.ok(
+    specificHtml.includes('openTafsirFromSearch&quot;,93,9') || specificHtml.includes('openTafsirFromSearch",93,9'),
+    'Should link directly to Tafsir 93:9 via data-click'
+  );
   assert.equal(specificHtml.includes('show-all-btn'), false, 'Should NOT render Show All when results fit cleanly');
 
   // 2. Tafsir search exceeding cap ("сирот" = 6 tafsirs) & broad search -> renders Show All with count
@@ -295,9 +298,18 @@ test('dua.js truncates multi-paragraph list previews and progress.js renders cli
   // Progress learned tab renders clickable button items
   sandbox.renderProgressLearned();
   const learnedHtml = getEl('prog-body').innerHTML;
-  assert.ok(learnedHtml.includes('onclick="openQuran(\'q1\')"'), 'Learned Quran item must be clickable button');
-  assert.ok(learnedHtml.includes('onclick="openDua('), 'Learned Dua item must be clickable button');
-  assert.ok(learnedHtml.includes('onclick="openHadith('), 'Learned Hadith item must be clickable button');
+  assert.ok(
+    learnedHtml.includes('openQuran&quot;,&quot;q1&quot;') || learnedHtml.includes('openQuran","q1"'),
+    'Learned Quran item must be clickable button via data-click'
+  );
+  assert.ok(
+    learnedHtml.includes('openDua&quot;') || learnedHtml.includes('openDua"'),
+    'Learned Dua item must be clickable button via data-click'
+  );
+  assert.ok(
+    learnedHtml.includes('openHadith&quot;') || learnedHtml.includes('openHadith"'),
+    'Learned Hadith item must be clickable button via data-click'
+  );
 });
 
 test('Night reading catalog includes Al-Kafirun (q109) with authentic Sunnah dalil and Fatima Tasbih (33/33/34)', () => {
@@ -626,7 +638,10 @@ test('v464 night.js scaleX + reset, progress.js clearProgFilter, and actions.js 
   assert.equal(sandbox.state.settings.nightChecklist.done.length, 0);
 
   sandbox.renderProgressLearned();
-  assert.ok(getEl('prog-body').innerHTML.includes('clearProgFilter()'), 'Filtered empty progress shows reset search CTA');
+  assert.ok(
+    getEl('prog-body').innerHTML.includes('clearProgFilter') && getEl('prog-body').innerHTML.includes('data-click='),
+    'Filtered empty progress shows reset search CTA via data-click'
+  );
   sandbox.clearProgFilter();
   assert.equal(sandbox._progFilter, '');
 

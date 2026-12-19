@@ -48,15 +48,15 @@ function renderScreenGuideSlot(screenKey) {
             '<svg class="ico ico-sm sgc-ico"><use href="#i-compass"/></svg>' +
             '<span class="sgc-kicker">3 шага · Умная книга</span>' +
           '</div>' +
-          '<button type="button" class="sgc-close" onclick="dismissScreenGuide(\'path\')" aria-label="Скрыть подсказку">' +
+          '<button type="button" class="sgc-close" data-click=\'[["dismissScreenGuide","path"]]\' aria-label="Скрыть подсказку">' +
             '<svg class="ico ico-sm"><use href="#i-x"/></svg>' +
           '</button>' +
         '</div>' +
         '<div class="sgc-title">' + esc(cfg.title) + '</div>' +
         '<ol class="path-intro-steps">' + steps + '</ol>' +
         '<div class="sgc-foot">' +
-          '<button type="button" class="btn secondary btn-inline" onclick="openPathIntroSheet()">Подробнее</button>' +
-          '<button type="button" class="btn secondary btn-inline sgc-ok" onclick="dismissScreenGuide(\'path\')">Понятно</button>' +
+          '<button type="button" class="btn secondary btn-inline" data-click=\'[["openPathIntroSheet"]]\'>Подробнее</button>' +
+          '<button type="button" class="btn secondary btn-inline sgc-ok" data-click=\'[["dismissScreenGuide","path"]]\'>Понятно</button>' +
         '</div>' +
       '</aside>';
     return;
@@ -73,16 +73,16 @@ function renderScreenGuideSlot(screenKey) {
           '<svg class="ico ico-sm sgc-ico"><use href="#i-info"/></svg>' +
           '<span class="sgc-kicker">Коротко о разделе</span>' +
         '</div>' +
-        '<button type="button" class="sgc-close" onclick="dismissScreenGuide(\'' + escAttr(screenKey) + '\')" aria-label="Скрыть подсказку">' +
+        '<button type="button" class="sgc-close" data-click="' + escAttr(JSON.stringify([['dismissScreenGuide', String(screenKey)]])) + '" aria-label="Скрыть подсказку">' +
           '<svg class="ico ico-sm"><use href="#i-x"/></svg>' +
         '</button>' +
       '</div>' +
       '<div class="sgc-title">' + esc(cfg.title) + '</div>' +
       '<ul class="sgc-list">' + itemsHtml + '</ul>' +
       '<div class="sgc-foot">' +
-        '<button type="button" class="btn secondary btn-inline" onclick="openScreenHelpSheet(\'' + escAttr(screenKey) + '\')">Подробнее</button>' +
-        '<button type="button" class="btn secondary btn-inline" onclick="skipScreenGuide(\'' + escAttr(screenKey) + '\')">Пропустить</button>' +
-        '<button type="button" class="btn secondary btn-inline sgc-ok" onclick="dismissScreenGuide(\'' + escAttr(screenKey) + '\')">Понятно</button>' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['openScreenHelpSheet', String(screenKey)]])) + '">Подробнее</button>' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['skipScreenGuide', String(screenKey)]])) + '">Пропустить</button>' +
+        '<button type="button" class="btn secondary btn-inline sgc-ok" data-click="' + escAttr(JSON.stringify([['dismissScreenGuide', String(screenKey)]])) + '">Понятно</button>' +
       '</div>' +
     '</aside>';
 }
@@ -109,13 +109,13 @@ function openPathIntroSheet() {
         '<div class="modal-kicker">Умная книга · 3 шага</div>' +
         '<div class="modal-title">' + esc((cfg && cfg.title) ? cfg.title : 'Как устроен раздел «Путь»') + '</div>' +
       '</div>' +
-      '<button type="button" class="modal-x" onclick="closeModal()" aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+      '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
     '</div>' +
     '<div class="modal-body-pad">' +
       listHtml +
       '<div class="modal-actions-row">' +
-        '<button type="button" class="btn secondary" onclick="closeModal();if(typeof openHelpArticle===\'function\')openHelpArticle(\'smart-book-path\')">Полная статья</button>' +
-        '<button type="button" class="btn" onclick="dismissScreenGuide(\'path\');closeModal()">Понятно</button>' +
+        '<button type="button" class="btn secondary" data-click=\'[["closeModal"],["openHelpArticle","smart-book-path"]]\'>Полная статья</button>' +
+        '<button type="button" class="btn" data-click=\'[["dismissScreenGuide","path"],["closeModal"]]\'>Понятно</button>' +
       '</div>' +
     '</div>',
     { variant: 'sheet' }

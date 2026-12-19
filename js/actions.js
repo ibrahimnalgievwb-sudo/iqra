@@ -44,7 +44,7 @@
     'openShareAppModal', 'shareAppInvite', 'copyAppInviteText', 'copyAppLinkOnly',
     'shareAppPosterCard', 'downloadSharePosterCard',
     'runPwaDiagnostics', 'exportCorruptedBackup', 'dismissCorruptedBackupNotice', 'renderCorruptedRecoveryBanner',
-    'unlockDebugModeTap', 'openSourcesTransparencyModal', 'openTextErrorReport', 'copyTextErrorReport', 'sharePathFocus',
+    'unlockDebugModeTap', 'openSourcesTransparencyModal', 'openTextErrorReport', 'copyTextErrorReport',
     'toggleTafsirTab', 'toggleTafsirDisclosure',
     'openUiKit', 'openUiKitSheetDemo', 'openUiKitModalDemo', 'setUiKitTheme', 'setUiKitArSize',
     'setUiKitTafsirTab', 'toggleUiKitToggleDemo', 'toggleUiKitChipDemo', 'setUiKitNavDemo',
@@ -60,7 +60,12 @@
     'openAccessCodeSheet', 'submitAccessCode', 'disableDeveloperMode',
     'openIqraPlusModal', 'openTermsDraftModal', 'openInstallGuideModal',
     'openEncryptedBackupModal', 'generateVaultRecoveryKeyUI', 'copyVaultRecoveryKeyUI',
-    'exportEncryptedBackup', 'importEncryptedBackupFile', 'toggleE2eeSecretVisibility'
+    'exportEncryptedBackup', 'importEncryptedBackupFile', 'toggleE2eeSecretVisibility',
+    'applyPreset', 'applyCustomCounterTarget', 'revealMemorize', 'deleteReminder',
+    'openBookmark', 'removeBookmark', 'openDay', 'shiftMonth',
+    'dismissScreenGuide', 'openScholarInfo',
+    'toggleSearchMoreFilters', 'openPathFromGlobalSearch', 'searchOpen',
+    'showAllSearchResults', 'openTafsirFromSearch', 'openReadFromSearch'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

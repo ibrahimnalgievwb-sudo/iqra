@@ -48,16 +48,16 @@ function renderProgressFavorites() {
   if (bms.length) {
     html += '<div class="settings-group"><div class="progress-section-title">Закладки</div>';
     bms.forEach(b => {
-      html += '<div class="learned-item mark-item"><button type="button" class="learned-item-btn" onclick="openBookmark(\'' + escAttr(b.id) + '\')"><div class="li-title">' + esc(b.label) + '</div><div class="li-sub">' + new Date(b.ts).toLocaleDateString('ru-RU') + '</div></button><button type="button" class="mi-del" onclick="removeBookmark(\'' + escAttr(b.id) + '\')" aria-label="Удалить закладку: ' + escAttr(b.label) + '"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>';
+      html += '<div class="learned-item mark-item"><button type="button" class="learned-item-btn" data-click="' + escAttr(JSON.stringify([['openBookmark', String(b.id)]])) + '"><div class="li-title">' + esc(b.label) + '</div><div class="li-sub">' + new Date(b.ts).toLocaleDateString('ru-RU') + '</div></button><button type="button" class="mi-del" data-click="' + escAttr(JSON.stringify([['removeBookmark', String(b.id)]])) + '" aria-label="Удалить закладку: ' + escAttr(b.label) + '"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>';
     });
     html += '</div>';
   }
-  if (favQ.length) { html += `<div class="settings-group"><div class="progress-section-title">Суры и аяты</div>`; favQ.forEach(q => { html += `<button type="button" class="learned-item learned-item-fullbtn" onclick="openQuran('${escAttr(q.id)}')"><div><div class="li-title">${esc(q.title)}</div><div class="li-sub">${esc(q.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-star-filled"/></svg></div></button>`; }); html += `</div>`; }
-  if (favD.length) { html += `<div class="settings-group"><div class="progress-section-title">Дуа</div>`; favD.forEach(d => { html += `<button type="button" class="learned-item learned-item-fullbtn" onclick="openDua('${escAttr(d.id)}')"><div><div class="li-title">${esc(d.title)}</div><div class="li-sub">${esc(d.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-star-filled"/></svg></div></button>`; }); html += `</div>`; }
-  if (favH.length) { html += `<div class="settings-group"><div class="progress-section-title">Хадисы</div>`; favH.forEach(h => { html += `<button type="button" class="learned-item learned-item-fullbtn" onclick="openHadith('${escAttr(h.id)}')"><div><div class="li-title">${esc(h.title)}</div><div class="li-sub">${esc(h.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-star-filled"/></svg></div></button>`; }); html += `</div>`; }
+  if (favQ.length) { html += `<div class="settings-group"><div class="progress-section-title">Суры и аяты</div>`; favQ.forEach(q => { html += `<button type="button" class="learned-item learned-item-fullbtn" data-click="${escAttr(JSON.stringify([['openQuran', String(q.id)]]))}"><div><div class="li-title">${esc(q.title)}</div><div class="li-sub">${esc(q.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-star-filled"/></svg></div></button>`; }); html += `</div>`; }
+  if (favD.length) { html += `<div class="settings-group"><div class="progress-section-title">Дуа</div>`; favD.forEach(d => { html += `<button type="button" class="learned-item learned-item-fullbtn" data-click="${escAttr(JSON.stringify([['openDua', String(d.id)]]))}"><div><div class="li-title">${esc(d.title)}</div><div class="li-sub">${esc(d.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-star-filled"/></svg></div></button>`; }); html += `</div>`; }
+  if (favH.length) { html += `<div class="settings-group"><div class="progress-section-title">Хадисы</div>`; favH.forEach(h => { html += `<button type="button" class="learned-item learned-item-fullbtn" data-click="${escAttr(JSON.stringify([['openHadith', String(h.id)]]))}"><div><div class="li-title">${esc(h.title)}</div><div class="li-sub">${esc(h.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-star-filled"/></svg></div></button>`; }); html += `</div>`; }
   if (!bms.length && !favQ.length && !favD.length && !favH.length) {
     html += _progFilter
-      ? '<div class="empty">По запросу ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" onclick="clearProgFilter()">Сбросить поиск</button></div>'
+      ? '<div class="empty">По запросу ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" data-click=\'[[\"clearProgFilter\"]]\'>Сбросить поиск</button></div>'
       : '<div class="empty">Пока пусто.<br>Нажимайте на звезду на карточках и добавляйте закладки в режиме чтения.</div>';
   }
   body.innerHTML = html;
@@ -101,14 +101,14 @@ function renderProgressOverview() {
       <div class="stat-card"><div class="sc-label">Дней с практикой</div><div class="sc-value">${daysWithDhikr}</div><div class="sc-sub">за всё время</div></div>
       <div class="stat-card"><div class="sc-label">Среднее в день</div><div class="sc-value">${avg}</div><div class="sc-sub">за активный день</div></div>
       <div class="stat-card"><div class="sc-label">Лучший день</div><div class="sc-value">${bestDay}</div><div class="sc-sub">${bestDayKey ? formatDateShort(bestDayKey) : '—'}</div></div>
-      <button type="button" class="stat-card stat-card-btn" onclick="switchTab('night')"><div class="sc-label">Ночное чтение</div><div class="sc-value">${nightSum.done} / ${nightSum.total}</div><div class="sc-sub">чеклист сегодня</div></button>
-      <button type="button" class="stat-card stat-card-btn" onclick="setProgTab('favorites')"><div class="sc-label">Закладки</div><div class="sc-value">${bookmarksCount}</div><div class="sc-sub">сохранено при чтении</div></button>
+      <button type="button" class="stat-card stat-card-btn" data-click='[["switchTab","night"]]'><div class="sc-label">Ночное чтение</div><div class="sc-value">${nightSum.done} / ${nightSum.total}</div><div class="sc-sub">чеклист сегодня</div></button>
+      <button type="button" class="stat-card stat-card-btn" data-click='[["setProgTab","favorites"]]'><div class="sc-label">Закладки</div><div class="sc-value">${bookmarksCount}</div><div class="sc-sub">сохранено при чтении</div></button>
     </div>
     <div class="settings-group">
       <div class="progress-section-title">Заучивание</div>
-      <button type="button" class="learned-item learned-item-fullbtn" onclick="setProgTab('learned')"><div><div class="li-title">Суры и аяты</div><div class="li-sub">${learnedQuran} из ${totalQuran} выучено</div></div><div class="prog-pct-badge">${totalQuran > 0 ? Math.round((learnedQuran/totalQuran)*100) : 0}%</div></button>
-      <button type="button" class="learned-item learned-item-fullbtn" onclick="setProgTab('learned')"><div><div class="li-title">Дуа</div><div class="li-sub">${learnedDuas} из ${totalDuas} выучено</div></div><div class="prog-pct-badge">${totalDuas > 0 ? Math.round((learnedDuas/totalDuas)*100) : 0}%</div></button>
-      <button type="button" class="learned-item learned-item-fullbtn" onclick="setProgTab('learned')"><div><div class="li-title">Хадисы</div><div class="li-sub">${learnedHadiths} из ${totalHadiths} изучено</div></div><div class="prog-pct-badge">${totalHadiths > 0 ? Math.round((learnedHadiths/totalHadiths)*100) : 0}%</div></button>
+      <button type="button" class="learned-item learned-item-fullbtn" data-click='[["setProgTab","learned"]]'><div><div class="li-title">Суры и аяты</div><div class="li-sub">${learnedQuran} из ${totalQuran} выучено</div></div><div class="prog-pct-badge">${totalQuran > 0 ? Math.round((learnedQuran/totalQuran)*100) : 0}%</div></button>
+      <button type="button" class="learned-item learned-item-fullbtn" data-click='[["setProgTab","learned"]]'><div><div class="li-title">Дуа</div><div class="li-sub">${learnedDuas} из ${totalDuas} выучено</div></div><div class="prog-pct-badge">${totalDuas > 0 ? Math.round((learnedDuas/totalDuas)*100) : 0}%</div></button>
+      <button type="button" class="learned-item learned-item-fullbtn" data-click='[["setProgTab","learned"]]'><div><div class="li-title">Хадисы</div><div class="li-sub">${learnedHadiths} из ${totalHadiths} изучено</div></div><div class="prog-pct-badge">${totalHadiths > 0 ? Math.round((learnedHadiths/totalHadiths)*100) : 0}%</div></button>
     </div>
   `;
 }
@@ -135,7 +135,7 @@ function renderProgressCalendar() {
     const isFuture = new Date(y,m,d) > new Date();
     let cls='cal-day'; if (count>0) cls+=' has-count'; if (isToday) cls+=' today'; if (isFuture) cls+=' future';
     const cnt = count>0 ? `<div class="cnt">${count>999?'999+':count}</div>` : '';
-    html += `<button type="button" class="${cls}" onclick="openDay('${key}')"><div>${d}</div>${cnt}</button>`;
+    html += `<button type="button" class="${cls}" data-click='[["openDay","${key}"]]'><div>${d}</div>${cnt}</button>`;
   }
   const maxV = Math.max(1, ...daily);
   const today = new Date();
@@ -143,8 +143,9 @@ function renderProgressCalendar() {
   let bars = daily.map((v,i)=>{ const h=v>0?Math.max(4,(v/maxV)*100):2; const isToday=(today.getFullYear()===y && today.getMonth()===m && today.getDate()===i+1); return `<div class="bar ${isToday?'today':''}" style="transform:scaleY(${(h/100).toFixed(4)})"></div>`; }).join('');
   let labels = '';
   for (let d=1; d<=daily.length; d++) { if (d===1 || d%5===0 || d===daily.length) labels += `<span>${d}</span>`; else labels += `<span></span>`; }
+  const hijriSubtitle = (typeof formatHijriRange === 'function') ? formatHijriRange(y, m) : formatHijri(new Date(y, m, 15));
   body.innerHTML = `
-    <div class="cal-header"><div><div class="month">${MONTHS[m]} ${y}</div><div class="prog-hijri-sub">${formatHijri(new Date(y, m, 15))}</div></div><div class="cal-nav"><button type="button" onclick="shiftMonth(-1)" aria-label="Предыдущий месяц"><svg class="ico"><use href="#i-chevron-left"/></svg></button><button type="button" onclick="shiftMonth(1)" aria-label="Следующий месяц"><svg class="ico"><use href="#i-chevron-right"/></svg></button></div></div>
+    <div class="cal-header"><div><div class="month">${MONTHS[m]} ${y}</div><div class="prog-hijri-sub">${hijriSubtitle}</div></div><div class="cal-nav"><button type="button" data-click='[["shiftMonth",-1]]' aria-label="Предыдущий месяц"><svg class="ico"><use href="#i-chevron-left"/></svg></button><button type="button" data-click='[["shiftMonth",1]]' aria-label="Следующий месяц"><svg class="ico"><use href="#i-chevron-right"/></svg></button></div></div>
     <div class="cal-grid">${html}</div>
      <div class="cal-summary">
       <div class="stat"><div class="label">Всего за месяц</div><div class="value">${monthTotal}</div></div>
@@ -165,27 +166,27 @@ function renderProgressLearned() {
   if (learnedQuran.length) {
     html += `<div class="settings-group"><div class="progress-section-title">Выученные суры и аяты</div>`;
     learnedQuran.forEach(q => {
-      html += `<button type="button" class="learned-item learned-item-fullbtn" onclick="openQuran('${escAttr(q.id)}')"><div><div class="li-title">${esc(q.title)}</div><div class="li-sub">${q.learnedAt ? esc(formatDateShort(q.learnedAt)) : esc(q.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-check"/></svg></div></button>`;
+      html += `<button type="button" class="learned-item learned-item-fullbtn" data-click="${escAttr(JSON.stringify([['openQuran', String(q.id)]]))}"><div><div class="li-title">${esc(q.title)}</div><div class="li-sub">${q.learnedAt ? esc(formatDateShort(q.learnedAt)) : esc(q.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-check"/></svg></div></button>`;
     });
     html += `</div>`;
   }
   if (learnedDuas.length) {
     html += `<div class="settings-group"><div class="progress-section-title">Выученные дуа</div>`;
     learnedDuas.forEach(d => {
-      html += `<button type="button" class="learned-item learned-item-fullbtn" onclick="openDua('${escAttr(d.id)}')"><div><div class="li-title">${esc(d.title)}</div>${d.subtitle ? `<div class="li-sub">${esc(d.subtitle)}</div>` : ''}</div><div class="li-check"><svg class="ico ico-sm"><use href="#i-check"/></svg></div></button>`;
+      html += `<button type="button" class="learned-item learned-item-fullbtn" data-click="${escAttr(JSON.stringify([['openDua', String(d.id)]]))}"><div><div class="li-title">${esc(d.title)}</div>${d.subtitle ? `<div class="li-sub">${esc(d.subtitle)}</div>` : ''}</div><div class="li-check"><svg class="ico ico-sm"><use href="#i-check"/></svg></div></button>`;
     });
     html += `</div>`;
   }
   if (learnedHadiths.length) {
     html += `<div class="settings-group"><div class="progress-section-title">Изученные хадисы</div>`;
     learnedHadiths.forEach(h => {
-      html += `<button type="button" class="learned-item learned-item-fullbtn" onclick="openHadith('${escAttr(h.id)}')"><div><div class="li-title">${esc(h.title)}</div>${h.subtitle ? `<div class="li-sub">${esc(h.subtitle)}</div>` : ''}</div><div class="li-check"><svg class="ico ico-sm"><use href="#i-check"/></svg></div></button>`;
+      html += `<button type="button" class="learned-item learned-item-fullbtn" data-click="${escAttr(JSON.stringify([['openHadith', String(h.id)]]))}"><div><div class="li-title">${esc(h.title)}</div>${h.subtitle ? `<div class="li-sub">${esc(h.subtitle)}</div>` : ''}</div><div class="li-check"><svg class="ico ico-sm"><use href="#i-check"/></svg></div></button>`;
     });
     html += `</div>`;
   }
   if (!learnedQuran.length && !learnedDuas.length && !learnedHadiths.length) {
     html += _progFilter
-      ? '<div class="empty">По запросу ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" onclick="clearProgFilter()">Сбросить поиск</button></div>'
+      ? '<div class="empty">По запросу ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" data-click=\'[[\"clearProgFilter\"]]\'>Сбросить поиск</button></div>'
       : '<div class="empty">Пока ничего не выучено.<br>Начните с раздела «Коран» или «Дуа».</div>';
   }
   body.innerHTML = html;

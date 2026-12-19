@@ -286,7 +286,9 @@ function load() {
             store.setItem(CORRUPTED_BACKUP_TS_KEY, String(Date.now()));
           }
           if (typeof window !== 'undefined') window.__iqraCorruptedRecovery = { ts: Date.now(), len: raw.length };
-        } catch (err) {}
+        } catch (err) {
+          if (typeof console !== 'undefined' && console.warn) console.warn('[Storage] corrupted backup save failed:', err && err.message);
+        }
       }
     }
   } catch (e) {
@@ -300,7 +302,9 @@ function load() {
         }
         if (typeof window !== 'undefined') window.__iqraCorruptedRecovery = { ts: Date.now(), len: badRaw.length };
       }
-    } catch (err) {}
+    } catch (err) {
+      if (typeof console !== 'undefined' && console.warn) console.warn('[Storage] parse-error backup save failed:', err && err.message);
+    }
   }
   if (!s) {
     try {
@@ -321,7 +325,9 @@ function load() {
           }
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      if (typeof console !== 'undefined' && console.warn) console.warn('[Storage] rolling snapshot restore failed:', e && e.message);
+    }
   }
   if (!s) {
     const legacyKeys = ['tasbih_app_v13', 'tasbih_app_v12', 'tasbih_app_v11', 'tasbih_app_v10', 'tasbih_app_v9'];
@@ -337,7 +343,9 @@ function load() {
             break;
           }
         }
-      } catch (e) {}
+      } catch (e) {
+        if (typeof console !== 'undefined' && console.warn) console.warn('[Storage] legacy key migration skipped:', k, e && e.message);
+      }
     }
   }
   if (!s) {
@@ -617,6 +625,35 @@ function formatHijri(date) {
     const monthName = MONTHS[m - 1] || '';
     return d + ' ' + monthName + ' ' + y + ' г. х.';
   } catch (e) { return ''; }
+}
+
+function formatHijriRange(year, monthIndex) {
+  try {
+    const start = new Date(year, monthIndex, 1);
+    const end = new Date(year, monthIndex + 1, 0);
+    const MONTHS = ['мухаррам', 'сафар', 'раби аль-авваль', 'раби ас-сани', 'джумада аль-уля', 'джумада ас-сания', 'раджаб', 'шаабан', 'рамадан', 'шавваль', 'зуль-када', 'зуль-хиджа'];
+    const fmt = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' });
+    const parse = (dt) => {
+      let d = 1, m = 1, y = 1;
+      for (const p of fmt.formatToParts(dt)) {
+        if (p.type === 'day') d = parseInt(p.value, 10) || 1;
+        else if (p.type === 'month') m = parseInt(p.value, 10) || 1;
+        else if (p.type === 'year') y = parseInt(p.value, 10) || 1;
+      }
+      return { d, m, y, mn: MONTHS[m - 1] || '' };
+    };
+    const a = parse(start);
+    const b = parse(end);
+    if (a.y === b.y && a.m === b.m) {
+      return a.d + '–' + b.d + ' ' + a.mn + ' ' + a.y + ' г. х.';
+    }
+    if (a.y === b.y) {
+      return a.d + ' ' + a.mn + ' — ' + b.d + ' ' + b.mn + ' ' + b.y + ' г. х.';
+    }
+    return a.d + ' ' + a.mn + ' ' + a.y + ' — ' + b.d + ' ' + b.mn + ' ' + b.y + ' г. х.';
+  } catch (e) {
+    return formatHijri(new Date(year, monthIndex, 15));
+  }
 }
 
 function isFavorite(id) { return Array.isArray(state.favorites) && state.favorites.includes(id); }

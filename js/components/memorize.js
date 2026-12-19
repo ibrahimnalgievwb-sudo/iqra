@@ -94,8 +94,8 @@ function renderMemorize() {
   const phaseLabel = memorizePhase === 'learn' ? 'Заучивание' : 'Проверка';
   const phaseSegHtml =
     '<div class="seg mem-phase-seg" role="tablist" aria-label="Режим заучивания">' +
-      '<button type="button" role="tab" aria-selected="' + (memorizePhase === 'learn' ? 'true' : 'false') + '" class="' + (memorizePhase === 'learn' ? 'active' : '') + '" onclick="setMemorizePhase(\'learn\')">Изучение</button>' +
-      '<button type="button" role="tab" aria-selected="' + (memorizePhase === 'test' ? 'true' : 'false') + '" class="' + (memorizePhase === 'test' ? 'active' : '') + '" onclick="setMemorizePhase(\'test\')">Проверка</button>' +
+      '<button type="button" role="tab" aria-selected="' + (memorizePhase === 'learn' ? 'true' : 'false') + '" class="' + (memorizePhase === 'learn' ? 'active' : '') + '" data-click=\'[["setMemorizePhase","learn"]]\'>Изучение</button>' +
+      '<button type="button" role="tab" aria-selected="' + (memorizePhase === 'test' ? 'true' : 'false') + '" class="' + (memorizePhase === 'test' ? 'active' : '') + '" data-click=\'[["setMemorizePhase","test"]]\'>Проверка</button>' +
     '</div>';
   const stepInfo = '<div class="mem-step"><span>' + phaseLabel + ' · Аят ' + (memorizeStep + 1) + ' из ' + total + '</span><span class="phase">' + (memorizePhase === 'learn' ? 'изучаем' : 'проверяем') + '</span></div>';
 
@@ -104,7 +104,7 @@ function renderMemorize() {
     stepNavHtml = '<div class="mem-step-chips" role="tablist" aria-label="Выбор аята">' +
       memorizeAyahs.map(function (_, idx) {
         var activeCls = idx === memorizeStep ? ' active' : '';
-        return '<button type="button" class="mem-step-chip' + activeCls + '" onclick="jumpMemorize(' + idx + ')" aria-label="Аят ' + (idx + 1) + '"' + (idx === memorizeStep ? ' aria-current="step"' : '') + '>' + (idx + 1) + '</button>';
+        return '<button type="button" class="mem-step-chip' + activeCls + '" data-click=\'[["jumpMemorize",' + idx + ']]\' aria-label="Аят ' + (idx + 1) + '"' + (idx === memorizeStep ? ' aria-current="step"' : '') + '>' + (idx + 1) + '</button>';
       }).join('') +
     '</div>';
   }
@@ -125,9 +125,9 @@ function renderMemorize() {
     var hintLabel = memorizeHintWords === 0 ? 'Подсказка (2 слова)' : 'Ещё +2 слова (' + Math.min(words.length, memorizeHintWords) + '/' + words.length + ')';
     var hasAnyShown = isShownAll || memorizeHintWords > 0;
     var controlsHtml = '<div class="mem-hint-actions">' +
-      (!isShownAll && words.length > 2 ? '<button type="button" class="mem-hint-btn" onclick="revealMemorizeHint()"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg><span>' + esc(hintLabel) + '</span></button>' : '') +
-      (!isShownAll ? '<button type="button" class="mem-reveal-btn" onclick="revealMemorize()"><svg class="ico ico-sm"><use href="#i-eye"/></svg><span>Показать целиком</span></button>' : '') +
-      (hasAnyShown ? '<button type="button" class="mem-reset-btn" onclick="resetMemorizeHints()"><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg><span>Спрятать обратно</span></button>' : '') +
+      (!isShownAll && words.length > 2 ? '<button type="button" class="mem-hint-btn" data-click=\'[["revealMemorizeHint"]]\'><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg><span>' + esc(hintLabel) + '</span></button>' : '') +
+      (!isShownAll ? '<button type="button" class="mem-reveal-btn" data-click=\'[["revealMemorize"]]\'><svg class="ico ico-sm"><use href="#i-eye"/></svg><span>Показать целиком</span></button>' : '') +
+      (hasAnyShown ? '<button type="button" class="mem-reset-btn" data-click=\'[["resetMemorizeHints"]]\'><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg><span>Спрятать обратно</span></button>' : '') +
     '</div>';
     var arStateLabel = isShownAll ? '· открыт' : (memorizeHintWords > 0 ? '· подсказка' : '· вспомни');
     body = phaseSegHtml + stepInfo + stepNavHtml +

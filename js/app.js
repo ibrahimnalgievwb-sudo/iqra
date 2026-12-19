@@ -735,12 +735,11 @@ function showModal(html, opts) {
     _bindSheetGesture(mc, bg);
   }
   requestAnimationFrame(function () {
-    var focusables = _getModalFocusable(mc);
-    var first = focusables[0];
     try {
-      if (first && typeof first.focus === 'function') first.focus();
-      else if (typeof mc.focus === 'function') mc.focus();
-    } catch (e) {}
+      if (typeof mc.focus === 'function') mc.focus({ preventScroll: true });
+    } catch (e) {
+      try { if (typeof mc.focus === 'function') mc.focus(); } catch (e2) {}
+    }
   });
   return true;
 }
@@ -1883,6 +1882,48 @@ function applyPublicHashRoute(rawHash) {
 }
 window.applyPublicHashRoute = applyPublicHashRoute;
 
+var _uiKitLoadPromise = null;
+function _loadOptionalScript(src) {
+  return new Promise(function (resolve, reject) {
+    if (typeof document === 'undefined' || !document.createElement) {
+      reject(new Error('No document'));
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = function () { resolve(); };
+    s.onerror = function () { reject(new Error('Failed to load ' + src)); };
+    (document.body || document.head || document.documentElement).appendChild(s);
+  });
+}
+function openUiKit() {
+  if (typeof window !== 'undefined' && typeof window.renderUiKitScreen === 'function') {
+    window.renderUiKitScreen();
+    if (typeof showScreen === 'function') showScreen('screen-ui-kit');
+    return Promise.resolve(true);
+  }
+  if (_uiKitLoadPromise) return _uiKitLoadPromise;
+  _uiKitLoadPromise = _loadOptionalScript('./js/components/ui-kit.js')
+    .then(function () {
+      _uiKitLoadPromise = null;
+      if (typeof window.renderUiKitScreen === 'function') {
+        window.renderUiKitScreen();
+        if (typeof showScreen === 'function') showScreen('screen-ui-kit');
+        return true;
+      }
+      return false;
+    })
+    .catch(function (err) {
+      _uiKitLoadPromise = null;
+      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить витрину UI Kit', 3200);
+      if (typeof console !== 'undefined' && console.warn) console.warn('[UI Kit]', err && err.message);
+      return false;
+    });
+  return _uiKitLoadPromise;
+}
+window.openUiKit = openUiKit;
+
 function _promptCorruptedRecoveryIfNeeded() {
   if (!window.__iqraCorruptedRecovery) return;
   if (typeof showMarkToast === 'function') {
@@ -2864,88 +2905,6 @@ document.addEventListener('click', function(e) {
   if (isTrustedPreview) return;
   try { if (window.top !== window.self) { document.documentElement.style.display = 'none'; window.top.location = window.self.location; } }
   catch (e) { document.documentElement.style.display = 'none'; }
-})();
-
-/* ---------- ICON TOOLTIPS ON HOVER / LONG PRESS (ТЗ-11 A1.7) ---------- */
-(function _bindIconButtonTooltips() {
-  if (typeof document === 'undefined' || !document.addEventListener || document._iqraTooltipBound) return;
-  document._iqraTooltipBound = true;
-  var _tipEl = null;
-  var _tipTimer = null;
-
-  function _ensureTip() {
-    if (_tipEl) return _tipEl;
-    _tipEl = document.createElement('div');
-    _tipEl.id = 'iqra-tooltip';
-    _tipEl.className = 'iqra-tooltip';
-    _tipEl.setAttribute('role', 'tooltip');
-    _tipEl.setAttribute('aria-hidden', 'true');
-    if (document.body) document.body.appendChild(_tipEl);
-    return _tipEl;
-  }
-
-  function _hideTip() {
-    if (_tipTimer) { clearTimeout(_tipTimer); _tipTimer = null; }
-    if (_tipEl) {
-      _tipEl.classList.remove('show');
-      _tipEl.setAttribute('aria-hidden', 'true');
-    }
-  }
-
-  function _showTipFor(btn) {
-    if (!btn || typeof btn.getAttribute !== 'function' || typeof btn.getBoundingClientRect !== 'function') return;
-    var label = btn.getAttribute('aria-label') || btn.getAttribute('title');
-    if (!label) return;
-    var tip = _ensureTip();
-    if (!tip || !document.body) return;
-    tip.textContent = label;
-    tip.setAttribute('aria-hidden', 'false');
-    tip.classList.add('show');
-    var rect = btn.getBoundingClientRect();
-    var vw = typeof window !== 'undefined' ? window.innerWidth : 390;
-    var tipW = tip.offsetWidth || 140;
-    var left = Math.max(8, Math.min(vw - tipW - 8, rect.left + rect.width / 2 - tipW / 2));
-    var top = (rect.bottom + 8 + 36 > (typeof window !== 'undefined' ? window.innerHeight : 844))
-      ? Math.max(8, rect.top - 36)
-      : (rect.bottom + 8);
-    tip.style.left = left + 'px';
-    tip.style.top = top + 'px';
-  }
-
-  function _findIconBtn(t) {
-    if (!t || typeof t.closest !== 'function') return null;
-    return t.closest('.icon-btn[aria-label], .qsp-close[aria-label], .modal-x[aria-label]');
-  }
-
-  document.addEventListener('mouseover', function (e) {
-    var btn = _findIconBtn(e.target);
-    if (!btn) return;
-    _hideTip();
-    _tipTimer = setTimeout(function () { _showTipFor(btn); }, 350);
-  });
-  document.addEventListener('mouseout', function (e) {
-    if (_findIconBtn(e.target)) _hideTip();
-  });
-  document.addEventListener('focusin', function (e) {
-    var btn = _findIconBtn(e.target);
-    if (btn && btn.matches && btn.matches(':focus-visible')) _showTipFor(btn);
-  });
-  document.addEventListener('focusout', _hideTip);
-  document.addEventListener('touchstart', function (e) {
-    var btn = _findIconBtn(e.target);
-    if (!btn) return;
-    _hideTip();
-    _tipTimer = setTimeout(function () { _showTipFor(btn); }, 480);
-  }, { passive: true });
-  document.addEventListener('touchmove', _hideTip, { passive: true });
-  document.addEventListener('touchend', function () {
-    if (_tipTimer) { clearTimeout(_tipTimer); _tipTimer = null; }
-    setTimeout(_hideTip, 1600);
-  }, { passive: true });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') _hideTip();
-  });
-  document.addEventListener('scroll', _hideTip, true);
 })();
 
 window.showModal = showModal;

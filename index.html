@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = 'fa05daf5b0f6';
+  window.IQRA_BUILD_HASH = '764a8ced60fa';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -412,7 +412,11 @@
 </div>
 
 <div class="screen" id="screen-night">
-  <div class="header"><h1>Ночное чтение</h1><button class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div>
+  <div class="header">
+    <button type="button" class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1>Ночное чтение</h1>
+    <button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button>
+  </div>
   <div class="content-list" id="night-list"></div>
 </div>
 
@@ -426,7 +430,11 @@
 </div>
 
 <div class="screen" id="screen-dua">
-  <div class="header"><h1>Дуа</h1><button class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div>
+  <div class="header">
+    <button type="button" class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1>Дуа</h1>
+    <button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button>
+  </div>
   <div class="content-list" id="dua-list"></div>
 </div>
 
@@ -440,7 +448,11 @@
 </div>
 
 <div class="screen" id="screen-hadith">
-  <div class="header"><h1>Хадисы</h1><button class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div>
+  <div class="header">
+    <button type="button" class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1>Хадисы</h1>
+    <button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button>
+  </div>
   <div class="content-list" id="hadith-list"></div>
 </div>
 
@@ -454,7 +466,11 @@
 </div>
 
 <div class="screen" id="screen-cal">
-  <div class="header"><h1>Прогресс</h1><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","cal"]]' aria-label="Справка по разделу Прогресс"><svg class="ico"><use href="#i-help"/></svg></button></div>
+  <div class="header">
+    <button type="button" class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <h1>Прогресс</h1>
+    <button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","cal"]]' aria-label="Справка по разделу Прогресс"><svg class="ico"><use href="#i-help"/></svg></button>
+  </div>
   <div class="cal">
     <div id="guide-slot-cal"></div>
     <div class="prog-tabs">
@@ -951,26 +967,33 @@
 
 <div class="fullscreen" id="search-overlay">
   <div class="fs-header">
-    <button class="icon-btn ghost" data-click='[["closeSearch"]]' aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button>
+    <button type="button" class="icon-btn ghost" data-click='[["closeSearch"]]' aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button>
     <input id="global-search-input" placeholder="Поиск по приложению…" data-input='[["debouncedRenderGlobalSearch"]]' autocomplete="off">
-    <div style="width:42px"></div>
   </div>
   <div class="search-filters" id="search-filters">
-    <div class="filter-group" data-filter="type">
-      <button class="filter-chip active" data-value="all" data-click='[["setSearchFilter","type","all"]]'>Все</button>
-      <button class="filter-chip" data-value="tasbih" data-click='[["setSearchFilter","type","tasbih"]]'>Тасбихи</button>
-      <button class="filter-chip" data-value="quran" data-click='[["setSearchFilter","type","quran"]]'>Коран</button>
-      <button class="filter-chip" data-value="dua" data-click='[["setSearchFilter","type","dua"]]'>Дуа</button>
-      <button class="filter-chip" data-value="hadith" data-click='[["setSearchFilter","type","hadith"]]'>Хадисы</button>
+    <div class="search-filters-bar">
+      <div class="filter-group" data-filter="type">
+        <button type="button" class="filter-chip active" data-value="all" data-click='[["setSearchFilter","type","all"]]'>Все</button>
+        <button type="button" class="filter-chip" data-value="tasbih" data-click='[["setSearchFilter","type","tasbih"]]'>Тасбихи</button>
+        <button type="button" class="filter-chip" data-value="quran" data-click='[["setSearchFilter","type","quran"]]'>Коран</button>
+        <button type="button" class="filter-chip" data-value="dua" data-click='[["setSearchFilter","type","dua"]]'>Дуа</button>
+        <button type="button" class="filter-chip" data-value="hadith" data-click='[["setSearchFilter","type","hadith"]]'>Хадисы</button>
+      </div>
+      <button type="button" class="filter-chip search-more-btn" id="search-more-filters-btn" aria-expanded="false" aria-controls="search-secondary-filters" data-click='[["toggleSearchMoreFilters"]]'>
+        <svg class="ico ico-sm" aria-hidden="true"><use href="#i-settings"/></svg>
+        <span>Фильтры</span>
+      </button>
     </div>
-    <div class="filter-group" data-filter="status">
-      <button class="filter-chip active" data-value="all" data-click='[["setSearchFilter","status","all"]]'>Все</button>
-      <button class="filter-chip" data-value="learned" data-click='[["setSearchFilter","status","learned"]]'><svg class="ico ico-sm"><use href="#i-check"/></svg>Выучено</button>
-      <button class="filter-chip" data-value="unlearned" data-click='[["setSearchFilter","status","unlearned"]]'>Не выучено</button>
-    </div>
-    <div class="filter-group" data-filter="favorite">
-      <button class="filter-chip active" data-value="all" data-click='[["setSearchFilter","favorite","all"]]'>Все</button>
-      <button class="filter-chip" data-value="only" data-click='[["setSearchFilter","favorite","only"]]'><svg class="ico ico-sm" style="display:inline-block;vertical-align:-3px;margin-right:4px"><use href="#i-star"/></svg>Избранное</button>
+    <div class="search-secondary-filters" id="search-secondary-filters" hidden>
+      <div class="filter-group" data-filter="status">
+        <button type="button" class="filter-chip active" data-value="all" data-click='[["setSearchFilter","status","all"]]'>Все</button>
+        <button type="button" class="filter-chip" data-value="learned" data-click='[["setSearchFilter","status","learned"]]'><svg class="ico ico-sm"><use href="#i-check"/></svg>Выучено</button>
+        <button type="button" class="filter-chip" data-value="unlearned" data-click='[["setSearchFilter","status","unlearned"]]'>Не выучено</button>
+      </div>
+      <div class="filter-group" data-filter="favorite">
+        <button type="button" class="filter-chip active" data-value="all" data-click='[["setSearchFilter","favorite","all"]]'>Все</button>
+        <button type="button" class="filter-chip" data-value="only" data-click='[["setSearchFilter","favorite","only"]]'><svg class="ico ico-sm" style="display:inline-block;vertical-align:-3px;margin-right:4px"><use href="#i-star"/></svg>Избранное</button>
+      </div>
     </div>
   </div>
   <div class="fs-body" id="search-results"></div>
@@ -1061,6 +1084,7 @@
 <script src="./js/core/crypto-vault.js"></script>
 <script src="./js/core/tafsir-refs.js"></script>
 <script src="./js/core/nav-stack.js"></script>
+<script src="./js/core/tooltip.js"></script>
 <script src="./js/architecture.js"></script>
 <script src="./js/smart-reminders.js"></script>
 <script src="./js/retention-scheduler.js"></script>
@@ -1089,7 +1113,6 @@
 <script src="./js/components/share.js"></script>
 <script src="./js/components/widgets.js"></script>
 <script src="./js/components/onboarding.js"></script>
-<script src="./js/components/ui-kit.js"></script>
 <script src="./js/deprecated.js"></script>
 <script src="./js/actions.js"></script>
 <script src="./js/app.js"></script>

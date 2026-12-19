@@ -732,7 +732,7 @@ test('TZ-6 P9-P12: Path 3-step guide, Tasbih target sheet & vibrate toggle, moda
   sandbox.renderScreenGuideSlot('path');
   const guideHtml = getEl('guide-slot-path').innerHTML;
   assert.ok(guideHtml.includes('path-intro-steps') && guideHtml.includes('pis-badge'), 'Path guide renders 3-step numbered intro');
-  assert.ok(guideHtml.includes('openPathIntroSheet()'), 'Path guide offers Подробнее bottom sheet');
+  assert.ok(guideHtml.includes('openPathIntroSheet') && guideHtml.includes('data-click='), 'Path guide offers Подробнее bottom sheet via data-click');
 
   sandbox.openPathIntroSheet();
   const mc = getEl('modal-content');
@@ -753,7 +753,7 @@ test('TZ-6 P9-P12: Path 3-step guide, Tasbih target sheet & vibrate toggle, moda
   assert.equal(getEl('c-vibrate-btn').getAttribute('aria-pressed'), 'false');
 
   sandbox.openCounterTargetSheet();
-  assert.ok(mc.innerHTML.includes('applyCounterTarget(99)'), 'Target sheet renders 33/99/100/1000 presets');
+  assert.ok(mc.innerHTML.includes('applyCounterTarget",99') && mc.innerHTML.includes('data-click='), 'Target sheet renders 33/99/100/1000 presets via data-click');
   sandbox.applyCounterTarget(99);
   assert.equal(sandbox.state.tasbihs[0].target, 99);
   assert.equal(getEl('c-target').textContent, 'из 99');

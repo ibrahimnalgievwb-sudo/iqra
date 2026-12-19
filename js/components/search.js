@@ -25,7 +25,56 @@ function searchOpen(type, id){
   else if (type==='tasbih') openCounter(id);
 }
 
-function setSearchFilter(key, value){ _searchShowAll = false; searchFilters[key] = value; document.querySelectorAll('#search-filters .filter-group[data-filter="' + key + '"] .filter-chip').forEach(function(b){ b.classList.toggle('active', b.dataset.value === value); }); renderGlobalSearch(); }
+function setSearchFilter(key, value){ _searchShowAll = false; searchFilters[key] = value; document.querySelectorAll('#search-filters .filter-group[data-filter="' + key + '"] .filter-chip').forEach(function(b){ b.classList.toggle('active', b.dataset.value === value); }); _updateSearchMoreFiltersBadge(); renderGlobalSearch(); }
+
+function _updateSearchMoreFiltersBadge() {
+  var btn = document.getElementById('search-more-filters-btn');
+  if (!btn) return;
+  var count = 0;
+  if (searchFilters.status && searchFilters.status !== 'all') count++;
+  if (searchFilters.favorite && searchFilters.favorite !== 'all') count++;
+  var span = btn.querySelector('span');
+  if (span) span.textContent = count > 0 ? ('Фильтры · ' + count) : 'Фильтры';
+  btn.classList.toggle('active', count > 0);
+}
+
+function toggleSearchMoreFilters() {
+  var panel = document.getElementById('search-secondary-filters');
+  var btn = document.getElementById('search-more-filters-btn');
+  if (!panel || !btn) return;
+  var willShow = panel.hidden;
+  panel.hidden = !willShow;
+  btn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+}
+
+function openTafsirFromSearch(surah, ayah) {
+  if (typeof closeSearch === 'function') closeSearch({ skipHistoryBack: true });
+  if (typeof openTafsirReader === 'function') openTafsirReader(surah, ayah);
+}
+
+function openReadFromSearch(id, ayahIdx) {
+  if (typeof closeSearch === 'function') closeSearch({ skipHistoryBack: true });
+  if (typeof openRead === 'function') openRead(id, ayahIdx);
+}
+
+function _buildMatchSnippetHtml(rawText, rawQ, fallbackFn) {
+  var src = String(rawText || '').replace(/\s+/g, ' ').trim();
+  if (!src) return '';
+  var qTrim = String(rawQ || '').trim();
+  if (qTrim.length < 2) return esc(fallbackFn(rawText));
+  var lowSrc = src.toLowerCase();
+  var lowQ = qTrim.toLowerCase();
+  var idx = lowSrc.indexOf(lowQ);
+  if (idx === -1) return esc(fallbackFn(rawText));
+  var start = Math.max(0, idx - 48);
+  var end = Math.min(src.length, idx + lowQ.length + 78);
+  var prefix = start > 0 ? '…' : '';
+  var suffix = end < src.length ? '…' : '';
+  var before = src.slice(start, idx);
+  var match = src.slice(idx, idx + lowQ.length);
+  var after = src.slice(idx + lowQ.length, end);
+  return esc(prefix + before) + '<mark class="search-hl">' + esc(match) + '</mark>' + esc(after + suffix);
+}
 
 function openPathFromGlobalSearch(mode, tag) {
   closeSearch({ skipHistoryBack: true });
@@ -54,8 +103,8 @@ function renderGlobalSearch() {
         '<div class="search-smart-box">' +
           '<div class="ssb-label">Быстрый переход в Умную книгу</div>' +
           '<div class="ecosystem-pills">' +
-            themes.map(th => '<button type="button" class="ecosystem-pill ecosystem-pill-theme" onclick="openPathFromGlobalSearch(\'theme\',\'' + escAttr(th.title) + '\')"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg><span>' + esc(th.title) + '</span></button>').join('') +
-            moods.map(m => '<button type="button" class="ecosystem-pill ecosystem-pill-mood" onclick="openPathFromGlobalSearch(\'mood\',\'' + escAttr(m.title) + '\')"><svg class="ico ico-sm"><use href="#i-compass"/></svg><span>' + esc(m.title) + '</span></button>').join('') +
+            themes.map(th => '<button type="button" class="ecosystem-pill ecosystem-pill-theme" data-click="' + escAttr(JSON.stringify([['openPathFromGlobalSearch', 'theme', String(th.title)]])) + '"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg><span>' + esc(th.title) + '</span></button>').join('') +
+            moods.map(m => '<button type="button" class="ecosystem-pill ecosystem-pill-mood" data-click="' + escAttr(JSON.stringify([['openPathFromGlobalSearch', 'mood', String(m.title)]])) + '"><svg class="ico ico-sm"><use href="#i-compass"/></svg><span>' + esc(m.title) + '</span></button>').join('') +
           '</div>' +
         '</div>';
     }
@@ -167,9 +216,10 @@ function renderGlobalSearch() {
       const arSrc = shortAr(it.arabic);
       const trSrc = shortTr(it.translation);
       const ar = arSrc ? '<div class="c-ar ar-font" dir="rtl" lang="ar">' + esc(arSrc) + '</div>' : '';
-      const tr = trSrc ? '<div class="c-tr">' + esc(trSrc) + '</div>' : '';
+      const trHtml = it.translation ? _buildMatchSnippetHtml(it.translation, rawQ, shortTr) : '';
+      const tr = trHtml ? '<div class="c-tr">' + trHtml + '</div>' : '';
       const titleHtml = '<div class="c-title c-title-row"><span class="c-title-text">' + esc(titleStr) + '</span>' + (it.name_ar ? '<span class="c-name-ar ar-font" dir="rtl" lang="ar">' + esc(it.name_ar) + '</span>' : '') + '</div>';
-      return '<div class="content-card" role="button" tabindex="0" onclick="searchOpen(\'' + type + '\',\'' + escAttr(it.id) + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();searchOpen(\'' + type + '\',\'' + escAttr(it.id) + '\')}">' + titleHtml + sub + ar + tr + '</div>';
+      return '<div class="content-card" role="button" tabindex="0" data-click="' + escAttr(JSON.stringify([['searchOpen', String(type), String(it.id)]])) + '">' + titleHtml + sub + ar + tr + '</div>';
     }).join('');
   };
 
@@ -179,12 +229,12 @@ function renderGlobalSearch() {
       const surahObj = (typeof getQuranById === 'function') ? getQuranById('q' + t.surah) : null;
       const surahTitle = surahObj ? surahObj.title : ('Сура ' + t.surah);
       const scholar = (t.source && t.source.scholar) ? t.source.scholar : 'Ибн Касир';
-      const preview = String(t.tafsir_text || '').replace(/\s+/g, ' ').trim().slice(0, 150) + '…';
-      return '<button type="button" class="content-card content-card-btn search-tafsir-card" onclick="closeSearch({skipHistoryBack:true});openTafsirReader(' + Number(t.surah) + ',' + Number(t.ayah) + ')">' +
+      const previewHtml = _buildMatchSnippetHtml(t.tafsir_text || '', rawQ, (txt) => String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 150) + '…');
+      return '<button type="button" class="content-card content-card-btn search-tafsir-card" data-click="' + escAttr(JSON.stringify([['openTafsirFromSearch', Number(t.surah), Number(t.ayah)]])) + '">' +
         '<div class="c-badge">Тафсир · ' + Number(t.surah) + ':' + Number(t.ayah) + '</div>' +
         '<div class="c-title">' + esc(surahTitle) + ' — аят ' + Number(t.ayah) + '</div>' +
         '<div class="c-sub">' + esc(scholar) + '</div>' +
-        '<div class="c-tr">' + esc(preview) + '</div>' +
+        '<div class="c-tr">' + previewHtml + '</div>' +
       '</button>';
     }).join('');
   };
@@ -193,7 +243,7 @@ function renderGlobalSearch() {
   if (verseRef && showType('quran')) {
     const vs = getQuranById('q' + verseRef.surah);
     if (vs) {
-      html += '<button type="button" class="content-card content-card--feature content-card-btn" onclick="closeSearch({skipHistoryBack:true});openRead(\'' + escAttr(vs.id) + '\',' + Math.max(0, verseRef.ayah - 1) + ')"><div class="c-badge">Прямой переход</div><div class="c-title">Открыть аят ' + verseRef.surah + ':' + verseRef.ayah + ' (' + esc(vs.title) + ')</div><div class="c-sub">Перейти в режим чтения к аяту ' + verseRef.ayah + '</div></button>';
+      html += '<button type="button" class="content-card content-card--feature content-card-btn" data-click="' + escAttr(JSON.stringify([['openReadFromSearch', String(vs.id), Math.max(0, verseRef.ayah - 1)]])) + '"><div class="c-badge">Прямой переход</div><div class="c-title">Открыть аят ' + verseRef.surah + ':' + verseRef.ayah + ' (' + esc(vs.title) + ')</div><div class="c-sub">Перейти в режим чтения к аяту ' + verseRef.ayah + '</div></button>';
     }
   }
 
@@ -204,9 +254,9 @@ function renderGlobalSearch() {
     const hasScholars = pathRes.matchedScholars && pathRes.matchedScholars.length;
     if (hasTopics || hasMoods || hasScholars) {
       html += '<div class="search-smart-box"><div class="ssb-label">Разделы Умной книги</div><div class="ecosystem-pills">' +
-        (pathRes.matchedScholars || []).slice(0, 3).map(sc => '<button type="button" class="ecosystem-pill ecosystem-pill-scholar" onclick="openPathFromGlobalSearch(\'scholar\',\'scholar:' + escAttr(sc.id) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg><span>Учёный: ' + esc(sc.name) + '</span></button>').join('') +
-        (pathRes.matchedTopics || []).slice(0, 4).map(th => '<button type="button" class="ecosystem-pill ecosystem-pill-theme" onclick="openPathFromGlobalSearch(\'theme\',\'' + escAttr(th.title) + '\')"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg><span>Тема: ' + esc(th.title) + '</span></button>').join('') +
-        (pathRes.matchedMoods || []).slice(0, 4).map(m => '<button type="button" class="ecosystem-pill ecosystem-pill-mood" onclick="openPathFromGlobalSearch(\'mood\',\'' + escAttr(m.title) + '\')"><svg class="ico ico-sm"><use href="#i-compass"/></svg><span>Настроение: ' + esc(m.title) + '</span></button>').join('') +
+        (pathRes.matchedScholars || []).slice(0, 3).map(sc => '<button type="button" class="ecosystem-pill ecosystem-pill-scholar" data-click="' + escAttr(JSON.stringify([['openPathFromGlobalSearch', 'scholar', 'scholar:' + String(sc.id)]])) + '"><svg class="ico ico-sm"><use href="#i-info"/></svg><span>Учёный: ' + esc(sc.name) + '</span></button>').join('') +
+        (pathRes.matchedTopics || []).slice(0, 4).map(th => '<button type="button" class="ecosystem-pill ecosystem-pill-theme" data-click="' + escAttr(JSON.stringify([['openPathFromGlobalSearch', 'theme', String(th.title)]])) + '"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg><span>Тема: ' + esc(th.title) + '</span></button>').join('') +
+        (pathRes.matchedMoods || []).slice(0, 4).map(m => '<button type="button" class="ecosystem-pill ecosystem-pill-mood" data-click="' + escAttr(JSON.stringify([['openPathFromGlobalSearch', 'mood', String(m.title)]])) + '"><svg class="ico ico-sm"><use href="#i-compass"/></svg><span>Настроение: ' + esc(m.title) + '</span></button>').join('') +
         '</div></div>';
     }
   }
@@ -218,7 +268,7 @@ function renderGlobalSearch() {
   html += tafsirGrp(searchTafsirs());
 
   if (!_searchShowAll && truncatedCount > 0 && html) {
-    html += `<button type="button" class="show-all-btn" onclick="showAllSearchResults()">Показать все результаты (+${truncatedCount})</button>`;
+    html += `<button type="button" class="show-all-btn" data-click='[["showAllSearchResults"]]'>Показать все результаты (+${truncatedCount})</button>`;
   }
   if (typeof trackUmamiEvent === 'function') {
     const metricSig = searchFilters.type + '|' + searchFilters.status + '|' + searchFilters.favorite + '|' + (rawQ ? '1' : '0');

@@ -1231,7 +1231,7 @@
         var escId = _escAttrFallback(scholarId);
         return pre +
           '<span role="button" tabindex="0" class="scholar-link" data-scholar-id="' + escId + '"' +
-          ' onclick="event.preventDefault();event.stopPropagation();openScholarInfo(\'' + escId + '\')"' +
+          ' data-click="' + _escAttrFallback(JSON.stringify(['@prevent', '@stop', ['openScholarInfo', String(scholarId)]])) + '"' +
           ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();event.stopPropagation();openScholarInfo(\'' + escId + '\')}">' +
           matchedName + '</span>';
       });

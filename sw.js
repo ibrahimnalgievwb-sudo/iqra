@@ -1,5 +1,5 @@
 const SW_VERSION   = 'iqra-v499'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = 'fa05daf5b0f6';
+const BUILD_HASH   = '764a8ced60fa';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -33,6 +33,7 @@ const PRECACHE_STATIC = [
   './js/core/crypto-vault.js',
   './js/core/tafsir-refs.js',
   './js/core/nav-stack.js',
+  './js/core/tooltip.js',
   './js/architecture.js',
   './js/smart-reminders.js',
   './js/retention-scheduler.js',

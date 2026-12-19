@@ -375,6 +375,11 @@ function applyCounterTarget(val) {
   if (typeof showMarkToast === 'function') showMarkToast('Цель цикла: ' + t.target);
 }
 
+function applyCustomCounterTarget() {
+  var inp = document.getElementById('c-custom-target');
+  if (inp) applyCounterTarget(inp.value);
+}
+
 function openCounterTargetSheet() {
   if (typeof showModal !== 'function' || !activeId) return;
   var t = getById(activeId);
@@ -383,7 +388,7 @@ function openCounterTargetSheet() {
   var maxTarget = (typeof LIMITS !== 'undefined' && LIMITS.targetMax) ? LIMITS.targetMax : 99999;
   var presetsHtml = presets.map(function (n) {
     var activeCls = (Number(t.target) === n) ? ' active' : '';
-    return '<button type="button" class="counter-preset-btn' + activeCls + '" onclick="applyCounterTarget(' + n + ')">' + n + '</button>';
+    return '<button type="button" class="counter-preset-btn' + activeCls + '" data-click=\'[["applyCounterTarget",' + n + ']]\'>' + n + '</button>';
   }).join('');
   showModal(
     '<div class="modal-head">' +
@@ -391,14 +396,14 @@ function openCounterTargetSheet() {
         '<div class="modal-kicker">Тасбих · Настройка цикла</div>' +
         '<div class="modal-title">Цель цикла счётчика</div>' +
       '</div>' +
-      '<button type="button" class="modal-x" onclick="closeModal()" aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+      '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
     '</div>' +
     '<div class="modal-body-pad">' +
       '<div class="counter-target-presets" role="group" aria-label="Готовые значения цели">' + presetsHtml + '</div>' +
       '<label for="c-custom-target" class="modal-sub" style="display:block;margin-bottom:8px;">Или введите своё число (до ' + maxTarget + '):</label>' +
       '<div class="counter-custom-row">' +
         '<input id="c-custom-target" type="number" min="1" max="' + maxTarget + '" inputmode="numeric" value="' + escAttr(t.target) + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();applyCounterTarget(this.value);}">' +
-        '<button type="button" class="btn" onclick="applyCounterTarget(document.getElementById(\'c-custom-target\').value)">Сохранить</button>' +
+        '<button type="button" class="btn" data-click=\'[["applyCustomCounterTarget"]]\'>Сохранить</button>' +
       '</div>' +
     '</div>',
     { variant: 'sheet' }
@@ -478,7 +483,7 @@ async function resetCurrent(e) {
 
 function editCurrent(e) { if (e) e.stopPropagation(); if (activeId) openForm(activeId); }
 
-function renderPresets() { document.getElementById('presets').innerHTML = PRESETS.map((p,i)=>`<button type="button" class="preset-chip" onclick="applyPreset(${i})">${esc((p.tr||'').slice(0,30))}</button>`).join(''); }
+function renderPresets() { document.getElementById('presets').innerHTML = PRESETS.map((p,i)=>`<button type="button" class="preset-chip" data-click='[["applyPreset",${i}]]'>${esc((p.tr||'').slice(0,30))}</button>`).join(''); }
 function applyPreset(i) { const p=PRESETS[i]; document.getElementById('f-ar').value=p.ar; document.getElementById('f-tr').value=p.tr; document.getElementById('f-trn').value=p.trn; document.getElementById('f-target').value=p.target; updatePreview(); }
 function updatePreview() { document.getElementById('pv-ar').textContent=document.getElementById('f-ar').value; document.getElementById('pv-tr').textContent=document.getElementById('f-tr').value; document.getElementById('pv-trn').textContent=document.getElementById('f-trn').value; state.draft={ar:document.getElementById('f-ar').value.slice(0,LIMITS.textLen),tr:document.getElementById('f-tr').value.slice(0,LIMITS.textLen),trn:document.getElementById('f-trn').value.slice(0,LIMITS.textLen),target:document.getElementById('f-target').value}; save(); }
 function openForm(id) { editingId=id||null; const t=id?getById(id):null; document.getElementById('form-title').textContent=id?'Редактировать':'Новый Тасбих'; let ar='',tr='',trn='',target=33; if (t) { ar=t.arabic; tr=t.transcription; trn=t.translation; target=t.target; } else if (state.draft) { ar=state.draft.ar||''; tr=state.draft.tr||''; trn=state.draft.trn||''; target=state.draft.target||33; } document.getElementById('f-ar').value=ar; document.getElementById('f-tr').value=tr; document.getElementById('f-trn').value=trn; document.getElementById('f-target').value=target; document.querySelectorAll('.target-preset-chip').forEach(function (b) { b.classList.toggle('active', parseInt(b.dataset.targetPreset, 10) === parseInt(target, 10)); }); document.getElementById('btn-delete').style.display=id?'block':'none'; updatePreview(); showScreen('screen-form'); }
