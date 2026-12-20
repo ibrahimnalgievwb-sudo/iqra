@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '09bf5e519dd8';
+  window.IQRA_BUILD_HASH = '885a38d8362d';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -589,6 +589,16 @@
           <div class="sub">Встроены в режим чтения Корана</div>
         </div>
         <span class="settings-info-badge"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg><span>Встроено</span></span>
+      </div>
+      <div class="setting-row setting-col">
+        <div>
+          <div class="lbl">Перевод Корана</div>
+          <div class="sub">По умолчанию — Э. Кулиев; можно выбрать Абу Адель</div>
+        </div>
+        <div class="seg" id="translator-seg" role="group" aria-label="Перевод Корана по умолчанию">
+          <button type="button" data-translator-opt="kuliev" data-click='[["setReaderTranslator","kuliev"]]'>Э. Кулиев</button>
+          <button type="button" data-translator-opt="abuadel" data-click='[["setReaderTranslator","abuadel"]]'>Абу Адель</button>
+        </div>
       </div>
     </div>
 

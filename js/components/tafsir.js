@@ -121,6 +121,77 @@ function _buildTafsirPanelHeadHtml(surah, ayah) {
   '</div>';
 }
 
+function _buildAbuAdelBoxHtml(surah, ayah, failed) {
+  var sNum = Number(surah) || 0;
+  var aNum = Number(ayah) || 0;
+  var loaded = (typeof IqraTranslations !== 'undefined' && typeof IqraTranslations.isAbuAdelLoaded === 'function' && IqraTranslations.isAbuAdelLoaded());
+  var txt = loaded ? IqraTranslations.getAbuAdelAyah(sNum, aNum) : '';
+  if (txt) {
+    return '<div class="tafsir-abuadel-box">' +
+      '<div class="tafsir-abuadel-head"><strong>Краткое толкование · Абу Адель</strong></div>' +
+      '<div class="tafsir-ru-body" lang="ru">' + esc(txt) + '</div>' +
+      '<div class="tafsir-source">' + esc(IqraTranslations.ATTRIBUTION) + '</div>' +
+    '</div>';
+  }
+  if (failed) {
+    return '<div class="tafsir-placeholder-box">' +
+      '<div class="tafsir-placeholder-desc">Не удалось загрузить толкование Абу Аделя. Проверьте соединение и повторите.</div>' +
+      '<div class="spacer-sm"></div>' +
+      '<button type="button" class="btn secondary btn-inline" data-click=\'[["loadAndShowAbuAdelTafsir",' + sNum + ',' + aNum + ']]\'>Повторить загрузку</button>' +
+    '</div>';
+  }
+  return '<div class="tafsir-placeholder-box">' +
+    '<div class="tafsir-placeholder-desc">Загружаем краткое толкование Абу Аделя…</div>' +
+  '</div>';
+}
+
+var _abuAdelAutoTimer = null;
+function ensureAbuAdelLoadedForDom() {
+  if (typeof IqraTranslations === 'undefined' || typeof IqraTranslations.loadAbuAdel !== 'function') return;
+  if (typeof document === 'undefined') return;
+  if (IqraTranslations.isAbuAdelLoaded()) {
+    _hydrateAbuAdelDom(false);
+    return;
+  }
+  if (_abuAdelAutoTimer) return;
+  _abuAdelAutoTimer = setTimeout(function () {
+    _abuAdelAutoTimer = null;
+    IqraTranslations.loadAbuAdel().then(function (doc) {
+      _hydrateAbuAdelDom(!doc);
+    });
+  }, 0);
+}
+
+function _hydrateAbuAdelDom(failed) {
+  if (typeof document === 'undefined') return;
+  var slots = document.querySelectorAll('.tafsir-abuadel-slot[data-abuadel-surah]');
+  Array.prototype.forEach.call(slots, function (slot) {
+    var s = parseInt(slot.getAttribute('data-abuadel-surah'), 10);
+    var a = parseInt(slot.getAttribute('data-abuadel-ayah'), 10);
+    if (!s || !a) return;
+    slot.innerHTML = _buildAbuAdelBoxHtml(s, a, failed);
+    var det = (typeof slot.closest === 'function') ? slot.closest('details.tafsir-placeholder') : null;
+    if (det && !failed) {
+      var badge = det.querySelector('.tafsir-badge');
+      if (badge) badge.textContent = 'Абу Адель';
+    }
+  });
+  if (!failed && typeof IqraTranslations !== 'undefined' && IqraTranslations.getActiveTranslator() === 'abuadel') {
+    var trnNodes = document.querySelectorAll('.read-ayah[data-verse-key]');
+    Array.prototype.forEach.call(trnNodes, function (blk) {
+      var vk = String(blk.getAttribute('data-verse-key') || '').split(':');
+      if (vk.length !== 2) return;
+      var s = parseInt(vk[0], 10), a = parseInt(vk[1], 10);
+      if (!s || !a) return;
+      var aa = IqraTranslations.getAbuAdelAyah(s, a);
+      var trnEl = blk.querySelector('.read-ayah-trn');
+      if (aa && trnEl && !trnEl.querySelector('.ayah-trn-attrib')) {
+        trnEl.innerHTML = '<div class="ayah-trn-attrib">Абу Адель · перевод и краткое толкование</div>' + esc(aa);
+      }
+    });
+  }
+}
+
 function _buildTafsirTabbedHtml(tafsir, surah, ayah, mode) {
   var ruHtml = formatTafsirText(tafsir.tafsir_text);
   if (!ruHtml) return '';
@@ -156,6 +227,18 @@ function _buildTafsirTabbedHtml(tafsir, surah, ayah, mode) {
           '</div>' +
         '</div>'
     });
+  }
+
+  tabs.push({
+    key: 'abuadel',
+    label: 'Абу Адель',
+    html: '<div class="tafsir-abuadel-slot" data-abuadel-surah="' + Number(surah) + '" data-abuadel-ayah="' + Number(ayah) + '">' +
+      _buildAbuAdelBoxHtml(surah, ayah, false) +
+    '</div>'
+  });
+
+  if (typeof IqraTranslations !== 'undefined' && !IqraTranslations.isAbuAdelLoaded()) {
+    ensureAbuAdelLoadedForDom();
   }
 
   if (tabs.length === 1) {
@@ -235,30 +318,22 @@ function getSmartTafsirHtml(item, ayahNum) {
     String(tafsir.tafsir_text).indexOf('Ин ша Аллах, здесь скоро появится тафсир') !== -1;
 
   if (isPlaceholder) {
-    var aaText = (typeof IqraTranslations !== 'undefined' && IqraTranslations.isAbuAdelLoaded())
-      ? IqraTranslations.getAbuAdelAyah(surah, ayah)
-      : '';
-    var aaBody = aaText
-      ? '<div class="tafsir-abuadel-box">' +
-          '<div class="tafsir-abuadel-head"><strong>Краткое толкование · Абу Адель</strong><span>Проверено по открытым сведениям ФСЭМ</span></div>' +
-          '<div class="tafsir-ru-body" lang="ru">' + esc(aaText) + '</div>' +
-          '<div class="tafsir-source">' + esc(IqraTranslations.ATTRIBUTION) + '</div>' +
-        '</div>'
-      : '<div class="tafsir-placeholder-box">' +
-          '<div class="tafsir-placeholder-title">Краткое толкование (Абу Адель)</div>' +
-          '<div class="tafsir-placeholder-desc">Для этого аята отсутствует русский том Ибн Касира. Вы можете открыть дословный перевод и краткое толкование Абу Аделя (114 сур).</div>' +
-          '<div class="spacer-sm"></div>' +
-          '<button type="button" class="btn secondary btn-inline" data-click=\'[["loadAndShowAbuAdelTafsir",' + Number(surah) + ',' + Number(ayah) + ']]\'>Показать толкование Абу Адель</button>' +
-        '</div>';
+    if (typeof IqraTranslations !== 'undefined' && !IqraTranslations.isAbuAdelLoaded()) {
+      ensureAbuAdelLoadedForDom();
+    }
     return '<details class="tafsir-card tafsir-placeholder" data-anchor="tafsir-' + Number(surah) + '-' + Number(ayah) + '">' +
       '<summary class="tafsir-summary" aria-expanded="false" onclick="toggleTafsirDisclosure(this,event)">' +
         '<span class="tafsir-arrow" aria-hidden="true"></span>' +
         '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg>' +
-        '<span class="tafsir-summary-label">Толкование</span>' +
-        '<span class="tafsir-badge placeholder">' + (aaText ? 'Абу Адель' : 'По запросу') + '</span>' +
+        '<span class="tafsir-summary-label">Тафсир</span>' +
+        '<span class="tafsir-badge placeholder">Абу Адель</span>' +
         '<span class="tafsir-state-hint" aria-hidden="true"></span>' +
       '</summary>' +
-      '<div class="tafsir-body">' + aaBody + '</div>' +
+      '<div class="tafsir-body">' +
+        '<div class="tafsir-abuadel-slot" data-abuadel-surah="' + Number(surah) + '" data-abuadel-ayah="' + Number(ayah) + '">' +
+          _buildAbuAdelBoxHtml(surah, ayah, false) +
+        '</div>' +
+      '</div>' +
     '</details>';
   }
 
@@ -340,6 +415,12 @@ function _buildTafsirCopyText(surah, ayah) {
     var ikAr = tafsir.secondary_arabic_ibn_kathir;
     bodyText = String(ikAr.text).trim();
     sourceLine = (ikAr.scholar || 'Ибн Касир') + ' · ' + (ikAr.book || 'Тафсир аль-Куран аль-Азим');
+  } else if (activeKey === 'abuadel' && typeof IqraTranslations !== 'undefined' && IqraTranslations.isAbuAdelLoaded()) {
+    var aaCopy = IqraTranslations.getAbuAdelAyah(sNum, aNum);
+    if (aaCopy) {
+      bodyText = String(aaCopy).trim();
+      sourceLine = IqraTranslations.ATTRIBUTION;
+    }
   }
 
   var parts = ['Тафсир · ' + surahTitle + ' (' + sNum + ':' + aNum + ')'];
@@ -544,6 +625,7 @@ function toggleTafsirDisclosure(summaryEl, ev) {
   if (summaryEl && typeof summaryEl.setAttribute === 'function') {
     summaryEl.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
   }
+  if (nextOpen) ensureAbuAdelLoadedForDom();
   return nextOpen;
 }
 
@@ -576,10 +658,8 @@ function openQuranSplitTafsir(surah, ayah) {
   var aNum = parseInt(ayah, 10);
   if (!sNum || !aNum) return false;
   var tafsir = (typeof getTafsirForAyah === 'function') ? getTafsirForAyah(sNum, aNum) : null;
-  if (!tafsir || tafsir.status === 'placeholder' || !tafsir.tafsir_text ||
-      String(tafsir.tafsir_text).indexOf('Ин ша Аллах, здесь скоро появится тафсир') !== -1) {
-    return false;
-  }
+  var isPlaceholderSplit = !tafsir || tafsir.status === 'placeholder' || !tafsir.tafsir_text ||
+    String(tafsir.tafsir_text).indexOf('Ин ша Аллах, здесь скоро появится тафсир') !== -1;
 
   var shell = document.getElementById('quran-split-shell');
   var pane = document.getElementById('quran-split-pane');
@@ -594,10 +674,15 @@ function openQuranSplitTafsir(surah, ayah) {
     if (parsed[aNum - 1]) ayahInfo = parsed[aNum - 1];
   }
 
-  var scholarId = (tafsir.source && tafsir.source.scholar_id) ? tafsir.source.scholar_id : 'ibn_kathir';
-  var sourceLine = _buildTafsirSourceLine(tafsir);
-  var tabbedHtml = _buildTafsirTabbedHtml(tafsir, sNum, aNum, 'split');
+  var scholarId = isPlaceholderSplit ? 'abu_adel' : ((tafsir.source && tafsir.source.scholar_id) ? tafsir.source.scholar_id : 'ibn_kathir');
+  var sourceLine = isPlaceholderSplit
+    ? ((typeof IqraTranslations !== 'undefined' && IqraTranslations.ATTRIBUTION) || 'Абу Адель')
+    : _buildTafsirSourceLine(tafsir);
+  var tabbedHtml = isPlaceholderSplit
+    ? ('<div class="tafsir-abuadel-slot" data-abuadel-surah="' + sNum + '" data-abuadel-ayah="' + aNum + '">' + _buildAbuAdelBoxHtml(sNum, aNum, false) + '</div>')
+    : _buildTafsirTabbedHtml(tafsir, sNum, aNum, 'split');
   if (!tabbedHtml) return false;
+  if (typeof IqraTranslations !== 'undefined' && !IqraTranslations.isAbuAdelLoaded()) ensureAbuAdelLoadedForDom();
 
   var surahId = surahObj ? surahObj.id : ('q' + sNum);
   var ecoHtml = (typeof renderAyahEcosystemDetails === 'function')
@@ -623,8 +708,10 @@ function openQuranSplitTafsir(surah, ayah) {
     '<div class="qsp-foot">' +
       '<span class="tafsir-source">' + esc(sourceLine) + '</span>' +
       '<div class="tafsir-foot-actions">' +
-        '<button type="button" class="btn secondary" onclick="openTafsirReader(' + sNum + ',' + aNum + ')"><svg class="ico ico-sm"><use href="#i-eye"/></svg> На весь экран</button>' +
-        '<button type="button" class="btn secondary" onclick="openScholarInfo(\'' + escAttr(scholarId) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка</button>' +
+        (isPlaceholderSplit
+          ? '<button type="button" class="btn secondary" data-click=\'[["openSourcesTransparencyModal"]]\'><svg class="ico ico-sm"><use href="#i-info"/></svg> Источники</button>'
+          : '<button type="button" class="btn secondary" onclick="openTafsirReader(' + sNum + ',' + aNum + ')"><svg class="ico ico-sm"><use href="#i-eye"/></svg> На весь экран</button>' +
+            '<button type="button" class="btn secondary" onclick="openScholarInfo(\'' + escAttr(scholarId) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка</button>') +
       '</div>' +
     '</div>';
 
@@ -674,6 +761,7 @@ function toggleQuranSplitTafsir(surah, ayah) {
 async function loadAndShowAbuAdelTafsir(surah, ayah) {
   if (typeof IqraTranslations === 'undefined' || typeof IqraTranslations.loadAbuAdel !== 'function') return false;
   var doc = await IqraTranslations.loadAbuAdel();
+  _hydrateAbuAdelDom(!doc);
   if (!doc) {
     if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить толкование Абу Адель');
     return false;
@@ -682,22 +770,12 @@ async function loadAndShowAbuAdelTafsir(surah, ayah) {
   var txt = IqraTranslations.getAbuAdelAyah(s, a);
   var nodes = document.querySelectorAll('[data-anchor="tafsir-' + s + '-' + a + '"]');
   nodes.forEach(function (det) {
-    var body = det.querySelector('.tafsir-body');
-    var badge = det.querySelector('.tafsir-badge');
-    if (badge) badge.textContent = 'Абу Адель';
-    if (body && txt) {
-      body.innerHTML =
-        '<div class="tafsir-abuadel-box">' +
-          '<div class="tafsir-abuadel-head"><strong>Краткое толкование · Абу Адель</strong><span>Проверено по открытым сведениям ФСЭМ</span></div>' +
-          '<div class="tafsir-ru-body" lang="ru">' + esc(txt) + '</div>' +
-          '<div class="tafsir-source">' + esc(IqraTranslations.ATTRIBUTION) + '</div>' +
-        '</div>';
-    }
     det.open = true;
   });
   return !!txt;
 }
 
+window.ensureAbuAdelLoadedForDom = ensureAbuAdelLoadedForDom;
 window.loadAndShowAbuAdelTafsir = loadAndShowAbuAdelTafsir;
 window.toggleTafsirTab = toggleTafsirTab;
 window.toggleTafsirDisclosure = toggleTafsirDisclosure;

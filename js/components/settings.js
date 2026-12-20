@@ -19,6 +19,8 @@ function openSettings() {
   if (optAn) optAn.checked = state.settings.analytics !== false;
   document.querySelectorAll('#theme-seg button').forEach(b=>b.classList.toggle('active', b.dataset.themeOpt===state.settings.theme));
   document.querySelectorAll('#size-seg button').forEach(b=>b.classList.toggle('active', parseFloat(b.dataset.size)===state.settings.arSize));
+  var curTr = state.settings.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev';
+  document.querySelectorAll('#translator-seg button').forEach(b=>b.classList.toggle('active', b.dataset.translatorOpt===curTr));
   renderSettingsArchitecture();
   renderSmartReminderSettings();
   renderReminders();

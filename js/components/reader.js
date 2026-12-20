@@ -831,8 +831,8 @@ async function openRead(id, targetAyahIdx, dir) {
   var translatorBarHtml = item.type === 'surah'
     ? '<div class="read-sub-toolbar">' +
         '<div class="seg read-tr-seg" role="group" aria-label="Выбор перевода смыслов">' +
-          '<button type="button" class="' + (activeTr === 'kuliev' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","kuliev"]]\'>Э. Кулиев</button>' +
-          '<button type="button" class="' + (activeTr === 'abuadel' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","abuadel"]]\'>Абу Адель</button>' +
+          '<button type="button" data-translator-opt="kuliev" class="' + (activeTr === 'kuliev' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","kuliev"]]\'>Э. Кулиев</button>' +
+          '<button type="button" data-translator-opt="abuadel" class="' + (activeTr === 'abuadel' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","abuadel"]]\'>Абу Адель</button>' +
         '</div>' +
         '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-label="Режим полного погружения Дзен"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Дзен</button>' +
       '</div>'
@@ -1082,19 +1082,39 @@ function openBookmark(bmId) {
 function setReaderTranslator(trId) {
   if (typeof IqraTranslations === 'undefined') return Promise.resolve(false);
   var val = IqraTranslations.setActiveTranslator(trId);
+  var syncBtns = function (v) {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('[data-translator-opt]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-translator-opt') === v);
+    });
+  };
+  var refreshActiveView = function () {
+    var readModeEl = (typeof document !== 'undefined') ? document.getElementById('read-mode') : null;
+    if (readModeEl && readModeEl.classList.contains('active') && activeReadId) {
+      openRead(activeReadId, typeof currentAyahIdx === 'function' ? currentAyahIdx() : 0);
+      return;
+    }
+    var qdEl = (typeof document !== 'undefined') ? document.getElementById('screen-quran-detail') : null;
+    if (qdEl && qdEl.classList.contains('active') && typeof activeQuranId === 'string' && activeQuranId && typeof openQuran === 'function') {
+      openQuran(activeQuranId, (typeof activeQuranAyahIdx === 'number' && activeQuranAyahIdx >= 0) ? activeQuranAyahIdx : null, true, { restoreScroll: true });
+    }
+  };
+  syncBtns(val);
   if (val === 'abuadel' && !IqraTranslations.isAbuAdelLoaded()) {
     if (typeof showMarkToast === 'function') showMarkToast('Загрузка перевода Абу Адель…', 1800);
     return IqraTranslations.loadAbuAdel().then(function (doc) {
       if (!doc) {
         IqraTranslations.setActiveTranslator('kuliev');
+        syncBtns('kuliev');
         if (typeof showMarkToast === 'function') showMarkToast('Перевод временно недоступен офлайн');
         return false;
       }
-      if (activeReadId) openRead(activeReadId, typeof currentAyahIdx === 'function' ? currentAyahIdx() : 0);
+      refreshActiveView();
+      if (typeof showMarkToast === 'function') showMarkToast('Выбран перевод Абу Адель');
       return true;
     });
   }
-  if (activeReadId) openRead(activeReadId, typeof currentAyahIdx === 'function' ? currentAyahIdx() : 0);
+  refreshActiveView();
   if (typeof showMarkToast === 'function') {
     showMarkToast(val === 'abuadel' ? 'Выбран перевод Абу Адель' : 'Выбран перевод Э. Кулиева');
   }

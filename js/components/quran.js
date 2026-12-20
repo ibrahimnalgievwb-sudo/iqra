@@ -242,11 +242,20 @@ function _buildQuranDetailAyahHtml(item, a, idx) {
             '<div class="ayah-tr-body"><div class="read-ayah-tr">' + esc(a.tr) + '</div></div>' +
           '</details>'))
     : '';
+  var trnText = a.trn || '';
+  var trnMeta = '';
+  if (item.type === 'surah' && typeof IqraTranslations !== 'undefined' && IqraTranslations.getActiveTranslator() === 'abuadel') {
+    var aa = IqraTranslations.getAbuAdelAyah(item.number, idx + 1);
+    if (aa) {
+      trnText = aa;
+      trnMeta = '<div class="ayah-trn-attrib">Абу Адель · перевод и краткое толкование</div>';
+    }
+  }
   return '<div class="read-ayah ' + (item.type === 'ayat' ? 'ayat-mode' : '') + '" id="q-detail-ayah-' + idx + '" data-verse-key="' + escAttr(verseKey) + '" data-anchor="qdetail-ayah-' + escAttr(verseKey || ('idx-' + idx)) + '">' +
     '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
     '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '">' + esc(a.ar) + (item.type === 'surah' ? '\u00A0<span class="read-ayah-marker">' + ayahMarker(a.num) + '</span>' : '') + '</div>' +
     trPlaqueHtml +
-    '<div class="read-ayah-trn">' + esc(a.trn) + '</div>' +
+    '<div class="read-ayah-trn">' + trnMeta + esc(trnText) + '</div>' +
     getSmartTafsirHtml(item, idx + 1) +
     (typeof renderAyahEcosystemDetails === 'function' ? renderAyahEcosystemDetails('ayah:' + item.id + '#' + (idx + 1), { inReader: false }) : '') +
     '<div class="ayah-actions-row">' +
@@ -356,6 +365,15 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
       '</div>'
     : '';
 
+  var activeTr = (typeof IqraTranslations !== 'undefined') ? IqraTranslations.getActiveTranslator() : 'kuliev';
+  var translatorBarHtml = item.type === 'surah'
+    ? '<div class="read-sub-toolbar">' +
+        '<div class="seg read-tr-seg" role="group" aria-label="Выбор перевода смыслов">' +
+          '<button type="button" data-translator-opt="kuliev" class="' + (activeTr === 'kuliev' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","kuliev"]]\'>Э. Кулиев</button>' +
+          '<button type="button" data-translator-opt="abuadel" class="' + (activeTr === 'abuadel' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","abuadel"]]\'>Абу Адель</button>' +
+        '</div>' +
+      '</div>'
+    : '';
   el.innerHTML =
     '<div class="detail-hero">' +
       heroTopHtml +
@@ -370,6 +388,7 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
       '<button type="button" class="btn secondary" onclick="shareItem(\'quran\',\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
       (item.type === 'surah' ? '<button type="button" class="btn secondary qd-split-toggle-btn" id="qd-split-tafsir-btn" aria-expanded="false" data-click=\'[["toggleQuranSplitTafsir"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Тафсир</button>' : '') +
     '</div>' +
+    translatorBarHtml +
     '<button type="button" class="learned-toggle ' + (item.learned ? 'done' : '') + '" onclick="toggleQuranLearned(\'' + escAttr(item.id) + '\')">' +
       '<span class="lt-icon">' + (item.learned ? '<svg class="ico ico-sm"><use href="#i-check"/></svg>' : '<svg class="ico ico-sm"><use href="#i-book"/></svg>') + '</span>' +
       '<span class="lt-body">' +
@@ -385,6 +404,9 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + _qLinkify(esc(item.source), true) + '</div></div>' : '') +
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection('quran:' + item.id, { title: 'Связи в Умной книге', inReader: false }) : '') +
     transcriptionNote();
+  if (item.type === 'surah' && typeof ensureAbuAdelLoadedForDom === 'function') {
+    ensureAbuAdelLoadedForDom();
+  }
 
   showScreen('screen-quran-detail', showOpts);
   if (typeof window !== 'undefined' && window.innerWidth >= 768 && item.type === 'surah' && typeof openQuranSplitTafsir === 'function') {
