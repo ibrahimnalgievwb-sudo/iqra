@@ -74,7 +74,17 @@ function renderDuaList() {
     return;
   }
 
-  el.innerHTML = items.map(d => {
+  const adhkarNotice = (!q && (_duaFilter === 'all' || _duaFilter === 'protection'))
+    ? `<div class="adhkar-status-card">
+        <div class="adhkar-status-head"><svg class="ico ico-sm"><use href="#i-shield"/></svg><strong>Утренние и вечерние азкары</strong></div>
+        <div class="adhkar-status-desc">Отдельные комплексы ожидают ручной сверки конкретного издания и степени достоверности каждого хадиса по требованиям ФСЭМ. Непроверенные сборники не добавляются автоматически.</div>
+        <div class="adhkar-status-actions">
+          <button type="button" class="btn secondary btn-inline" data-click='[["switchTab","tasbih"]]'>Открыть тасбих</button>
+          <button type="button" class="btn secondary btn-inline" data-click='[["openSourcesPolicyModal"]]'>Политика источников</button>
+        </div>
+      </div>`
+    : '';
+  el.innerHTML = adhkarNotice + items.map(d => {
     const fav = isFavorite(d.id);
     const star = `<button type="button" class="star-btn ${fav?'active':''}" aria-label="${fav?'Убрать из избранного':'Добавить в избранное'}: ${escAttr(d.title)}" onclick="starClick(event,'${escAttr(d.id)}','dua')">${fav?'<svg class="ico"><use href="#i-star-filled"/></svg>':'<svg class="ico"><use href="#i-star"/></svg>'}</button>`;
     const learnedMark = d.learned ? `<span class="c-learned-mark" title="Выучено" aria-label="Выучено"><svg class="ico ico-sm"><use href="#i-check"/></svg></span>` : '';
@@ -130,6 +140,7 @@ function openDua(id, showOpts) {
       <span class="lt-body"><span class="lt-title">${d.learned?'Выучено':'Отметить как выучено'}</span><span class="lt-sub">${d.learned?'Нажми, чтобы снять отметку':'Изучи дуа и отметь'}</span></span>
     </button>
     ${d.source ? `<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">${_duaLinkify(esc(d.source), true)}</div></div>` : ''}
+    <div class="auth-inline-bar"><button type="button" class="btn secondary btn-inline" data-click="${escAttr(JSON.stringify([['openAuthenticityPassport', { entity: 'Дуа: ' + String(d.title || d.id), source: String(d.source || 'Реестр источников «Икра»'), kind: 'dua' }]]))}"><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник и проверка</button></div>
     ${typeof renderEcosystemSection === 'function' ? renderEcosystemSection('dua:' + d.id, { title: 'Связи в Умной книге' }) : ''}
     ${transcriptionNote()}
   `;

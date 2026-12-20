@@ -688,7 +688,10 @@ function openTextErrorReport(surah, ayah, kind) {
     '</div>' +
     '<div class="er-scroll">' +
       '<h2 class="er-title">Сообщить об ошибке</h2>' +
-      '<p class="er-sub">Фрагмент: <b>' + safeEsc(refLabel) + '</b>. Текст приводится по открытым источникам и не редактируется автоматически. Скопируйте отчёт или отправьте его на почту.</p>' +
+      '<p class="er-sub">Фрагмент: <b>' + safeEsc(refLabel) + '</b>. Во избежание ложных сообщений укажите точный <b>далиль</b> (источник, том/страницу или номер). Текст не редактируется автоматически.</p>' +
+      '<div class="auth-pass-actions">' +
+        '<button type="button" class="btn primary" data-click="' + safeEsc(JSON.stringify([['openErrorReportForm', { entity: refLabel, source: 'Тафсир / текст Корана', kind: kindStr }]])) + '">Заполнить форму с далилем</button>' +
+      '</div>' +
       '<div class="er-form">' +
         '<label class="er-label" for="ter-issue-kind">Тип неточности</label>' +
         '<select id="ter-issue-kind" class="er-select">' +
@@ -697,11 +700,11 @@ function openTextErrorReport(surah, ayah, kind) {
           '<option value="Арабский текст или огласовки">Арабский текст или огласовки</option>' +
           '<option value="Проблема отображения">Проблема отображения на экране</option>' +
         '</select>' +
-        '<label class="er-label" for="ter-comment">Комментарий (необязательно)</label>' +
-        '<textarea id="ter-comment" class="er-textarea" rows="3" maxlength="600" placeholder="Укажите проблемную фразу или деталь…"></textarea>' +
+        '<label class="er-label" for="ter-comment">Далиль и описание расхождения</label>' +
+        '<textarea id="ter-comment" class="er-textarea" rows="3" maxlength="600" placeholder="Укажите источник (том, стр., №) и проблемную фразу…"></textarea>' +
       '</div>' +
       '<div class="er-actions">' +
-        '<button type="button" class="btn" id="ter-copy-btn" data-click=\'[["copyTextErrorReport"]]\'><svg class="ico ico-sm"><use href="#i-copy"/></svg> Скопировать отчёт</button>' +
+        '<button type="button" class="btn secondary" id="ter-copy-btn" data-click=\'[["copyTextErrorReport"]]\'><svg class="ico ico-sm"><use href="#i-copy"/></svg> Скопировать отчёт</button>' +
         '<a class="btn secondary er-mail-link" href="' + mailHref + '">Отправить по email</a>' +
       '</div>' +
     '</div>' +
@@ -732,14 +735,14 @@ function openSourcesTransparencyModal() {
       '<p class="er-sub">Религиозные тексты в приложении «Икра» публикуются дословно из открытых проверенных изданий и проходят автоматическую проверку целостности.</p>' +
       '<div class="sources-modal-list">' +
         '<div class="sources-modal-item"><b>Священный Коран (арабский)</b><span>Мединский мусхаф (Хафс ‘ан ‘Асым / Tanzil Uthmani) и разметка таджвида Hafs V4. Защита по ст. 3.1 ФЗ-114.</span></div>' +
-        '<div class="sources-modal-item"><b>Перевод смыслов Корана</b><span>Прямой перевод смыслов Э. Кулиева. Текст не редактируется и не пересказывается ИИ.</span></div>' +
-        '<div class="sources-modal-item"><b>Тафсир Ибн Касира</b><span>Две независимые вкладки: русский текст по открытой публикации quran-online.ru (суры 3–8 исключены; 20:68 в подготовке) и арабский оригинал «Тафсир аль-Куран аль-Азим» (Quran.com / KSU). Материалы из федерального списка ограниченных изданий строго исключены.</span></div>' +
-        '<div class="sources-modal-item"><b>Сборники хадисов и дуа</b><span>Сборники аль-Бухари, Муслима, Абу Дауда, ат-Тирмизи, ан-Насаи, Ибн Маджи с указанием источника у каждого приведённого текста.</span></div>' +
-        '<div class="sources-modal-item"><b>Аудио-декламация Корана</b><span>Чтец Мишари Рашид аль-Афаси (риваят Хафс ‘ан ‘Асым). Воспроизведение потоково с внешнего CDN (api.alquran.cloud / cdn.islamic.network) при наличии сети; учёт правообладателя и статуса источников ведётся в реестре политики источников.</span></div>' +
+        '<div class="sources-modal-item"><b>Перевод смыслов Корана</b><span>Прямой перевод смыслов Э. Кулиева (базовый) и по выбору перевод с кратким толкованием Абу Адель (114 сур, дословно). Тексты не редактируются ИИ.</span></div>' +
+        '<div class="sources-modal-item"><b>Тафсир Ибн Касира</b><span>Две независимые вкладки: русский текст по открытой публикации quran-online.ru (суры 3–8 исключены; 20:68 в подготовке) и арабский оригинал «Тафсир аль-Куран аль-Азим» (Quran.com / KSU). На остальных сурах доступно краткое толкование Абу Адель.</span></div>' +
+        '<div class="sources-modal-item"><b>Сборники хадисов и дуа</b><span>Сборники аль-Бухари, Муслима, Абу Дауда, ат-Тирмизи, ан-Насаи, Ибн Маджи с дословным дополнением «Сахих аль-Бухари» и указанием источника у каждого текста.</span></div>' +
+        '<div class="sources-modal-item"><b>Аудио-декламация Корана</b><span>Проверенные чтецы Мишари аль-Афаси, Махмуд Халиль аль-Хусари и Мухаммад Сиддик аль-Миншави (риваят Хафс ‘ан ‘Асым). Скорость строго 1.0× для сохранения таджвида.</span></div>' +
       '</div>' +
       '<div class="er-actions">' +
         '<a class="btn secondary er-mail-link" href="./privacy.html">Политика конфиденциальности</a>' +
-        '<button type="button" class="btn secondary" data-click=\'[["openTextErrorReport",0,0,"app"]]\'>Сообщить об ошибке</button>' +
+        '<button type="button" class="btn secondary" data-click=\'[["openErrorReportForm"]]\'>Сообщить с далилем</button>' +
       '</div>' +
     '</div>' +
     '<div class="sm-actions">' +
@@ -793,6 +796,172 @@ function openInstallGuideModal() {
   bg.classList.add('active');
 }
 
+var _shareAyahCtx = { itemId: '', ayahIdx: 0, ratio: '9:16' };
+var _SHARE_RATIOS = {
+  '9:16': { w: 1080, h: 1920, label: '9:16 Stories' },
+  '1:1': { w: 1080, h: 1080, label: '1:1 Квадрат' },
+  '16:9': { w: 1600, h: 900, label: '16:9 Экран' }
+};
+
+function _wrapCanvasText(ctx, text, maxWidth, maxLines) {
+  var words = String(text || '').split(/\s+/).filter(Boolean);
+  var lines = [];
+  var line = '';
+  for (var i = 0; i < words.length; i++) {
+    var test = line ? (line + ' ' + words[i]) : words[i];
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = words[i];
+      if (maxLines && lines.length >= maxLines - 1) break;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  if (maxLines && lines.length > maxLines) lines.length = maxLines;
+  return lines;
+}
+
+function _getAyahShareData(itemId, ayahIdx) {
+  var item = typeof getQuranById === 'function' ? getQuranById(itemId) : null;
+  if (!item) return null;
+  var ayahs = typeof parseAyahs === 'function' ? parseAyahs(item) : [];
+  var a = ayahs[ayahIdx];
+  if (!a) return null;
+  var trn = a.trn || '';
+  var attrib = 'Перевод смыслов: Э. Кулиев';
+  if (item.type === 'surah' && typeof IqraTranslations !== 'undefined' && IqraTranslations.getActiveTranslator() === 'abuadel') {
+    var aa = IqraTranslations.getAbuAdelAyah(item.number, ayahIdx + 1);
+    if (aa) { trn = aa; attrib = 'Перевод: Абу Адель'; }
+  }
+  var label = item.type === 'surah'
+    ? ('Сура «' + (item.title || 'Коран') + '» · аят ' + (a.num || (ayahIdx + 1)))
+    : ((item.title || 'Коран') + (item.number ? (' · ' + item.number) : ''));
+  return { item: item, ayah: a, trn: trn, attrib: attrib, label: label };
+}
+
+function _generateAyahPosterBlob(itemId, ayahIdx, ratioKey) {
+  return new Promise(function (resolve) {
+    var d = _getAyahShareData(itemId, ayahIdx);
+    if (!d || typeof document === 'undefined') { resolve(null); return; }
+    var spec = _SHARE_RATIOS[ratioKey] || _SHARE_RATIOS['9:16'];
+    var W = spec.w, H = spec.h;
+    var canvas = document.createElement('canvas');
+    if (!canvas || !canvas.getContext) { resolve(null); return; }
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) { resolve(null); return; }
+
+    ctx.fillStyle = '#0B0A08';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(212,175,55,0.48)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(42, 42, W - 84, H - 84);
+    ctx.textAlign = 'center';
+
+    var padX = Math.round(W * 0.1);
+    var maxW = W - padX * 2;
+    var y = Math.round(H * 0.14);
+
+    // Правило: для отдельного/серединного аята приводим Истиазу (16:98), не Басмалу
+    ctx.fillStyle = '#D4AF37';
+    ctx.font = '400 ' + Math.round(Math.min(W, H) * 0.036) + 'px "Amiri Quran", serif';
+    ctx.fillText('أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ', W / 2, y);
+    y += Math.round(H * 0.09);
+
+    ctx.fillStyle = '#F7F4EC';
+    var arFs = Math.round(Math.min(W, H) * (ratioKey === '16:9' ? 0.056 : 0.054));
+    ctx.font = '400 ' + arFs + 'px "Amiri Quran", serif';
+    var arLines = _wrapCanvasText(ctx, d.ayah.ar, maxW, ratioKey === '16:9' ? 3 : 6);
+    arLines.forEach(function (ln) { ctx.fillText(ln, W / 2, y); y += Math.round(arFs * 1.65); });
+
+    y += Math.round(H * 0.03);
+    ctx.fillStyle = '#D8D1C2';
+    var trFs = Math.round(Math.min(W, H) * (ratioKey === '16:9' ? 0.031 : 0.032));
+    ctx.font = '500 ' + trFs + 'px "Inter", sans-serif';
+    var trnClean = String(d.trn || '').trim();
+    var trnQuoted = trnClean.indexOf('«') !== -1 ? trnClean : ('«' + trnClean.replace(/^[«"“]+|[»"”]+$/g, '') + '»');
+    var trLines = _wrapCanvasText(ctx, trnQuoted, maxW, ratioKey === '16:9' ? 3 : 8);
+    trLines.forEach(function (ln) { ctx.fillText(ln, W / 2, y); y += Math.round(trFs * 1.48); });
+
+    var footY = H - Math.round(H * 0.11);
+    ctx.fillStyle = '#F2D06B';
+    ctx.font = '700 ' + Math.round(Math.min(W, H) * 0.026) + 'px "Inter", sans-serif';
+    ctx.fillText(d.label, W / 2, footY - Math.round(H * 0.035));
+    ctx.fillStyle = '#B8B1A3';
+    ctx.font = '500 ' + Math.round(Math.min(W, H) * 0.02) + 'px "Inter", sans-serif';
+    ctx.fillText(d.attrib + ' · Iqra | e-iqra.ru', W / 2, footY);
+
+    if (canvas.toBlob) canvas.toBlob(function (b) { resolve(b || null); }, 'image/png');
+    else resolve(null);
+  });
+}
+
+function setSharePosterRatio(ratioKey) {
+  if (!_SHARE_RATIOS[ratioKey]) return;
+  _shareAyahCtx.ratio = ratioKey;
+  document.querySelectorAll('.share-ratio-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-ratio') === ratioKey);
+  });
+  var meta = document.getElementById('share-ratio-meta');
+  if (meta) meta.textContent = _SHARE_RATIOS[ratioKey].w + ' × ' + _SHARE_RATIOS[ratioKey].h + ' px';
+}
+
+function openAyahShareStudio(itemId, ayahIdx) {
+  var d = _getAyahShareData(itemId, ayahIdx);
+  if (!d) return;
+  _shareAyahCtx = { itemId: String(itemId), ayahIdx: parseInt(ayahIdx, 10) || 0, ratio: _shareAyahCtx.ratio || '9:16' };
+  var r = _shareAyahCtx.ratio;
+  var safeEsc = typeof esc === 'function' ? esc : function (s) { return String(s || ''); };
+  var ratioBtns = Object.keys(_SHARE_RATIOS).map(function (k) {
+    return '<button type="button" class="filter-chip share-ratio-btn' + (k === r ? ' active' : '') + '" data-ratio="' + k + '" data-click=\'[["setSharePosterRatio","' + k + '"]]\'>' + safeEsc(_SHARE_RATIOS[k].label) + '</button>';
+  }).join('');
+  var html =
+    '<div class="auth-passport">' +
+      '<div class="modal-h"><h3>Карточка аята</h3><button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>' +
+      '<div class="share-preview-card">' +
+        '<div class="share-preview-istiaza ar-font" dir="rtl">أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ</div>' +
+        '<div class="share-preview-ar ar-font" dir="rtl">' + safeEsc(d.ayah.ar) + '</div>' +
+        '<div class="share-preview-trn">' + safeEsc(String(d.trn || '').trim().indexOf('«') !== -1 ? String(d.trn || '').trim() : ('«' + String(d.trn || '').replace(/^[«"“]+|[»"”]+$/g, '') + '»')) + '</div>' +
+        '<div class="share-preview-foot">' + safeEsc(d.label) + ' · ' + safeEsc(d.attrib) + '</div>' +
+      '</div>' +
+      '<div class="share-ratio-row">' + ratioBtns + '</div>' +
+      '<div id="share-ratio-meta" class="auth-fine">' + _SHARE_RATIOS[r].w + ' × ' + _SHARE_RATIOS[r].h + ' px</div>' +
+      '<div class="auth-pass-actions">' +
+        '<button type="button" class="btn primary" data-click=\'[["shareAyahPosterCard"]]\'>Отправить PNG</button>' +
+        '<button type="button" class="btn secondary" data-click=\'[["downloadAyahPosterCard"]]\'>Скачать PNG</button>' +
+        '<button type="button" class="btn secondary" data-click=\'[["copyAyah","' + String(itemId).replace(/[^a-zA-Z0-9_-]/g, '') + '",' + _shareAyahCtx.ayahIdx + ']]\'>Скопировать текст</button>' +
+      '</div>' +
+    '</div>';
+  if (typeof showModal === 'function') showModal(html, { variant: 'sheet' });
+}
+
+async function downloadAyahPosterCard() {
+  var blob = await _generateAyahPosterBlob(_shareAyahCtx.itemId, _shareAyahCtx.ayahIdx, _shareAyahCtx.ratio);
+  if (blob && _triggerPngDownload(blob)) {
+    if (typeof showMarkToast === 'function') showMarkToast('Карточка аята сохранена');
+    return true;
+  }
+  copyAyah(_shareAyahCtx.itemId, _shareAyahCtx.ayahIdx);
+  return false;
+}
+
+async function shareAyahPosterCard() {
+  var blob = await _generateAyahPosterBlob(_shareAyahCtx.itemId, _shareAyahCtx.ayahIdx, _shareAyahCtx.ratio);
+  if (blob && typeof File === 'function' && navigator.share) {
+    try {
+      var f = new File([blob], 'iqra-ayah.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: 'Iqra | Читай' });
+        return true;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return false;
+    }
+  }
+  return downloadAyahPosterCard();
+}
+
 window.copyAyah = copyAyah;
 window.copyLibraryItem = copyLibraryItem;
 window.copyToClipboard = copyToClipboard;
@@ -808,3 +977,7 @@ window.openTextErrorReport = openTextErrorReport;
 window.copyTextErrorReport = copyTextErrorReport;
 window.openSourcesTransparencyModal = openSourcesTransparencyModal;
 window.openInstallGuideModal = openInstallGuideModal;
+window.openAyahShareStudio = openAyahShareStudio;
+window.setSharePosterRatio = setSharePosterRatio;
+window.shareAyahPosterCard = shareAyahPosterCard;
+window.downloadAyahPosterCard = downloadAyahPosterCard;

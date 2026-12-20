@@ -1,5 +1,5 @@
 const SW_VERSION   = 'iqra-v499'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = '764a8ced60fa';
+const BUILD_HASH   = '27b2ec1aa954';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -34,6 +34,7 @@ const PRECACHE_STATIC = [
   './js/core/tafsir-refs.js',
   './js/core/nav-stack.js',
   './js/core/tooltip.js',
+  './js/core/srs.js',
   './js/architecture.js',
   './js/smart-reminders.js',
   './js/retention-scheduler.js',
@@ -66,6 +67,7 @@ const PRECACHE_STATIC = [
   './js/components/widgets.js',
   './js/components/onboarding.js',
   './js/components/ui-kit.js',
+  './js/components/authenticity.js',
   './assets/fonts/amiri-quran-full.ttf',
   './assets/fonts/uthmanic-hafs-v18.woff2',
   './assets/fonts/amiri-quran-arabic.woff2',
@@ -177,6 +179,16 @@ self.addEventListener('fetch', (event) => {
 
   if (url.hostname === 'api.alquran.cloud' || url.hostname === 'api.quran.foundation') {
     event.respondWith(networkFirst(req));
+    return;
+  }
+
+  if (url.hostname === 'cdn.islamic.network' && url.pathname.indexOf('/quran/audio/') !== -1) {
+    event.respondWith((async () => {
+      const cache = await caches.open('iqra-audio-v1');
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      return fetch(req);
+    })());
     return;
   }
 

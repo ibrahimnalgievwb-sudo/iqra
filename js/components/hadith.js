@@ -6,6 +6,42 @@
    ============================================================ */
 
 var _hadithFilter = 'all';
+var _extraHadithsLoading = false;
+var _extraHadithsDone = false;
+
+function ensureExtraHadithsLoaded() {
+  if (_extraHadithsDone || _extraHadithsLoading) return Promise.resolve(false);
+  if (typeof fetch !== 'function') return Promise.resolve(false);
+  _extraHadithsLoading = true;
+  var url = (typeof iqraResolveUrl === 'function')
+    ? iqraResolveUrl('data/hadiths_extra.json')
+    : './data/hadiths_extra.json';
+  return fetch(url)
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (doc) {
+      _extraHadithsLoading = false;
+      _extraHadithsDone = true;
+      if (!doc || !Array.isArray(doc.hadiths) || typeof state === 'undefined' || !state) return false;
+      if (!Array.isArray(state.hadiths)) state.hadiths = [];
+      var seen = {};
+      state.hadiths.forEach(function (x) { if (x && x.id) seen[x.id] = true; });
+      var added = 0;
+      doc.hadiths.forEach(function (h) {
+        if (h && h.id && !seen[h.id]) {
+          state.hadiths.push(Object.assign({}, h, { learned: false }));
+          seen[h.id] = true;
+          added++;
+        }
+      });
+      if (added > 0) renderHadithList();
+      return added > 0;
+    })
+    .catch(function (err) {
+      _extraHadithsLoading = false;
+      if (typeof console !== 'undefined' && console.warn) console.warn('[HadithsExtra]', err && err.message);
+      return false;
+    });
+}
 
 function _hadithPreview(text, isArabic) {
   if (isArabic) {
@@ -43,6 +79,7 @@ function _hadithMatchesFilter(h, filterKey) {
 function renderHadithList() {
   const el = document.getElementById('library-hadith-list');
   if (!el) return;
+  if (!_extraHadithsDone && !_extraHadithsLoading) ensureExtraHadithsLoaded();
   if (!state.hadiths.length) {
     el.innerHTML = (typeof renderEmptyStateHtml === 'function')
       ? renderEmptyStateHtml({ icon: '#i-scroll', title: 'Пока нет хадисов', subtitle: 'Тексты появятся после загрузки базы.' })
@@ -132,6 +169,7 @@ function openHadith(id, showOpts) {
       <span class="lt-body"><span class="lt-title">${h.learned?'Изучено':'Отметить как изученный'}</span><span class="lt-sub">${h.learned?'Нажми, чтобы снять отметку':'Изучи хадис и отметь'}</span></span>
     </button>
     ${h.source ? `<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">${_hadithLinkify(esc(h.source), true)}</div></div>` : ''}
+    <div class="auth-inline-bar"><button type="button" class="btn secondary btn-inline" data-click="${escAttr(JSON.stringify([['openAuthenticityPassport', { entity: 'Хадис: ' + String(h.title || h.id), source: String(h.source || 'Сахих / Хасан'), grade: String(h.grade || ''), kind: 'hadith' }]]))}"><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник и проверка</button></div>
     ${typeof renderEcosystemSection === 'function' ? renderEcosystemSection('hadith:' + h.id, { title: 'Связи в Умной книге' }) : ''}
     ${transcriptionNote()}
   `;
@@ -160,3 +198,4 @@ function goHadithList() {
 }
 
 window.setHadithFilter = setHadithFilter;
+window.ensureExtraHadithsLoaded = ensureExtraHadithsLoaded;

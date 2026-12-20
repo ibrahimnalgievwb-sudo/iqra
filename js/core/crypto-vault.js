@@ -403,6 +403,9 @@
       quranProgress: mergeQuranProgress(localSnap.quranProgress, incomingSnap.quranProgress),
       favorites: mergeStringListsUnion(localSnap.favorites, incomingSnap.favorites),
       bookmarks: mergeBookmarks(localSnap.bookmarks, incomingSnap.bookmarks),
+      errorReports: (Array.isArray(localSnap.errorReports) && localSnap.errorReports.length ? localSnap.errorReports : (Array.isArray(incomingSnap.errorReports) ? incomingSnap.errorReports : [])).slice(0, 20),
+      srsCards: Object.assign({}, incomingSnap.srsCards || {}, localSnap.srsCards || {}),
+      tadabburNotes: Object.assign({}, incomingSnap.tadabburNotes || {}, localSnap.tadabburNotes || {}),
       migrations: Object.assign({}, incomingSnap.migrations || {}, localSnap.migrations || {})
     };
   }

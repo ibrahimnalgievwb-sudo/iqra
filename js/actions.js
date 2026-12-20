@@ -65,7 +65,16 @@
     'openBookmark', 'removeBookmark', 'openDay', 'shiftMonth',
     'dismissScreenGuide', 'openScholarInfo',
     'toggleSearchMoreFilters', 'openPathFromGlobalSearch', 'searchOpen',
-    'showAllSearchResults', 'openTafsirFromSearch', 'openReadFromSearch'
+    'showAllSearchResults', 'openTafsirFromSearch', 'openReadFromSearch',
+    'openAuthenticityPassport', 'openErrorReportForm', 'submitErrorReport',
+    'copyErrorReport', 'deleteErrorReport', 'openErrorReportsList', 'openSourcesPolicyModal',
+    'openAudioOptionsSheet', 'setAudioReciter', 'setAudioPauseSec',
+    'applyAudioRangeLoop', 'clearAudioRangeLoop', 'cacheCurrentSurahAudio', 'clearSurahAudioCache',
+    'loadAndShowAbuAdelTafsir', 'setReaderTranslator', 'toggleZenReader',
+    'openWaqfInfo', 'openTadabburNote', 'saveTadabburNote', 'deleteTadabburNote',
+    'setMemorizeMaskMode', 'rateMemorizeCard', 'toggleMemorizeVoiceRecord',
+    'playMemorizeVoiceCheck', 'playMemorizeQariRef',
+    'setSharePosterRatio', 'openAyahShareStudio', 'shareAyahPosterCard', 'downloadAyahPosterCard'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

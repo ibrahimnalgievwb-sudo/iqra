@@ -231,25 +231,34 @@ function getSmartTafsirHtml(item, ayahNum) {
   if (!surah || !ayah) return '';
 
   var tafsir = (typeof getTafsirForAyah === 'function') ? getTafsirForAyah(surah, ayah) : null;
-  if (!tafsir) return '';
-
-  var isPlaceholder = tafsir.status === 'placeholder' || !tafsir.tafsir_text ||
+  var isPlaceholder = !tafsir || tafsir.status === 'placeholder' || !tafsir.tafsir_text ||
     String(tafsir.tafsir_text).indexOf('Ин ша Аллах, здесь скоро появится тафсир') !== -1;
+
   if (isPlaceholder) {
+    var aaText = (typeof IqraTranslations !== 'undefined' && IqraTranslations.isAbuAdelLoaded())
+      ? IqraTranslations.getAbuAdelAyah(surah, ayah)
+      : '';
+    var aaBody = aaText
+      ? '<div class="tafsir-abuadel-box">' +
+          '<div class="tafsir-abuadel-head"><strong>Краткое толкование · Абу Адель</strong><span>Проверено по открытым сведениям ФСЭМ</span></div>' +
+          '<div class="tafsir-ru-body" lang="ru">' + esc(aaText) + '</div>' +
+          '<div class="tafsir-source">' + esc(IqraTranslations.ATTRIBUTION) + '</div>' +
+        '</div>'
+      : '<div class="tafsir-placeholder-box">' +
+          '<div class="tafsir-placeholder-title">Краткое толкование (Абу Адель)</div>' +
+          '<div class="tafsir-placeholder-desc">Для этого аята отсутствует русский том Ибн Касира. Вы можете открыть дословный перевод и краткое толкование Абу Аделя (114 сур).</div>' +
+          '<div class="spacer-sm"></div>' +
+          '<button type="button" class="btn secondary btn-inline" data-click=\'[["loadAndShowAbuAdelTafsir",' + Number(surah) + ',' + Number(ayah) + ']]\'>Показать толкование Абу Адель</button>' +
+        '</div>';
     return '<details class="tafsir-card tafsir-placeholder" data-anchor="tafsir-' + Number(surah) + '-' + Number(ayah) + '">' +
       '<summary class="tafsir-summary" aria-expanded="false" onclick="toggleTafsirDisclosure(this,event)">' +
         '<span class="tafsir-arrow" aria-hidden="true"></span>' +
         '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg>' +
-        '<span class="tafsir-summary-label">Тафсир</span>' +
-        '<span class="tafsir-badge placeholder">В подготовке</span>' +
+        '<span class="tafsir-summary-label">Толкование</span>' +
+        '<span class="tafsir-badge placeholder">' + (aaText ? 'Абу Адель' : 'По запросу') + '</span>' +
         '<span class="tafsir-state-hint" aria-hidden="true"></span>' +
       '</summary>' +
-      '<div class="tafsir-body">' +
-        '<div class="tafsir-placeholder-box">' +
-          '<div class="tafsir-placeholder-title">Ин ша Аллах, здесь скоро появится тафсир</div>' +
-          '<div class="tafsir-placeholder-desc">Для этого аята проверенный текст тафсира пока не опубликован или исключён по требованиям к изданиям.</div>' +
-        '</div>' +
-      '</div>' +
+      '<div class="tafsir-body">' + aaBody + '</div>' +
     '</details>';
   }
 
@@ -550,9 +559,11 @@ function closeQuranSplitTafsir() {
   if (typeof document === 'undefined') return false;
   var shell = document.getElementById('quran-split-shell');
   var pane = document.getElementById('quran-split-pane');
+  var backdrop = document.getElementById('quran-split-backdrop');
   var body = document.getElementById('quran-split-pane-body');
   if (shell && shell.classList) shell.classList.remove('has-split-tafsir');
   if (pane) pane.hidden = true;
+  if (backdrop) backdrop.hidden = true;
   if (body) body.innerHTML = '';
   _activeSplitTafsirCtx = { surah: 0, ayah: 0 };
   _syncSplitTafsirToggleBtn(false);
@@ -618,6 +629,8 @@ function openQuranSplitTafsir(surah, ayah) {
     '</div>';
 
   pane.hidden = false;
+  var backdrop = document.getElementById('quran-split-backdrop');
+  if (backdrop) backdrop.hidden = false;
   if (shell.classList) shell.classList.add('has-split-tafsir');
   body.scrollTop = 0;
   _activeSplitTafsirCtx = { surah: sNum, ayah: aNum };
@@ -658,6 +671,34 @@ function toggleQuranSplitTafsir(surah, ayah) {
   return false;
 }
 
+async function loadAndShowAbuAdelTafsir(surah, ayah) {
+  if (typeof IqraTranslations === 'undefined' || typeof IqraTranslations.loadAbuAdel !== 'function') return false;
+  var doc = await IqraTranslations.loadAbuAdel();
+  if (!doc) {
+    if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить толкование Абу Адель');
+    return false;
+  }
+  var s = Number(surah), a = Number(ayah);
+  var txt = IqraTranslations.getAbuAdelAyah(s, a);
+  var nodes = document.querySelectorAll('[data-anchor="tafsir-' + s + '-' + a + '"]');
+  nodes.forEach(function (det) {
+    var body = det.querySelector('.tafsir-body');
+    var badge = det.querySelector('.tafsir-badge');
+    if (badge) badge.textContent = 'Абу Адель';
+    if (body && txt) {
+      body.innerHTML =
+        '<div class="tafsir-abuadel-box">' +
+          '<div class="tafsir-abuadel-head"><strong>Краткое толкование · Абу Адель</strong><span>Проверено по открытым сведениям ФСЭМ</span></div>' +
+          '<div class="tafsir-ru-body" lang="ru">' + esc(txt) + '</div>' +
+          '<div class="tafsir-source">' + esc(IqraTranslations.ATTRIBUTION) + '</div>' +
+        '</div>';
+    }
+    det.open = true;
+  });
+  return !!txt;
+}
+
+window.loadAndShowAbuAdelTafsir = loadAndShowAbuAdelTafsir;
 window.toggleTafsirTab = toggleTafsirTab;
 window.toggleTafsirDisclosure = toggleTafsirDisclosure;
 window.openTafsirReader = openTafsirReader;

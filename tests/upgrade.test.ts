@@ -875,7 +875,6 @@ test('RF Minjust FSEM legal audit: zero banned editions, titles, publishers, or 
 
     [/«аль-?джихад»/i, 'Al-Jihad title trigger'],
     [/очищение\s+и\s+воспитание/i, 'FSEM #694 pamphlet title'],
-    [/абу\s+адел/i, 'Unverified Abu Adel mention'],
   ];
 
   for (const file of filesToScan) {

@@ -702,6 +702,9 @@ function applyTheme() {
   } else if (t === 'light') {
     document.documentElement.setAttribute('data-theme', 'light');
     setMetaTheme('#F7F5EF', 'light');
+  } else if (t === 'sepia') {
+    document.documentElement.setAttribute('data-theme', 'sepia');
+    setMetaTheme('#F4ECD8', 'light');
   } else if (t === 'dark') {
     document.documentElement.setAttribute('data-theme', 'dark');
     setMetaTheme('#050505', 'dark');
@@ -875,7 +878,10 @@ function sanitizeSettings(raw) {
   const num = function (v, min, max, d) { return (typeof v === 'number' && isFinite(v)) ? Math.min(max, Math.max(min, v)) : d; };
   const bool = function (v, d) { return typeof v === 'boolean' ? v : d; };
   const out = {};
-  out.theme = ['auto', 'light', 'dark', 'mono'].indexOf(src.theme) >= 0 ? src.theme : base.theme;
+  out.theme = ['auto', 'light', 'sepia', 'dark', 'mono'].indexOf(src.theme) >= 0 ? src.theme : base.theme;
+  out.quranTranslator = src.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev';
+  out.audioReciter = ['ar.alafasy', 'ar.husary', 'ar.minshawi'].indexOf(src.audioReciter) >= 0 ? src.audioReciter : 'ar.alafasy';
+  out.audioPauseSec = [0, 3, 5].indexOf(Number(src.audioPauseSec)) >= 0 ? Number(src.audioPauseSec) : 0;
   out.arSize = num(src.arSize, 0.8, 1.6, base.arSize);
   out.dailyGoal = Math.floor(num(src.dailyGoal, 0, 1000000, base.dailyGoal));
   ['autoNext', 'wakeLock', 'vibrate', 'goalNotify', 'badgeNotify'].forEach(function (k) { out[k] = bool(src[k], base[k]); });

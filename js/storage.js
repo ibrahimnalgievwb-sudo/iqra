@@ -153,6 +153,9 @@ function serializeCompactState(appState) {
     quranProgress: mergedProgress,
     favorites: Array.isArray(st.favorites) ? st.favorites : [],
     bookmarks: Array.isArray(st.bookmarks) ? st.bookmarks : [],
+    errorReports: Array.isArray(st.errorReports) ? st.errorReports.slice(0, 20) : [],
+    srsCards: (st.srsCards && typeof st.srsCards === 'object' && !Array.isArray(st.srsCards)) ? st.srsCards : {},
+    tadabburNotes: (st.tadabburNotes && typeof st.tadabburNotes === 'object' && !Array.isArray(st.tadabburNotes)) ? st.tadabburNotes : {},
     migrations: st.migrations || {},
     updatedAt: Date.now()
   };
@@ -414,6 +417,9 @@ function load() {
   s.migrations = s.migrations && typeof s.migrations === 'object' ? s.migrations : {};
   s.favorites = Array.isArray(s.favorites) ? s.favorites : [];
   s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks : [];
+  s.errorReports = Array.isArray(s.errorReports) ? s.errorReports.slice(0, 20) : [];
+  s.srsCards = (s.srsCards && typeof s.srsCards === 'object' && !Array.isArray(s.srsCards)) ? s.srsCards : {};
+  s.tadabburNotes = (s.tadabburNotes && typeof s.tadabburNotes === 'object' && !Array.isArray(s.tadabburNotes)) ? s.tadabburNotes : {};
 
   // Миграция устаревшего полного массива s.quran -> компактный quranProgress + свежая гидратация из DEFAULT_QURAN
   var extractedProgress = {};

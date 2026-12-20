@@ -1924,6 +1924,56 @@ function openUiKit() {
 }
 window.openUiKit = openUiKit;
 
+var _authLoadPromise = null;
+function _ensureAuthenticityLoaded() {
+  if (typeof window !== 'undefined' && typeof window.__iqraAuthValidate === 'function') {
+    return Promise.resolve(true);
+  }
+  if (_authLoadPromise) return _authLoadPromise;
+  _authLoadPromise = _loadOptionalScript('./js/components/authenticity.js')
+    .then(function () {
+      _authLoadPromise = null;
+      return typeof window.__iqraAuthValidate === 'function';
+    })
+    .catch(function (err) {
+      _authLoadPromise = null;
+      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить форму проверки', 3000);
+      if (typeof console !== 'undefined' && console.warn) console.warn('[Auth]', err && err.message);
+      return false;
+    });
+  return _authLoadPromise;
+}
+function _lazyAuthCall(fnName, arg) {
+  return _ensureAuthenticityLoaded().then(function (ok) {
+    if (ok && typeof window[fnName] === 'function') return window[fnName](arg);
+    return false;
+  });
+}
+function openAuthenticityPassport(ctx) {
+  return typeof window.__iqraAuthValidate === 'function'
+    ? window.openAuthenticityPassport(ctx)
+    : _lazyAuthCall('openAuthenticityPassport', ctx);
+}
+function openErrorReportForm(ctx) {
+  return typeof window.__iqraAuthValidate === 'function'
+    ? window.openErrorReportForm(ctx)
+    : _lazyAuthCall('openErrorReportForm', ctx);
+}
+function openSourcesPolicyModal() {
+  return typeof window.__iqraAuthValidate === 'function'
+    ? window.openSourcesPolicyModal()
+    : _lazyAuthCall('openSourcesPolicyModal');
+}
+function openErrorReportsList() {
+  return typeof window.__iqraAuthValidate === 'function'
+    ? window.openErrorReportsList()
+    : _lazyAuthCall('openErrorReportsList');
+}
+window.openAuthenticityPassport = openAuthenticityPassport;
+window.openErrorReportForm = openErrorReportForm;
+window.openSourcesPolicyModal = openSourcesPolicyModal;
+window.openErrorReportsList = openErrorReportsList;
+
 function _promptCorruptedRecoveryIfNeeded() {
   if (!window.__iqraCorruptedRecovery) return;
   if (typeof showMarkToast === 'function') {

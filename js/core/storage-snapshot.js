@@ -54,6 +54,9 @@
       quranProgress: qProgress,
       favorites: Array.isArray(appState.favorites) ? appState.favorites : [],
       bookmarks: Array.isArray(appState.bookmarks) ? appState.bookmarks : [],
+      errorReports: Array.isArray(appState.errorReports) ? appState.errorReports.slice(0, 20) : [],
+      srsCards: (appState.srsCards && typeof appState.srsCards === 'object' && !Array.isArray(appState.srsCards)) ? appState.srsCards : {},
+      tadabburNotes: (appState.tadabburNotes && typeof appState.tadabburNotes === 'object' && !Array.isArray(appState.tadabburNotes)) ? appState.tadabburNotes : {},
       migrations: (appState.migrations && typeof appState.migrations === 'object') ? appState.migrations : {}
     };
   }

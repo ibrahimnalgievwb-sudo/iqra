@@ -7,7 +7,92 @@
    ============================================================ */
 
 var memorizeHintWords = 0;
+var memorizeMaskMode = 'full'; // 'full' | 'first' | 'blanks'
+var _memRecorder = null;
+var _memRecChunks = [];
+var _memRecUrl = '';
+var _memRecording = false;
 if (typeof window !== 'undefined') window.memorizeHintWords = memorizeHintWords;
+
+function _cleanupMemRecording() {
+  if (_memRecorder && _memRecording) {
+    try { _memRecorder.stop(); } catch (e) {}
+  }
+  _memRecorder = null;
+  _memRecording = false;
+  _memRecChunks = [];
+  if (_memRecUrl) {
+    try { URL.revokeObjectURL(_memRecUrl); } catch (e) {}
+    _memRecUrl = '';
+  }
+}
+
+function setMemorizeMaskMode(mode) {
+  var next = (mode === 'first' || mode === 'blanks') ? mode : 'full';
+  memorizeMaskMode = next;
+  memorizeRevealed = false;
+  memorizeHintWords = next === 'first' ? 1 : 0;
+  if (typeof window !== 'undefined') window.memorizeHintWords = memorizeHintWords;
+  renderMemorize();
+}
+
+function rateMemorizeCard(quality) {
+  if (!memorizeItem || !memorizeItem.id) return;
+  if (typeof IqraSRS === 'undefined' || typeof IqraSRS.recordReview !== 'function') return;
+  var cardId = memorizeItem.id + ':' + memorizeStep;
+  var res = IqraSRS.recordReview(cardId, Number(quality));
+  if (res && typeof showMarkToast === 'function') {
+    showMarkToast('Следующее повторение через ' + res.interval + ' дн.');
+  }
+  renderMemorize();
+}
+
+async function toggleMemorizeVoiceRecord() {
+  if (_memRecording && _memRecorder) {
+    try { _memRecorder.stop(); } catch (e) {}
+    return;
+  }
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    if (typeof showMarkToast === 'function') showMarkToast('Запись голоса не поддерживается в этом браузере');
+    return;
+  }
+  try {
+    var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    _memRecChunks = [];
+    if (_memRecUrl) { try { URL.revokeObjectURL(_memRecUrl); } catch (e) {} _memRecUrl = ''; }
+    var rec = new MediaRecorder(stream);
+    _memRecorder = rec;
+    _memRecording = true;
+    rec.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) _memRecChunks.push(ev.data); };
+    rec.onstop = function () {
+      _memRecording = false;
+      stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      if (_memRecChunks.length) {
+        var blob = new Blob(_memRecChunks, { type: rec.mimeType || 'audio/webm' });
+        _memRecUrl = URL.createObjectURL(blob);
+      }
+      renderMemorize();
+    };
+    rec.start();
+    renderMemorize();
+  } catch (e) {
+    _memRecording = false;
+    if (typeof showMarkToast === 'function') showMarkToast('Нет доступа к микрофону');
+  }
+}
+
+function playMemorizeVoiceCheck() {
+  if (!_memRecUrl || typeof Audio !== 'function') return;
+  try {
+    var a = new Audio(_memRecUrl);
+    a.play().catch(function () {});
+  } catch (e) {}
+}
+
+function playMemorizeQariRef() {
+  if (!memorizeItem || memorizeItem.type !== 'surah') return;
+  if (typeof playAyahAudio === 'function') playAyahAudio(memorizeItem.id, memorizeStep);
+}
 
 function _memorizeFormatText(raw) {
   var safe = esc(raw == null ? '' : raw);
@@ -33,6 +118,17 @@ function _buildMemorizeArabicHtml(arText, revealed, hintCount) {
   return '<div class="mb-ar ar-font mem-ar-words" dir="rtl" lang="ar">' +
     '<span class="mem-ar-word is-revealed">' + esc(shownPart) + '</span>' +
     (hiddenPart ? ' <span class="mem-ar-word hidden">' + esc(hiddenPart) + '</span>' : '') +
+  '</div>';
+}
+
+function _buildMemorizeBlanksHtml(arText) {
+  var words = String(arText || '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  return '<div class="mb-ar ar-font mem-ar-words" dir="rtl" lang="ar">' +
+    words.map(function (w, i) {
+      var hide = (i % 2 === 1);
+      return '<span class="mem-ar-word' + (hide ? ' hidden' : ' is-revealed') + '">' + esc(w) + '</span>';
+    }).join(' ') +
   '</div>';
 }
 
@@ -129,13 +225,46 @@ function renderMemorize() {
       (!isShownAll ? '<button type="button" class="mem-reveal-btn" data-click=\'[["revealMemorize"]]\'><svg class="ico ico-sm"><use href="#i-eye"/></svg><span>Показать целиком</span></button>' : '') +
       (hasAnyShown ? '<button type="button" class="mem-reset-btn" data-click=\'[["resetMemorizeHints"]]\'><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg><span>Спрятать обратно</span></button>' : '') +
     '</div>';
-    var arStateLabel = isShownAll ? '· открыт' : (memorizeHintWords > 0 ? '· подсказка' : '· вспомни');
+    var arStateLabel = isShownAll ? '· открыт' : (memorizeMaskMode === 'blanks' ? '· пропуски' : (memorizeHintWords > 0 ? '· подсказка' : '· вспомни'));
+    var maskRowHtml =
+      '<div class="mem-mask-row" role="group" aria-label="Режим подсказки">' +
+        '<button type="button" class="filter-chip' + (memorizeMaskMode === 'full' ? ' active' : '') + '" data-click=\'[["setMemorizeMaskMode","full"]]\'>Скрыто</button>' +
+        '<button type="button" class="filter-chip' + (memorizeMaskMode === 'first' ? ' active' : '') + '" data-click=\'[["setMemorizeMaskMode","first"]]\'>1-е слово</button>' +
+        '<button type="button" class="filter-chip' + (memorizeMaskMode === 'blanks' ? ' active' : '') + '" data-click=\'[["setMemorizeMaskMode","blanks"]]\'>Пропуск слов</button>' +
+      '</div>';
+    var arDisplayHtml = (!isShownAll && memorizeMaskMode === 'blanks')
+      ? _buildMemorizeBlanksHtml(a.ar)
+      : _buildMemorizeArabicHtml(a.ar, isShownAll, memorizeHintWords);
+    var curCard = (typeof IqraSRS !== 'undefined' && memorizeItem.id) ? IqraSRS.getCard(memorizeItem.id + ':' + memorizeStep) : null;
+    var srsMeta = curCard ? (' · повтор через ' + curCard.interval + ' дн.') : '';
+    var srsHtml =
+      '<div class="mem-srs-box">' +
+        '<div class="mb-label">Самооценка повторения (SM-2)' + esc(srsMeta) + '</div>' +
+        '<div class="mem-srs-btns">' +
+          '<button type="button" class="btn secondary btn-inline" data-click=\'[["rateMemorizeCard",1]]\'>Сложно</button>' +
+          '<button type="button" class="btn secondary btn-inline" data-click=\'[["rateMemorizeCard",3]]\'>Норм</button>' +
+          '<button type="button" class="btn primary btn-inline" data-click=\'[["rateMemorizeCard",5]]\'>Легко</button>' +
+        '</div>' +
+      '</div>';
+    var voiceHtml =
+      '<div class="mem-voice-box">' +
+        '<div class="mb-label">Самопроверка голосом (только на устройстве)</div>' +
+        '<div class="mem-hint-actions">' +
+          '<button type="button" class="btn ' + (_memRecording ? 'danger-soft' : 'secondary') + ' btn-inline" data-click=\'[["toggleMemorizeVoiceRecord"]]\'>' + (_memRecording ? 'Остановить запись' : 'Записать себя') + '</button>' +
+          (_memRecUrl ? '<button type="button" class="btn secondary btn-inline" data-click=\'[["playMemorizeVoiceCheck"]]\'>Прослушать себя</button>' : '') +
+          (memorizeItem.type === 'surah' ? '<button type="button" class="btn secondary btn-inline" data-click=\'[["playMemorizeQariRef"]]\'>Эталон чтеца</button>' : '') +
+        '</div>' +
+        '<div class="mem-voice-note">Запись не покидает устройство (0 облака, 0 ИИ). Точность махраджа и таджвида проверяет живой учитель.</div>' +
+      '</div>';
     body = phaseSegHtml + stepInfo + stepNavHtml +
       '<div class="mem-block"><div class="mb-label">Перевод (подсказка)</div><div class="mb-text">' + _memorizeFormatText(a.trn) + '</div></div>' +
       '<div class="mem-block"><div class="mb-label">Арабский ' + arStateLabel + '</div>' +
-        _buildMemorizeArabicHtml(a.ar, isShownAll, memorizeHintWords) +
+        maskRowHtml +
+        arDisplayHtml +
         controlsHtml +
-      '</div>';
+      '</div>' +
+      srsHtml +
+      voiceHtml;
   }
   document.getElementById('mem-body').innerHTML = body;
   const nextBtn = document.getElementById('mem-next');
@@ -200,8 +329,9 @@ function memNext() {
   }
 }
 function closeMemorize() {
+  _cleanupMemRecording();
   document.getElementById('memorize-mode').classList.remove('active');
-  memorizeItem = null; memorizeAyahs = []; memorizeStep = 0; memorizePhase = 'learn'; memorizeRevealed = false; memorizeHintWords = 0;
+  memorizeItem = null; memorizeAyahs = []; memorizeStep = 0; memorizePhase = 'learn'; memorizeRevealed = false; memorizeHintWords = 0; memorizeMaskMode = 'full';
   if (typeof window !== 'undefined') window.memorizeHintWords = memorizeHintWords;
   saveNavContext();
 }
@@ -224,4 +354,9 @@ window.revealMemorizeHint = revealMemorizeHint;
 window.jumpMemorize = jumpMemorize;
 window.setMemorizePhase = setMemorizePhase;
 window.resetMemorizeHints = resetMemorizeHints;
+window.setMemorizeMaskMode = setMemorizeMaskMode;
+window.rateMemorizeCard = rateMemorizeCard;
+window.toggleMemorizeVoiceRecord = toggleMemorizeVoiceRecord;
+window.playMemorizeVoiceCheck = playMemorizeVoiceCheck;
+window.playMemorizeQariRef = playMemorizeQariRef;
 window._buildMemorizeArabicHtml = _buildMemorizeArabicHtml;

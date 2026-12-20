@@ -23,9 +23,20 @@
     6, 3, 5, 4, 5, 6
   ];
 
+  var AUDIO_CACHE_NAME = 'iqra-audio-v1';
+  /* Только проверенные чтецы с открытым некоммерческим доступом (HTTP 200, cdn.islamic.network).
+     Скорость воспроизведения зафиксирована строго на 1.0× для сохранения таджвида. */
+  var RECITERS = [
+    { id: 'ar.alafasy', name: 'Мишари аль-Афаси', note: 'Муратталь · открытый архив EveryAyah / Islamic Network' },
+    { id: 'ar.husary', name: 'Махмуд аль-Хусари', note: 'Эталонный муратталь · EveryAyah / Islamic Network' },
+    { id: 'ar.minshawi', name: 'Мухаммад аль-Миншави', note: 'Классический муратталь · EveryAyah / Islamic Network' }
+  ];
+
   var _audioEl = null;
+  var _pauseTimer = null;
   var _suppressPauseUntil = 0;
   var _lastPlayedKey = '';
+  var _cachingBusy = false;
   var _state = {
     quranId: null,
     surahNumber: 0,
@@ -34,9 +45,27 @@
     totalAyahs: 0,
     playing: false,
     loading: false,
-    loopMode: 'off', // 'off' | 'ayah' | 'surah'
+    loopMode: 'off', // 'off' | 'ayah' | 'surah' | 'range'
+    pauseSec: 0, // 0 | 3 | 5
+    rangeStart: 0,
+    rangeEnd: 0,
+    rangeRepeat: 3, // 3 | 5 | 0 (infinite)
+    rangeRemaining: 0,
     error: false
   };
+
+  function _getReciterId() {
+    var saved = (typeof state !== 'undefined' && state && state.settings && state.settings.reciterId) || 'ar.alafasy';
+    var ok = RECITERS.some(function (r) { return r.id === saved; });
+    return ok ? saved : 'ar.alafasy';
+  }
+  function _getReciterObj() {
+    var id = _getReciterId();
+    return RECITERS.find(function (r) { return r.id === id; }) || RECITERS[0];
+  }
+  function _clearPauseTimer() {
+    if (_pauseTimer) { clearTimeout(_pauseTimer); _pauseTimer = null; }
+  }
 
   function _esc(s) {
     return typeof esc === 'function'
@@ -60,10 +89,11 @@
     return offset + a + 1;
   }
 
-  function buildAyahAudioUrl(surahNumber, ayahIdxInSurah) {
+  function buildAyahAudioUrl(surahNumber, ayahIdxInSurah, reciterOverride) {
     var g = getGlobalAyahNumber(surahNumber, ayahIdxInSurah);
     if (!g) return '';
-    return 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/' + g + '.mp3';
+    var rid = reciterOverride || _getReciterId();
+    return 'https://cdn.islamic.network/quran/audio/128/' + rid + '/' + g + '.mp3';
   }
 
   function _resolveItem(quranId) {
@@ -89,6 +119,7 @@
     if (typeof Audio !== 'function') return null;
     var el = new Audio();
     el.preload = 'auto';
+    try { el.playbackRate = 1; el.defaultPlaybackRate = 1; } catch (e) {}
 
     el.addEventListener('playing', function () {
       _state.playing = true;
@@ -218,6 +249,9 @@
   function _loopLabel() {
     if (_state.loopMode === 'ayah') return 'Повтор аята';
     if (_state.loopMode === 'surah') return 'Повтор суры';
+    if (_state.loopMode === 'range') {
+      return 'A–B ' + (_state.rangeStart + 1) + '–' + (_state.rangeEnd + 1) + (_state.rangeRepeat > 0 ? (' · ' + _state.rangeRepeat + '×') : ' · ∞');
+    }
     return 'Без повтора';
   }
 
@@ -243,9 +277,11 @@
 
     var playIcon = _state.playing ? '#i-pause' : '#i-play';
     var playLabel = _state.playing ? 'Пауза' : 'Воспроизвести';
+    var rec = _getReciterObj();
+    var pauseTag = _state.pauseSec > 0 ? (' · пауза ' + _state.pauseSec + ' с') : '';
     var subText = _state.error
       ? 'Нет сети · нажмите чтобы повторить'
-      : (_state.loading ? 'Загрузка аята…' : ('Мишари аль-Афаси · ' + _loopLabel()));
+      : (_state.loading ? 'Загрузка аята…' : (rec.name + ' · ' + _loopLabel() + pauseTag));
 
     bar.innerHTML =
       '<div class="rab-controls">' +
@@ -266,6 +302,9 @@
       '<button type="button" class="rab-btn rab-loop' + (_state.loopMode !== 'off' ? ' active' : '') + '" data-click=\'[["cycleAudioLoop"]]\' aria-label="Повтор: ' + _loopLabel() + '" title="' + _loopLabel() + '">' +
         '<svg class="ico ico-sm"><use href="#i-repeat"/></svg>' +
         (_state.loopMode === 'ayah' ? '<span class="rab-loop-badge">1</span>' : '') +
+      '</button>' +
+      '<button type="button" class="rab-btn" data-click=\'[["openAudioOptionsSheet"]]\' aria-label="Чтец, A–B и офлайн-аудио" title="Чтец и повтор A–B">' +
+        '<svg class="ico ico-sm"><use href="#i-settings"/></svg>' +
       '</button>' +
       '<button type="button" class="rab-btn rab-close" data-click=\'[["stopAudioPlayer"]]\' aria-label="Закрыть плеер">' +
         '<svg class="ico ico-sm"><use href="#i-x"/></svg>' +
@@ -309,9 +348,10 @@
       return;
     }
 
+    _clearPauseTimer();
     _suppressPauseUntil = Date.now() + 200;
     try { el.pause(); } catch (e) {}
-    try { el.currentTime = 0; } catch (e) {}
+    try { el.currentTime = 0; el.playbackRate = 1; } catch (e) {}
     el.src = url;
     _renderUI();
 
@@ -337,17 +377,48 @@
     }
   }
 
+  function _scheduleNextAyah(targetIdx) {
+    _clearPauseTimer();
+    if (_state.pauseSec > 0) {
+      _pauseTimer = setTimeout(function () {
+        _pauseTimer = null;
+        if (_state.quranId) _playIndex(targetIdx);
+      }, _state.pauseSec * 1000);
+      return;
+    }
+    _playIndex(targetIdx);
+  }
+
   function _handleEnded() {
     if (_state.loopMode === 'ayah') {
-      _playIndex(_state.ayahIdx);
+      _scheduleNextAyah(_state.ayahIdx);
+      return;
+    }
+    if (_state.loopMode === 'range') {
+      var rStart = Math.max(0, Math.min(_state.totalAyahs - 1, _state.rangeStart));
+      var rEnd = Math.max(rStart, Math.min(_state.totalAyahs - 1, _state.rangeEnd));
+      if (_state.ayahIdx < rEnd) {
+        _scheduleNextAyah(_state.ayahIdx + 1);
+        return;
+      }
+      if (_state.rangeRepeat === 0 || _state.rangeRemaining > 1) {
+        if (_state.rangeRepeat > 0) _state.rangeRemaining -= 1;
+        _scheduleNextAyah(rStart);
+        return;
+      }
+      _state.loopMode = 'off';
+      _state.playing = false;
+      _state.loading = false;
+      _syncMediaSession();
+      _renderUI();
       return;
     }
     if (_state.ayahIdx + 1 < _state.totalAyahs) {
-      _playIndex(_state.ayahIdx + 1);
+      _scheduleNextAyah(_state.ayahIdx + 1);
       return;
     }
     if (_state.loopMode === 'surah') {
-      _playIndex(0);
+      _scheduleNextAyah(0);
       return;
     }
     _state.playing = false;
@@ -433,7 +504,142 @@
     if (typeof showMarkToast === 'function') showMarkToast(_loopLabel());
   }
 
+  function setAudioReciter(reciterId) {
+    if (!RECITERS.some(function (r) { return r.id === reciterId; })) return;
+    if (typeof state !== 'undefined' && state) {
+      if (!state.settings) state.settings = {};
+      state.settings.reciterId = reciterId;
+      if (typeof save === 'function') save();
+    }
+    var rec = _getReciterObj();
+    if (_state.quranId && _audioEl && _audioEl.src) {
+      var wasPlaying = _state.playing;
+      _playIndex(_state.ayahIdx);
+      if (!wasPlaying) { try { _audioEl.pause(); } catch (e) {} }
+    }
+    _renderUI();
+    if (typeof showMarkToast === 'function') showMarkToast('Чтец: ' + rec.name);
+    if (document.getElementById('audio-opts-sheet')) openAudioOptionsSheet();
+  }
+
+  function setAudioPauseSec(sec) {
+    var v = [0, 3, 5].indexOf(Number(sec)) !== -1 ? Number(sec) : 0;
+    _state.pauseSec = v;
+    _renderUI();
+    if (document.getElementById('audio-opts-sheet')) openAudioOptionsSheet();
+  }
+
+  function applyAudioRangeLoop() {
+    var aEl = document.getElementById('aud-range-a');
+    var bEl = document.getElementById('aud-range-b');
+    var cEl = document.getElementById('aud-range-cnt');
+    var max = Math.max(1, _state.totalAyahs || 1);
+    var a = Math.max(1, Math.min(max, parseInt(aEl && aEl.value, 10) || 1));
+    var b = Math.max(a, Math.min(max, parseInt(bEl && bEl.value, 10) || max));
+    var rep = parseInt(cEl && cEl.value, 10);
+    if ([0, 3, 5].indexOf(rep) === -1) rep = 3;
+    _state.rangeStart = a - 1;
+    _state.rangeEnd = b - 1;
+    _state.rangeRepeat = rep;
+    _state.rangeRemaining = rep;
+    _state.loopMode = 'range';
+    if (typeof closeModal === 'function') closeModal();
+    if (typeof showMarkToast === 'function') showMarkToast('Повтор аятов ' + a + '–' + b);
+    _playIndex(_state.rangeStart);
+  }
+
+  function clearAudioRangeLoop() {
+    _state.loopMode = 'off';
+    _renderUI();
+    if (document.getElementById('audio-opts-sheet')) openAudioOptionsSheet();
+  }
+
+  async function cacheCurrentSurahAudio() {
+    if (_cachingBusy || !_state.surahNumber || !_state.totalAyahs) return;
+    if (typeof caches === 'undefined') {
+      if (typeof showMarkToast === 'function') showMarkToast('Офлайн-кэш аудио недоступен в этом браузере');
+      return;
+    }
+    _cachingBusy = true;
+    var rid = _getReciterId();
+    var total = _state.totalAyahs;
+    var sNum = _state.surahNumber;
+    if (typeof showMarkToast === 'function') showMarkToast('Сохраняю суру ' + sNum + ' офлайн (0/' + total + ')…', 3200);
+    try {
+      var cache = await caches.open(AUDIO_CACHE_NAME);
+      var ok = 0;
+      for (var i = 0; i < total; i++) {
+        var url = buildAyahAudioUrl(sNum, i, rid);
+        if (!url) continue;
+        var hit = await cache.match(url);
+        if (!hit) {
+          var res = await fetch(url);
+          if (res && res.ok) await cache.put(url, res.clone());
+        }
+        ok++;
+      }
+      if (typeof showMarkToast === 'function') showMarkToast('Сура сохранена офлайн (' + ok + '/' + total + ' аятов)');
+    } catch (e) {
+      if (typeof showMarkToast === 'function') showMarkToast('Не удалось сохранить аудио: проверьте сеть');
+    } finally {
+      _cachingBusy = false;
+    }
+  }
+
+  async function clearSurahAudioCache() {
+    if (typeof caches === 'undefined') return;
+    try {
+      await caches.delete(AUDIO_CACHE_NAME);
+      if (typeof showMarkToast === 'function') showMarkToast('Офлайн-кэш аудио очищен');
+    } catch (e) {}
+  }
+
+  function openAudioOptionsSheet() {
+    if (typeof showModal !== 'function') return;
+    var curId = _getReciterId();
+    var maxA = Math.max(1, _state.totalAyahs || 1);
+    var rA = (_state.rangeStart || _state.ayahIdx || 0) + 1;
+    var rB = (_state.rangeEnd >= _state.rangeStart && _state.rangeEnd > 0) ? (_state.rangeEnd + 1) : Math.min(maxA, rA + 2);
+    var recHtml = RECITERS.map(function (r) {
+      var active = r.id === curId ? ' active' : '';
+      return '<button type="button" class="aud-opt-row' + active + '" data-click=\'' + JSON.stringify([['setAudioReciter', r.id]]) + '\'>' +
+        '<div><strong>' + _esc(r.name) + '</strong><small>' + _esc(r.note) + '</small></div>' +
+        (r.id === curId ? '<svg class="ico ico-sm"><use href="#i-check"/></svg>' : '') +
+      '</button>';
+    }).join('');
+    var pauseBtns = [0, 3, 5].map(function (sec) {
+      var act = _state.pauseSec === sec ? ' active' : '';
+      return '<button type="button" class="filter-chip' + act + '" data-click=\'' + JSON.stringify([['setAudioPauseSec', sec]]) + '\'>' + (sec === 0 ? 'Без паузы' : (sec + ' с')) + '</button>';
+    }).join('');
+    var html =
+      '<div id="audio-opts-sheet" class="aud-opts">' +
+        '<div class="modal-h"><h3>Чтец и учебный повтор</h3><button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>' +
+        '<div class="aud-opt-label">Чтец (скорость зафиксирована: 1.0× для чистоты таджвида)</div>' +
+        '<div class="aud-opt-list">' + recHtml + '</div>' +
+        '<div class="aud-opt-label">Пауза после аята (для повторения вслух)</div>' +
+        '<div class="aud-opt-chips">' + pauseBtns + '</div>' +
+        '<div class="aud-opt-label">Повтор диапазона A–B</div>' +
+        '<div class="aud-range-row">' +
+          '<label><span>С</span><input id="aud-range-a" type="number" min="1" max="' + maxA + '" value="' + rA + '"></label>' +
+          '<label><span>По</span><input id="aud-range-b" type="number" min="1" max="' + maxA + '" value="' + rB + '"></label>' +
+          '<label><span>Циклов</span><select id="aud-range-cnt"><option value="3"' + (_state.rangeRepeat === 3 ? ' selected' : '') + '>3×</option><option value="5"' + (_state.rangeRepeat === 5 ? ' selected' : '') + '>5×</option><option value="0"' + (_state.rangeRepeat === 0 ? ' selected' : '') + '>∞</option></select></label>' +
+        '</div>' +
+        '<div class="aud-opt-actions">' +
+          '<button type="button" class="btn primary" data-click=\'[["applyAudioRangeLoop"]]\'>Включить A–B</button>' +
+          (_state.loopMode === 'range' ? '<button type="button" class="btn secondary" data-click=\'[["clearAudioRangeLoop"]]\'>Снять A–B</button>' : '') +
+        '</div>' +
+        '<div class="aud-opt-label">Офлайн-загрузка текущей суры</div>' +
+        '<div class="aud-opt-actions">' +
+          '<button type="button" class="btn secondary" data-click=\'[["cacheCurrentSurahAudio"]]\'>Сохранить суру офлайн</button>' +
+          '<button type="button" class="btn secondary" data-click=\'[["clearSurahAudioCache"]]\'>Очистить кэш</button>' +
+        '</div>' +
+        '<p class="aud-license-note">Аудиозаписи используются в бесплатном некоммерческом просветительском приложении без рекламы и пейволлов (источник: EveryAyah / Islamic Network). Права принадлежат чтецам и правообладателям.</p>' +
+      '</div>';
+    showModal(html, { variant: 'sheet' });
+  }
+
   function stopAudioPlayer() {
+    _clearPauseTimer();
     _suppressPauseUntil = Date.now() + 200;
     _lastPlayedKey = '';
     if (_audioEl) {
@@ -467,10 +673,18 @@
     root.cycleAudioLoop = cycleAudioLoop;
     root.prevAudioAyah = prevAudioAyah;
     root.nextAudioAyah = nextAudioAyah;
+    root.openAudioOptionsSheet = openAudioOptionsSheet;
+    root.setAudioReciter = setAudioReciter;
+    root.setAudioPauseSec = setAudioPauseSec;
+    root.applyAudioRangeLoop = applyAudioRangeLoop;
+    root.clearAudioRangeLoop = clearAudioRangeLoop;
+    root.cacheCurrentSurahAudio = cacheCurrentSurahAudio;
+    root.clearSurahAudioCache = clearSurahAudioCache;
   }
 
   return {
     SURAH_AYAH_COUNTS: SURAH_AYAH_COUNTS,
+    RECITERS: RECITERS,
     getGlobalAyahNumber: getGlobalAyahNumber,
     buildAyahAudioUrl: buildAyahAudioUrl,
     playSurahAudio: playSurahAudio,
@@ -480,6 +694,13 @@
     cycleAudioLoop: cycleAudioLoop,
     prevAudioAyah: prevAudioAyah,
     nextAudioAyah: nextAudioAyah,
+    openAudioOptionsSheet: openAudioOptionsSheet,
+    setAudioReciter: setAudioReciter,
+    setAudioPauseSec: setAudioPauseSec,
+    applyAudioRangeLoop: applyAudioRangeLoop,
+    clearAudioRangeLoop: clearAudioRangeLoop,
+    cacheCurrentSurahAudio: cacheCurrentSurahAudio,
+    clearSurahAudioCache: clearSurahAudioCache,
     syncReaderBar: syncReaderBar,
     getState: getState
   };

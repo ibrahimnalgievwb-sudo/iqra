@@ -348,6 +348,16 @@ function buildAyahTranscriptionDisclosureHtml(trText) {
   '</details>';
 }
 
+function _getTadabburKey(itemId, idx) {
+  return String(itemId || '') + ':' + String(idx);
+}
+
+function _getTadabburNote(itemId, idx) {
+  if (typeof state === 'undefined' || !state || !state.tadabburNotes || typeof state.tadabburNotes !== 'object') return '';
+  var v = state.tadabburNotes[_getTadabburKey(itemId, idx)];
+  return typeof v === 'string' ? v : '';
+}
+
 function _buildReadAyahHtml(item, a, idx) {
   var verseKey = '';
   if (item.type === 'surah') verseKey = item.number + ':' + (idx + 1);
@@ -358,11 +368,42 @@ function _buildReadAyahHtml(item, a, idx) {
   var playBtnHtml = item.type === 'surah'
     ? '<button type="button" class="ayah-play-btn" onclick="playAyahAudio(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Слушать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-play"/></svg>Слушать</button>'
     : '';
+
+  var trnText = a.trn || '';
+  var trnMeta = '';
+  if (item.type === 'surah' && typeof IqraTranslations !== 'undefined' && IqraTranslations.getActiveTranslator() === 'abuadel') {
+    var aa = IqraTranslations.getAbuAdelAyah(item.number, idx + 1);
+    if (aa) {
+      trnText = aa;
+      trnMeta = '<div class="ayah-trn-attrib">Абу Адель · перевод и краткое толкование</div>';
+    }
+  }
+
+  var metaBadges = '';
+  if (item.type === 'surah' && typeof IqraMushafMeta !== 'undefined') {
+    if (IqraMushafMeta.isSajdahAyah(item.number, idx + 1)) {
+      metaBadges += '<button type="button" class="sajdah-badge" data-click=\'' + escAttr(JSON.stringify([['openWaqfInfo', item.number, idx + 1, 1]])) + '\'>Саджда</button>';
+    }
+    var waqfs = IqraMushafMeta.detectWaqfSigns(a.ar);
+    if (waqfs.length) {
+      metaBadges += '<button type="button" class="waqf-pill" data-click=\'' + escAttr(JSON.stringify([['openWaqfInfo', item.number, idx + 1, 0]])) + '\' aria-label="Знаки остановки вакф">Вакф: ' + esc(waqfs.map(function (w) { return w.mark; }).join(' ')) + '</button>';
+    }
+  }
+
+  var noteVal = _getTadabburNote(item.id, idx);
+  var notePreview = noteVal
+    ? '<div class="tadabbur-preview" data-click=\'' + escAttr(JSON.stringify([['openTadabburNote', item.id, idx]])) + '\'><span class="tadabbur-preview-lbl">Личная заметка</span><span>' + esc(noteVal) + '</span></div>'
+    : '';
+
   return '<div class="read-ayah ' + (item.type === 'ayat' || item.type === 'ruqyah' ? 'ayat-mode' : '') + '" id="ayah-' + idx + '" data-verse-key="' + escAttr(verseKey) + '" data-anchor="read-ayah-' + escAttr(verseKey || ('idx-' + idx)) + '">' +
-    '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
+    '<div class="read-ayah-head-row">' +
+      '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
+      (metaBadges ? '<div class="read-ayah-badges">' + metaBadges + '</div>' : '') +
+    '</div>' +
     '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (markerTxt ? ' data-marker="' + escAttr(markerTxt) + '"' : '') + '>' + esc(a.ar) + (markerTxt ? '\u00A0<span class="read-ayah-marker">' + markerTxt + '</span>' : '') + '</div>' +
     buildAyahTranscriptionDisclosureHtml(a.tr) +
-    '<div class="read-ayah-trn">' + esc(a.trn) + '</div>' +
+    '<div class="read-ayah-trn">' + trnMeta + esc(trnText) + '</div>' +
+    notePreview +
     getSmartTafsirHtml(item, idx + 1) +
     (typeof renderAyahEcosystemDetails === 'function' ? renderAyahEcosystemDetails('ayah:' + item.id + '#' + (idx + 1), { inReader: true }) : '') +
     '<div class="ayah-actions-row">' +
@@ -370,10 +411,13 @@ function _buildReadAyahHtml(item, a, idx) {
       '<button class="ayah-tajweed-btn" type="button" onclick="openTajweedInfo(this.closest(\'.read-ayah\'))" aria-label="Справка по таджвиду">' +
         '<svg class="ico ico-sm"><use href="#i-info"/></svg>Таджвид' +
       '</button>' +
-      '<button type="button" class="ayah-copy-btn" onclick="copyAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Скопировать аят ' + escAttr(a.num) + '">' +
-        '<svg class="ico ico-sm"><use href="#i-copy"/></svg>Скопировать' +
+      '<button type="button" class="ayah-copy-btn" data-click=\'' + escAttr(JSON.stringify([['openTadabburNote', item.id, idx]])) + '\' aria-label="Личная заметка к аяту">' +
+        '<svg class="ico ico-sm"><use href="#i-edit"/></svg>' + (noteVal ? 'Заметка*' : 'Заметка') +
       '</button>' +
-      '<button type="button" class="ayah-share-btn" onclick="shareAyah(\'' + escAttr(item.id) + '\',' + idx + ')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться аятом</button>' +
+      '<button type="button" class="ayah-copy-btn" onclick="copyAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Скопировать аят ' + escAttr(a.num) + '">' +
+        '<svg class="ico ico-sm"><use href="#i-copy"/></svg>Копия' +
+      '</button>' +
+      '<button type="button" class="ayah-share-btn" data-click=\'' + escAttr(JSON.stringify([['openAyahShareStudio', item.id, idx]])) + '\'><svg class="ico ico-sm"><use href="#i-upload"/></svg>Карточка</button>' +
     '</div>' +
   '</div>';
 }
@@ -455,6 +499,8 @@ async function jumpToReadAyah(ayahNumVal) {
   }
   var jumpInput = document.getElementById('rm-ayah-jump');
   if (jumpInput) jumpInput.value = String(num);
+  var jumpRange = document.getElementById('rm-ayah-slider');
+  if (jumpRange) jumpRange.value = String(num);
   var el = document.getElementById('ayah-' + targetIdx);
   if (el) {
     el.classList.add('is-target-ayah');
@@ -746,6 +792,7 @@ async function openRead(id, targetAyahIdx, dir) {
       '<input id="rm-ayah-jump" class="aj-input" type="number" min="1" max="' + ayahs.length + '" inputmode="numeric" placeholder="№" onkeydown="if(event.key===\'Enter\'){event.preventDefault();jumpToReadAyah(this.value);}">' +
       '<button type="button" class="btn secondary btn-inline aj-btn" onclick="jumpToReadAyah(document.getElementById(\'rm-ayah-jump\').value)">Перейти</button>' +
       '<button type="button" class="btn secondary btn-inline aj-toc-btn" id="aj-toc-btn" onclick="openSurahToc()"><svg class="ico ico-sm"><use href="#i-scroll"/></svg>Оглавление</button>' +
+      '<div class="aj-slider-row"><input id="rm-ayah-slider" class="aj-slider" type="range" min="1" max="' + ayahs.length + '" value="1" aria-label="Быстрый переход к аяту" data-change=\'' + escAttr('[["jumpToReadAyah",{"$":"value"}]]') + '\'></div>' +
     '</div>';
   }
 
@@ -780,6 +827,16 @@ async function openRead(id, targetAyahIdx, dir) {
   var tocToolbarBtn = ayahs.length >= 15
     ? '<button type="button" class="rt-btn rt-toc" id="read-toc-btn" onclick="openSurahToc()" aria-label="Оглавление суры"><svg class="ico ico-sm"><use href="#i-scroll"/></svg>Оглавление</button>'
     : '';
+  var activeTr = (typeof IqraTranslations !== 'undefined') ? IqraTranslations.getActiveTranslator() : 'kuliev';
+  var translatorBarHtml = item.type === 'surah'
+    ? '<div class="read-sub-toolbar">' +
+        '<div class="seg read-tr-seg" role="group" aria-label="Выбор перевода смыслов">' +
+          '<button type="button" class="' + (activeTr === 'kuliev' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","kuliev"]]\'>Э. Кулиев</button>' +
+          '<button type="button" class="' + (activeTr === 'abuadel' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","abuadel"]]\'>Абу Адель</button>' +
+        '</div>' +
+        '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-label="Режим полного погружения Дзен"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Дзен</button>' +
+      '</div>'
+    : '<div class="read-sub-toolbar"><button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\'><svg class="ico ico-sm"><use href="#i-eye"/></svg>Дзен</button></div>';
   var toolbarHtml =
     '<div class="read-toolbar" id="read-toolbar" role="toolbar" aria-label="Настройки чтения">' +
       '<div class="rt-size-group" aria-label="Размер арабского шрифта">' +
@@ -791,7 +848,7 @@ async function openRead(id, targetAyahIdx, dir) {
       '<button type="button" class="rt-btn rt-guide" onclick="openTajweedGuide()"><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
       tocToolbarBtn +
       audioToolbarBtn +
-    '</div>';
+    '</div>' + translatorBarHtml;
 
   var readSub = (typeof formatSurahSubtitle === 'function') ? formatSurahSubtitle(item) : (item.subtitle || '');
   var readKicker = item.type === 'surah' ? ('Сура ' + item.number + ' из 114') : (item.number ? ('Аяты · ' + item.number) : '');
@@ -821,7 +878,11 @@ async function openRead(id, targetAyahIdx, dir) {
       ? '<div id="read-more-sentinel" class="read-more-sentinel" aria-hidden="true"></div>' +
         '<button type="button" id="read-more-ayahs-btn" class="show-all-btn" onclick="appendReadAyahBatch()">Показать следующие аяты (' + initialCount + ' из ' + ayahs.length + ')</button>'
       : '') +
-    (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + linkifyFn(esc(item.source), true) + '</div></div>' : '') +
+    (item.source
+      ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + linkifyFn(esc(item.source), true) + '</div>' +
+        '<button type="button" class="btn secondary btn-inline auth-trigger-btn" data-click=\'' + escAttr(JSON.stringify([['openAuthenticityPassport', { entity: item.type === 'surah' ? ('Сура ' + item.number + ' · ' + item.title) : item.title, source: item.source, kind: 'quran' }]])) + '\'><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник и проверка</button>' +
+        '</div>'
+      : '') +
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection('quran:' + item.id, { title: 'Связи в Умной книге', inReader: true }) : '') +
     transcriptionNote();
 
@@ -845,6 +906,22 @@ async function openRead(id, targetAyahIdx, dir) {
 
   if (typeof IqraAudio !== 'undefined' && typeof IqraAudio.syncReaderBar === 'function') {
     IqraAudio.syncReaderBar();
+  }
+
+  if (item.type === 'surah' && typeof IqraTranslations !== 'undefined' &&
+      IqraTranslations.getActiveTranslator() === 'abuadel' && !IqraTranslations.isAbuAdelLoaded()) {
+    IqraTranslations.loadAbuAdel().then(function (doc) {
+      if (!doc || seq !== _readOpenSeq || activeReadId !== id) return;
+      container.querySelectorAll('.read-ayah').forEach(function (blk) {
+        var idxAttr = parseInt(String(blk.id || '').replace('ayah-', ''), 10);
+        if (!Number.isFinite(idxAttr)) return;
+        var aa = IqraTranslations.getAbuAdelAyah(item.number, idxAttr + 1);
+        var trnEl = blk.querySelector('.read-ayah-trn');
+        if (aa && trnEl) {
+          trnEl.innerHTML = '<div class="ayah-trn-attrib">Абу Адель · перевод и краткое толкование</div>' + esc(aa);
+        }
+      });
+    });
   }
 
   var idx = state.quran.findIndex(function (q) { return q.id === id; });
@@ -913,7 +990,9 @@ function closeRead() {
   }
   var readMode = document.getElementById('read-mode');
   if (readMode) {
-    readMode.classList.remove('active', 'fs-chrome-hidden');
+    readMode.classList.remove('active', 'fs-chrome-hidden', 'is-zen-reading');
+    var zenBtn = document.getElementById('zen-exit-btn');
+    if (zenBtn && zenBtn.parentNode) zenBtn.parentNode.removeChild(zenBtn);
     var fsHead = readMode.querySelector('.fs-header');
     var fsNav = readMode.querySelector('.fs-bottom-nav');
     if (fsHead) fsHead.classList.remove('fs-header-hidden');
@@ -1000,6 +1079,127 @@ function openBookmark(bmId) {
   openRead(bm.quranId, bm.ayahIdx);
 }
 
+function setReaderTranslator(trId) {
+  if (typeof IqraTranslations === 'undefined') return Promise.resolve(false);
+  var val = IqraTranslations.setActiveTranslator(trId);
+  if (val === 'abuadel' && !IqraTranslations.isAbuAdelLoaded()) {
+    if (typeof showMarkToast === 'function') showMarkToast('Загрузка перевода Абу Адель…', 1800);
+    return IqraTranslations.loadAbuAdel().then(function (doc) {
+      if (!doc) {
+        IqraTranslations.setActiveTranslator('kuliev');
+        if (typeof showMarkToast === 'function') showMarkToast('Перевод временно недоступен офлайн');
+        return false;
+      }
+      if (activeReadId) openRead(activeReadId, typeof currentAyahIdx === 'function' ? currentAyahIdx() : 0);
+      return true;
+    });
+  }
+  if (activeReadId) openRead(activeReadId, typeof currentAyahIdx === 'function' ? currentAyahIdx() : 0);
+  if (typeof showMarkToast === 'function') {
+    showMarkToast(val === 'abuadel' ? 'Выбран перевод Абу Адель' : 'Выбран перевод Э. Кулиева');
+  }
+  return Promise.resolve(true);
+}
+
+function toggleZenReader() {
+  var readMode = document.getElementById('read-mode');
+  if (!readMode) return false;
+  var on = readMode.classList.toggle('is-zen-reading');
+  var existing = document.getElementById('zen-exit-btn');
+  if (on && !existing) {
+    var b = document.createElement('button');
+    b.id = 'zen-exit-btn';
+    b.type = 'button';
+    b.className = 'zen-exit-btn';
+    b.textContent = 'Выйти из Дзен';
+    b.setAttribute('data-click', '[["toggleZenReader"]]');
+    readMode.appendChild(b);
+  } else if (!on && existing && existing.parentNode) {
+    existing.parentNode.removeChild(existing);
+  }
+  return on;
+}
+
+function openWaqfInfo(surahNum, ayahNum, focusSajdah) {
+  var st = _readRenderState;
+  var a = (st && Array.isArray(st.ayahs)) ? st.ayahs[(parseInt(ayahNum, 10) || 1) - 1] : null;
+  var waqfs = (a && typeof IqraMushafMeta !== 'undefined') ? IqraMushafMeta.detectWaqfSigns(a.ar) : [];
+  var isSajdah = (typeof IqraMushafMeta !== 'undefined') && IqraMushafMeta.isSajdahAyah(surahNum, ayahNum);
+  var rows = '';
+  if (isSajdah) {
+    rows += '<div class="waqf-card is-sajdah"><strong>Место земного поклона (саджда тилява)</strong>' +
+      '<p>Аят ' + esc(surahNum) + ':' + esc(ayahNum) + ' входит в 15 канонических мест саджда тилява в мусхафе. ' +
+      'Практический хукм (обязательность, условия и порядок выполнения) уточняйте по вашему мазхабу или у квалифицированного специалиста.</p></div>';
+  }
+  waqfs.forEach(function (w) {
+    rows += '<div class="waqf-card"><div class="waqf-card-head"><span class="waqf-glyph ar-font" dir="rtl">' + esc(w.mark) + '</span><strong>' + esc(w.name) + '</strong></div><p>' + esc(w.desc) + '</p></div>';
+  });
+  if (!rows) rows = '<div class="empty">В этом аяте нет отмеченных знаков остановки.</div>';
+  var html =
+    '<div class="auth-passport">' +
+      '<div class="modal-h"><h3>' + (focusSajdah ? 'Саджда тилява' : 'Знаки остановки (вакф)') + '</h3><button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>' +
+      rows +
+      '<p class="auth-fine">Нейтральная справочная заметка по расму аль-‘Усмани. Приложение не выносит правовых решений.</p>' +
+    '</div>';
+  if (typeof showModal === 'function') showModal(html, { variant: 'sheet' });
+}
+
+var _tadabburCtx = { itemId: '', idx: 0 };
+function openTadabburNote(itemId, idx) {
+  _tadabburCtx = { itemId: String(itemId || ''), idx: parseInt(idx, 10) || 0 };
+  var cur = _getTadabburNote(_tadabburCtx.itemId, _tadabburCtx.idx);
+  var html =
+    '<div class="auth-passport">' +
+      '<div class="modal-h"><h3>Личная заметка (тадаббур)</h3><button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>' +
+      '<p class="auth-fine">Аят ' + esc(_tadabburCtx.idx + 1) + '. Заметка хранится только локально на устройстве и автоматически попадает в вашу зашифрованную копию (E2EE).</p>' +
+      '<label class="auth-field"><span>Ваше личное размышление (не тафсир)</span><textarea id="tadabbur-input" rows="4" maxlength="1000" placeholder="Личная памятка, вопрос к учителю или наблюдение…">' + esc(cur) + '</textarea></label>' +
+      '<div class="auth-pass-actions">' +
+        '<button type="button" class="btn primary" data-click=\'[["saveTadabburNote"]]\'>Сохранить заметку</button>' +
+        (cur ? '<button type="button" class="btn danger-soft" data-click=\'[["deleteTadabburNote"]]\'>Удалить</button>' : '') +
+      '</div>' +
+    '</div>';
+  if (typeof showModal === 'function') showModal(html, { variant: 'sheet' });
+}
+
+function saveTadabburNote() {
+  var el = document.getElementById('tadabbur-input');
+  var val = el ? String(el.value || '').trim().slice(0, 1000) : '';
+  if (!state.tadabburNotes || typeof state.tadabburNotes !== 'object') state.tadabburNotes = {};
+  var key = _getTadabburKey(_tadabburCtx.itemId, _tadabburCtx.idx);
+  if (val) state.tadabburNotes[key] = val;
+  else delete state.tadabburNotes[key];
+  if (typeof save === 'function') save();
+  if (typeof closeModal === 'function') closeModal();
+  var block = document.getElementById('ayah-' + _tadabburCtx.idx);
+  if (block) {
+    var existingPreview = block.querySelector('.tadabbur-preview');
+    if (val) {
+      if (!existingPreview) {
+        existingPreview = document.createElement('div');
+        existingPreview.className = 'tadabbur-preview';
+        existingPreview.setAttribute('data-click', JSON.stringify([['openTadabburNote', _tadabburCtx.itemId, _tadabburCtx.idx]]));
+        var trnAnchor = block.querySelector('.read-ayah-trn');
+        if (trnAnchor && trnAnchor.parentNode) trnAnchor.parentNode.insertBefore(existingPreview, trnAnchor.nextSibling);
+        else block.appendChild(existingPreview);
+      }
+      existingPreview.innerHTML = '<span class="tadabbur-preview-lbl">Личная заметка</span><span>' + esc(val) + '</span>';
+    } else if (existingPreview && existingPreview.parentNode) {
+      existingPreview.parentNode.removeChild(existingPreview);
+    }
+    var noteBtn = block.querySelector('button[aria-label="Личная заметка к аяту"]');
+    if (noteBtn) {
+      noteBtn.innerHTML = '<svg class="ico ico-sm"><use href="#i-edit"/></svg>' + (val ? 'Заметка*' : 'Заметка');
+    }
+  }
+  if (typeof showMarkToast === 'function') showMarkToast(val ? 'Заметка сохранена локально' : 'Заметка удалена');
+}
+
+function deleteTadabburNote() {
+  var el = document.getElementById('tadabbur-input');
+  if (el) el.value = '';
+  saveTadabburNote();
+}
+
 window.toggleReaderTranscription = toggleReaderTranscription;
 window.toggleAyahTrDisclosure = toggleAyahTrDisclosure;
 window.buildAyahTranscriptionDisclosureHtml = buildAyahTranscriptionDisclosureHtml;
@@ -1013,3 +1213,9 @@ window.filterSurahToc = filterSurahToc;
 window.scrollSurahTocSection = scrollSurahTocSection;
 window.selectSurahTocAyah = selectSurahTocAyah;
 window.jumpToReadAyah = jumpToReadAyah;
+window.setReaderTranslator = setReaderTranslator;
+window.toggleZenReader = toggleZenReader;
+window.openWaqfInfo = openWaqfInfo;
+window.openTadabburNote = openTadabburNote;
+window.saveTadabburNote = saveTadabburNote;
+window.deleteTadabburNote = deleteTadabburNote;

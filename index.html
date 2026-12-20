@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '764a8ced60fa';
+  window.IQRA_BUILD_HASH = '27b2ec1aa954';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -61,7 +61,7 @@
       theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', theme);
-    var tc = theme === 'mono' ? '#0B0B0B' : (theme === 'dark' ? '#050505' : '#F7F5EF');
+    var tc = theme === 'mono' ? '#0B0B0B' : (theme === 'dark' ? '#050505' : (theme === 'sepia' ? '#F4ECD8' : '#F7F5EF'));
     document.documentElement.style.backgroundColor = tc;
     document.documentElement.style.colorScheme = (theme === 'dark' || theme === 'mono') ? 'dark' : 'light';
     var mTc = document.querySelector('meta[name="theme-color"]');
@@ -405,6 +405,7 @@
   </div>
   <div class="quran-split-shell" id="quran-split-shell">
     <div class="detail-body" id="quran-detail-content"></div>
+    <div class="qsp-backdrop" id="quran-split-backdrop" aria-hidden="true" data-click='[["closeQuranSplitTafsir"]]' hidden></div>
     <aside class="quran-split-pane" id="quran-split-pane" aria-label="Тафсир рядом" hidden>
       <div class="qsp-inner" id="quran-split-pane-body"></div>
     </aside>
@@ -565,6 +566,7 @@
         </div>
         <div class="seg" id="theme-seg" role="group" aria-label="Выбор темы оформления">
           <button type="button" data-theme-opt="light" data-click='[["setTheme","light"]]'>Светлая</button>
+          <button type="button" data-theme-opt="sepia" data-click='[["setTheme","sepia"]]'>Бумага</button>
           <button type="button" data-theme-opt="dark" data-click='[["setTheme","dark"]]'>Тёмная</button>
           <button type="button" data-theme-opt="auto" data-click='[["setTheme","auto"]]'>Как в системе</button>
           <button type="button" data-theme-opt="mono" data-click='[["setTheme","mono"]]'>Чёрно-белая</button>
@@ -869,7 +871,9 @@
           <div class="sub plans-sources-sub">Арабский текст Корана (Мединский мусхаф / Tanzil Uthmani) и разметка таджвида (Hafs V4), прямой перевод смыслов Э. Кулиева, достоверные сборники хадисов (аль-Бухари, Муслим, ат-Тирмизи, Абу Дауд, ан-Насаи, Ибн Маджа), тафсир Ибн Касира. Весь текст Корана и его прямой перевод защищены ст. 3.1 ФЗ-114.</div>
         </div>
         <div class="settings-sub-actions">
-          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openSourcesTransparencyModal"]]'>Источники и проверки</button>
+          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openSourcesPolicyModal"]]'>Политика и ФСЭМ</button>
+          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openErrorReportForm"]]'>Сообщить с далилем</button>
+          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openSourcesTransparencyModal"]]'>Реестр</button>
           <a class="plans-privacy-link" href="./privacy.html">Политика конфиденциальности</a>
         </div>
       </div>
@@ -1022,6 +1026,7 @@
       <p class="ob-text">Можно изменить в любой момент в настройках.</p>
       <div class="ob-options">
         <button class="ob-option" data-ob-theme="light" data-click='[["setOnboardingTheme","light"]]'>Светлая</button>
+        <button class="ob-option" data-ob-theme="sepia" data-click='[["setOnboardingTheme","sepia"]]'>Бумага</button>
         <button class="ob-option" data-ob-theme="dark" data-click='[["setOnboardingTheme","dark"]]'>Тёмная</button>
         <button class="ob-option" data-ob-theme="auto" data-click='[["setOnboardingTheme","auto"]]'>Как в системе</button>
         <button class="ob-option" data-ob-theme="mono" data-click='[["setOnboardingTheme","mono"]]'>Чёрно-белая</button>
@@ -1085,6 +1090,7 @@
 <script src="./js/core/tafsir-refs.js"></script>
 <script src="./js/core/nav-stack.js"></script>
 <script src="./js/core/tooltip.js"></script>
+<script src="./js/core/srs.js"></script>
 <script src="./js/architecture.js"></script>
 <script src="./js/smart-reminders.js"></script>
 <script src="./js/retention-scheduler.js"></script>
