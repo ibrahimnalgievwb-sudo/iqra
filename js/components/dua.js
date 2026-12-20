@@ -140,7 +140,7 @@ function openDua(id, showOpts) {
       <span class="lt-body"><span class="lt-title">${d.learned?'Выучено':'Отметить как выучено'}</span><span class="lt-sub">${d.learned?'Нажми, чтобы снять отметку':'Изучи дуа и отметь'}</span></span>
     </button>
     ${d.source ? `<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">${_duaLinkify(esc(d.source), true)}</div></div>` : ''}
-    <div class="auth-inline-bar"><button type="button" class="btn secondary btn-inline" data-click="${escAttr(JSON.stringify([['openAuthenticityPassport', { entity: 'Дуа: ' + String(d.title || d.id), source: String(d.source || 'Реестр источников «Икра»'), kind: 'dua' }]]))}"><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник и проверка</button></div>
+    <div class="auth-inline-bar"><button type="button" class="btn secondary btn-inline" data-click="${escAttr(JSON.stringify([['openAuthenticityPassport', { entity: 'Дуа: ' + String(d.title || d.id), source: String(d.source || 'Реестр источников «Икра»'), kind: 'dua' }]]))}"><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник</button></div>
     ${typeof renderEcosystemSection === 'function' ? renderEcosystemSection('dua:' + d.id, { title: 'Связи в Умной книге' }) : ''}
     ${transcriptionNote()}
   `;

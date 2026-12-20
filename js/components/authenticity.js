@@ -55,7 +55,7 @@
           'Расчёт времени намаза и указатель киблы намеренно скрыты до официального подписания методик специалистом.' +
         '</div>' +
         '<div class="auth-pass-actions">' +
-          '<button type="button" class="btn primary" ' + _dc([['openErrorReportForm']]) + '>Сообщить о неточности (с далилем)</button>' +
+          '<button type="button" class="btn primary" ' + _dc([['openErrorReportForm']]) + '>Сообщить об ошибке</button>' +
           '<button type="button" class="btn secondary" ' + _dc([['openSourcesPolicyModal']]) + '>Политика источников</button>' +
           (reportsCount > 0 ? '<button type="button" class="btn secondary" ' + _dc([['openErrorReportsList']]) + '>Черновики сообщений (' + reportsCount + ')</button>' : '') +
         '</div>' +
@@ -220,7 +220,7 @@
           'Раздел утренних/вечерних азкаров из сторонних печатных сборников не добавляется автоматически до полной ручной сверки конкретного издания и степени каждого хадиса.' +
         '</div>' +
         '<div class="auth-pass-actions">' +
-          '<button type="button" class="btn primary" ' + _dc([['openErrorReportForm']]) + '>Сообщить о неточности (с далилем)</button>' +
+          '<button type="button" class="btn primary" ' + _dc([['openErrorReportForm']]) + '>Сообщить об ошибке</button>' +
         '</div>' +
       '</div>';
     if (typeof showModal === 'function') showModal(html, { variant: 'sheet' });

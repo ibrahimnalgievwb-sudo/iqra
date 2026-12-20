@@ -12,11 +12,50 @@ var _memRecorder = null;
 var _memRecChunks = [];
 var _memRecUrl = '';
 var _memRecording = false;
+var _memRecSec = 0;
+var _memRecTimer = null;
+var _memVoiceEl = null;
+var _memVoicePlaying = false;
 if (typeof window !== 'undefined') window.memorizeHintWords = memorizeHintWords;
 
+function _clearMemRecTimer() {
+  if (_memRecTimer) {
+    clearInterval(_memRecTimer);
+    _memRecTimer = null;
+  }
+}
+
+function _formatMemSec(sec) {
+  var s = Math.max(0, parseInt(sec, 10) || 0);
+  var m = Math.floor(s / 60);
+  var r = s % 60;
+  return m + ':' + (r < 10 ? '0' : '') + r;
+}
+
+function _stopMemVoicePlayback(skipRender) {
+  if (_memVoiceEl) {
+    try { _memVoiceEl.pause(); _memVoiceEl.currentTime = 0; } catch (e) {}
+  }
+  var wasPlaying = _memVoicePlaying;
+  _memVoicePlaying = false;
+  if (!skipRender && wasPlaying) renderMemorize();
+}
+
 function _cleanupMemRecording() {
+  _clearMemRecTimer();
+  _memRecSec = 0;
+  _stopMemVoicePlayback(true);
+  if (_memVoiceEl) {
+    try { _memVoiceEl.removeAttribute('src'); _memVoiceEl.load(); } catch (e) {}
+    _memVoiceEl = null;
+  }
   if (_memRecorder && _memRecording) {
-    try { _memRecorder.stop(); } catch (e) {}
+    try { _memRecorder.onstop = null; _memRecorder.stop(); } catch (e) {}
+    try {
+      if (_memRecorder.stream) {
+        _memRecorder.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      }
+    } catch (e) {}
   }
   _memRecorder = null;
   _memRecording = false;
@@ -49,6 +88,7 @@ function rateMemorizeCard(quality) {
 
 async function toggleMemorizeVoiceRecord() {
   if (_memRecording && _memRecorder) {
+    _clearMemRecTimer();
     try { _memRecorder.stop(); } catch (e) {}
     return;
   }
@@ -56,15 +96,35 @@ async function toggleMemorizeVoiceRecord() {
     if (typeof showMarkToast === 'function') showMarkToast('Запись голоса не поддерживается в этом браузере');
     return;
   }
+  _stopMemVoicePlayback(true);
+  if (typeof stopAudioPlayer === 'function') stopAudioPlayer();
   try {
-    var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    var stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
+    });
     _memRecChunks = [];
     if (_memRecUrl) { try { URL.revokeObjectURL(_memRecUrl); } catch (e) {} _memRecUrl = ''; }
+    if (_memVoiceEl) { try { _memVoiceEl.removeAttribute('src'); _memVoiceEl.load(); } catch (e) {} }
     var rec = new MediaRecorder(stream);
     _memRecorder = rec;
     _memRecording = true;
+    _memRecSec = 0;
+    _clearMemRecTimer();
+    _memRecTimer = setInterval(function () {
+      _memRecSec += 1;
+      var btn = document.getElementById('mem-rec-btn');
+      if (btn && _memRecording) btn.textContent = 'Стоп · ' + _formatMemSec(_memRecSec);
+      if (_memRecSec >= 120) {
+        try { if (_memRecording && _memRecorder) _memRecorder.stop(); } catch (e) {}
+      }
+    }, 1000);
     rec.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) _memRecChunks.push(ev.data); };
     rec.onstop = function () {
+      _clearMemRecTimer();
       _memRecording = false;
       stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
       if (_memRecChunks.length) {
@@ -76,6 +136,7 @@ async function toggleMemorizeVoiceRecord() {
     rec.start();
     renderMemorize();
   } catch (e) {
+    _clearMemRecTimer();
     _memRecording = false;
     if (typeof showMarkToast === 'function') showMarkToast('Нет доступа к микрофону');
   }
@@ -83,14 +144,50 @@ async function toggleMemorizeVoiceRecord() {
 
 function playMemorizeVoiceCheck() {
   if (!_memRecUrl || typeof Audio !== 'function') return;
+  if (_memVoicePlaying) {
+    _stopMemVoicePlayback(false);
+    return;
+  }
+  if (typeof stopAudioPlayer === 'function') stopAudioPlayer();
   try {
-    var a = new Audio(_memRecUrl);
-    a.play().catch(function () {});
-  } catch (e) {}
+    if (!_memVoiceEl) {
+      _memVoiceEl = new Audio();
+      _memVoiceEl.addEventListener('ended', function () {
+        _memVoicePlaying = false;
+        renderMemorize();
+      });
+      _memVoiceEl.addEventListener('error', function () {
+        _memVoicePlaying = false;
+        renderMemorize();
+        if (typeof showMarkToast === 'function') showMarkToast('Не удалось воспроизвести запись');
+      });
+    }
+    _memVoiceEl.pause();
+    _memVoiceEl.src = _memRecUrl;
+    _memVoiceEl.currentTime = 0;
+    _memVoiceEl.playbackRate = 1;
+    _memVoicePlaying = true;
+    renderMemorize();
+    var p = _memVoiceEl.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function () {
+        _memVoicePlaying = false;
+        renderMemorize();
+      });
+    }
+  } catch (e) {
+    _memVoicePlaying = false;
+    renderMemorize();
+  }
 }
 
 function playMemorizeQariRef() {
   if (!memorizeItem || memorizeItem.type !== 'surah') return;
+  _stopMemVoicePlayback(true);
+  if (_memRecording && _memRecorder) {
+    _clearMemRecTimer();
+    try { _memRecorder.stop(); } catch (e) {}
+  }
   if (typeof playAyahAudio === 'function') playAyahAudio(memorizeItem.id, memorizeStep);
 }
 
@@ -111,7 +208,7 @@ function _buildMemorizeArabicHtml(arText, revealed, hintCount) {
   var words = text.split(/\s+/).filter(Boolean);
   var visibleCount = Math.max(0, Math.min(words.length, hintCount || 0));
   if (visibleCount === 0) {
-    return '<div class="mb-ar ar-font hidden" dir="rtl" lang="ar">' + esc(text) + '</div>';
+    return '<div class="mb-ar ar-font hidden mem-ar-centered" dir="rtl" lang="ar">' + esc(text) + '</div>';
   }
   var shownPart = words.slice(0, visibleCount).join(' ');
   var hiddenPart = words.slice(visibleCount).join(' ');
@@ -133,6 +230,7 @@ function _buildMemorizeBlanksHtml(arText) {
 }
 
 function openMemorizeFor(item) {
+  _cleanupMemRecording();
   memorizeItem = item;
   memorizeAyahs = parseAyahs(item);
   if (!memorizeAyahs.length) { showMarkToast('Нет текста для заучивания', 3200); return; }
@@ -153,6 +251,7 @@ function openMemorize(id) { const item = getQuranById(id); if (!item) return; tr
 function jumpMemorize(stepIdx) {
   if (!memorizeItem || !memorizeAyahs.length) return;
   var idx = Math.max(0, Math.min(memorizeAyahs.length - 1, parseInt(stepIdx, 10) || 0));
+  if (idx !== memorizeStep) _cleanupMemRecording();
   memorizeStep = idx;
   memorizeRevealed = false;
   memorizeHintWords = 0;
@@ -163,6 +262,7 @@ function setMemorizePhase(phase) {
   if (!memorizeItem || !memorizeAyahs.length) return;
   var next = (phase === 'test') ? 'test' : 'learn';
   if (memorizePhase === next) return;
+  _cleanupMemRecording();
   memorizePhase = next;
   memorizeRevealed = false;
   memorizeHintWords = 0;
@@ -187,13 +287,13 @@ function renderMemorize() {
   /* D-06: progress bar via transform: scaleX */
   var pb = document.getElementById('mem-progress-bar');
   if (pb) pb.style.transform = 'scaleX(' + (pct / 100) + ')';
-  const phaseLabel = memorizePhase === 'learn' ? 'Заучивание' : 'Проверка';
+  const phaseLabel = memorizePhase === 'learn' ? 'Изучение' : 'Проверка';
   const phaseSegHtml =
     '<div class="seg mem-phase-seg" role="tablist" aria-label="Режим заучивания">' +
       '<button type="button" role="tab" aria-selected="' + (memorizePhase === 'learn' ? 'true' : 'false') + '" class="' + (memorizePhase === 'learn' ? 'active' : '') + '" data-click=\'[["setMemorizePhase","learn"]]\'>Изучение</button>' +
       '<button type="button" role="tab" aria-selected="' + (memorizePhase === 'test' ? 'true' : 'false') + '" class="' + (memorizePhase === 'test' ? 'active' : '') + '" data-click=\'[["setMemorizePhase","test"]]\'>Проверка</button>' +
     '</div>';
-  const stepInfo = '<div class="mem-step"><span>' + phaseLabel + ' · Аят ' + (memorizeStep + 1) + ' из ' + total + '</span><span class="phase">' + (memorizePhase === 'learn' ? 'изучаем' : 'проверяем') + '</span></div>';
+  const stepInfo = '<div class="mem-step"><span>' + phaseLabel + ' · аят ' + (memorizeStep + 1) + ' из ' + total + '</span></div>';
 
   var stepNavHtml = '';
   if (total > 1 && total <= 25) {
@@ -218,19 +318,19 @@ function renderMemorize() {
     var words = String(a.ar || '').trim().split(/\s+/).filter(Boolean);
     var allHinted = words.length > 0 && memorizeHintWords >= words.length;
     var isShownAll = memorizeRevealed || allHinted;
-    var hintLabel = memorizeHintWords === 0 ? 'Подсказка (2 слова)' : 'Ещё +2 слова (' + Math.min(words.length, memorizeHintWords) + '/' + words.length + ')';
+    var hintLabel = memorizeHintWords === 0 ? 'Подсказка (+2 слова)' : 'Ещё +2 слова (' + Math.min(words.length, memorizeHintWords) + '/' + words.length + ')';
     var hasAnyShown = isShownAll || memorizeHintWords > 0;
     var controlsHtml = '<div class="mem-hint-actions">' +
       (!isShownAll && words.length > 2 ? '<button type="button" class="mem-hint-btn" data-click=\'[["revealMemorizeHint"]]\'><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg><span>' + esc(hintLabel) + '</span></button>' : '') +
       (!isShownAll ? '<button type="button" class="mem-reveal-btn" data-click=\'[["revealMemorize"]]\'><svg class="ico ico-sm"><use href="#i-eye"/></svg><span>Показать целиком</span></button>' : '') +
-      (hasAnyShown ? '<button type="button" class="mem-reset-btn" data-click=\'[["resetMemorizeHints"]]\'><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg><span>Спрятать обратно</span></button>' : '') +
+      (hasAnyShown ? '<button type="button" class="mem-reset-btn" data-click=\'[["resetMemorizeHints"]]\'><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg><span>Спрятать</span></button>' : '') +
     '</div>';
-    var arStateLabel = isShownAll ? '· открыт' : (memorizeMaskMode === 'blanks' ? '· пропуски' : (memorizeHintWords > 0 ? '· подсказка' : '· вспомни'));
+    var arStateLabel = isShownAll ? '· открыт' : (memorizeMaskMode === 'blanks' ? '· пропуски' : (memorizeHintWords > 0 ? '· подсказка' : '· вспомните'));
     var maskRowHtml =
       '<div class="mem-mask-row" role="group" aria-label="Режим подсказки">' +
         '<button type="button" class="filter-chip' + (memorizeMaskMode === 'full' ? ' active' : '') + '" data-click=\'[["setMemorizeMaskMode","full"]]\'>Скрыто</button>' +
-        '<button type="button" class="filter-chip' + (memorizeMaskMode === 'first' ? ' active' : '') + '" data-click=\'[["setMemorizeMaskMode","first"]]\'>1-е слово</button>' +
-        '<button type="button" class="filter-chip' + (memorizeMaskMode === 'blanks' ? ' active' : '') + '" data-click=\'[["setMemorizeMaskMode","blanks"]]\'>Пропуск слов</button>' +
+        '<button type="button" class="filter-chip' + (memorizeMaskMode === 'first' ? ' active' : '') + '" data-click=\'[["setMemorizeMaskMode","first"]]\'>Первое слово</button>' +
+        '<button type="button" class="filter-chip' + (memorizeMaskMode === 'blanks' ? ' active' : '') + '" data-click=\'[["setMemorizeMaskMode","blanks"]]\'>Пропуски</button>' +
       '</div>';
     var arDisplayHtml = (!isShownAll && memorizeMaskMode === 'blanks')
       ? _buildMemorizeBlanksHtml(a.ar)
@@ -239,22 +339,23 @@ function renderMemorize() {
     var srsMeta = curCard ? (' · повтор через ' + curCard.interval + ' дн.') : '';
     var srsHtml =
       '<div class="mem-srs-box">' +
-        '<div class="mb-label">Самооценка повторения (SM-2)' + esc(srsMeta) + '</div>' +
+        '<div class="mb-label">Как запомнилось?' + esc(srsMeta) + '</div>' +
         '<div class="mem-srs-btns">' +
           '<button type="button" class="btn secondary btn-inline" data-click=\'[["rateMemorizeCard",1]]\'>Сложно</button>' +
           '<button type="button" class="btn secondary btn-inline" data-click=\'[["rateMemorizeCard",3]]\'>Норм</button>' +
           '<button type="button" class="btn primary btn-inline" data-click=\'[["rateMemorizeCard",5]]\'>Легко</button>' +
         '</div>' +
       '</div>';
+    var recLabel = _memRecording ? ('Стоп · ' + _formatMemSec(_memRecSec)) : 'Запись';
     var voiceHtml =
       '<div class="mem-voice-box">' +
-        '<div class="mb-label">Самопроверка голосом (только на устройстве)</div>' +
-        '<div class="mem-hint-actions">' +
-          '<button type="button" class="btn ' + (_memRecording ? 'danger-soft' : 'secondary') + ' btn-inline" data-click=\'[["toggleMemorizeVoiceRecord"]]\'>' + (_memRecording ? 'Остановить запись' : 'Записать себя') + '</button>' +
-          (_memRecUrl ? '<button type="button" class="btn secondary btn-inline" data-click=\'[["playMemorizeVoiceCheck"]]\'>Прослушать себя</button>' : '') +
-          (memorizeItem.type === 'surah' ? '<button type="button" class="btn secondary btn-inline" data-click=\'[["playMemorizeQariRef"]]\'>Эталон чтеца</button>' : '') +
+        '<div class="mb-label">Проверка голосом</div>' +
+        '<div class="mem-voice-actions">' +
+          '<button type="button" id="mem-rec-btn" class="btn ' + (_memRecording ? 'danger-soft' : 'secondary') + ' btn-inline" data-click=\'[["toggleMemorizeVoiceRecord"]]\'>' + recLabel + '</button>' +
+          (_memRecUrl ? '<button type="button" class="btn ' + (_memVoicePlaying ? 'primary' : 'secondary') + ' btn-inline" data-click=\'[["playMemorizeVoiceCheck"]]\'>' + (_memVoicePlaying ? 'Стоп' : 'Слушать') + '</button>' : '') +
+          (memorizeItem.type === 'surah' ? '<button type="button" class="btn secondary btn-inline" data-click=\'[["playMemorizeQariRef"]]\'>Чтец</button>' : '') +
         '</div>' +
-        '<div class="mem-voice-note">Запись не покидает устройство (0 облака, 0 ИИ). Точность махраджа и таджвида проверяет живой учитель.</div>' +
+        '<div class="mem-voice-note">Запись хранится только на устройстве (без облака и ИИ). Махрадж и таджвид проверяет живой учитель.</div>' +
       '</div>';
     body = phaseSegHtml + stepInfo + stepNavHtml +
       '<div class="mem-block"><div class="mb-label">Перевод (подсказка)</div><div class="mb-text">' + _memorizeFormatText(a.trn) + '</div></div>' +
@@ -286,17 +387,17 @@ function revealMemorizeHint() {
 
 function revealMemorize() { memorizeRevealed = true; renderMemorize(); }
 function memPrev() {
-  if (memorizePhase === 'test' && memorizeStep === 0) { memorizePhase = 'learn'; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); return; }
-  if (memorizeStep > 0) { memorizeStep--; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); }
+  if (memorizePhase === 'test' && memorizeStep === 0) { _cleanupMemRecording(); memorizePhase = 'learn'; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); return; }
+  if (memorizeStep > 0) { _cleanupMemRecording(); memorizeStep--; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); }
   else closeMemorize();
 }
 function memNext() {
   const total = memorizeAyahs.length;
   if (memorizePhase === 'learn') {
-    if (memorizeStep < total - 1) { memorizeStep++; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); }
-    else { memorizePhase = 'test'; memorizeStep = 0; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); }
+    if (memorizeStep < total - 1) { _cleanupMemRecording(); memorizeStep++; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); }
+    else { _cleanupMemRecording(); memorizePhase = 'test'; memorizeStep = 0; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); }
   } else {
-    if (memorizeStep < total - 1) { memorizeStep++; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); }
+    if (memorizeStep < total - 1) { _cleanupMemRecording(); memorizeStep++; memorizeRevealed = false; memorizeHintWords = 0; renderMemorize(); }
     else {
       var doneItem = memorizeItem;
       closeMemorize();
@@ -359,4 +460,5 @@ window.rateMemorizeCard = rateMemorizeCard;
 window.toggleMemorizeVoiceRecord = toggleMemorizeVoiceRecord;
 window.playMemorizeVoiceCheck = playMemorizeVoiceCheck;
 window.playMemorizeQariRef = playMemorizeQariRef;
+window.stopMemorizeVoicePlayback = _stopMemVoicePlayback;
 window._buildMemorizeArabicHtml = _buildMemorizeArabicHtml;

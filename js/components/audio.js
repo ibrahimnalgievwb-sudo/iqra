@@ -213,7 +213,7 @@
     }
     IqraPlatform.safeMediaSession.setMetadata({
       title: (_state.surahTitle || 'Сура') + ' · аят ' + (_state.ayahIdx + 1),
-      artist: 'Мишари Рашид аль-Афаси',
+      artist: _getReciterObj().name,
       album: 'Iqra · Коран'
     });
     IqraPlatform.safeMediaSession.setPlaybackState(_state.playing ? 'playing' : 'paused');
@@ -349,6 +349,9 @@
     }
 
     _clearPauseTimer();
+    if (typeof window !== 'undefined' && typeof window.stopMemorizeVoicePlayback === 'function') {
+      try { window.stopMemorizeVoicePlayback(true); } catch (e) {}
+    }
     _suppressPauseUntil = Date.now() + 200;
     try { el.pause(); } catch (e) {}
     try { el.currentTime = 0; el.playbackRate = 1; } catch (e) {}
@@ -613,8 +616,8 @@
     }).join('');
     var html =
       '<div id="audio-opts-sheet" class="aud-opts">' +
-        '<div class="modal-h"><h3>Чтец и учебный повтор</h3><button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>' +
-        '<div class="aud-opt-label">Чтец (скорость зафиксирована: 1.0× для чистоты таджвида)</div>' +
+        '<div class="modal-h"><h3>Настройки аудио</h3><button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>' +
+        '<div class="aud-opt-label">Чтец (скорость строго 1.0× для чистоты таджвида)</div>' +
         '<div class="aud-opt-list">' + recHtml + '</div>' +
         '<div class="aud-opt-label">Пауза после аята (для повторения вслух)</div>' +
         '<div class="aud-opt-chips">' + pauseBtns + '</div>' +
@@ -625,12 +628,12 @@
           '<label><span>Циклов</span><select id="aud-range-cnt"><option value="3"' + (_state.rangeRepeat === 3 ? ' selected' : '') + '>3×</option><option value="5"' + (_state.rangeRepeat === 5 ? ' selected' : '') + '>5×</option><option value="0"' + (_state.rangeRepeat === 0 ? ' selected' : '') + '>∞</option></select></label>' +
         '</div>' +
         '<div class="aud-opt-actions">' +
-          '<button type="button" class="btn primary" data-click=\'[["applyAudioRangeLoop"]]\'>Включить A–B</button>' +
-          (_state.loopMode === 'range' ? '<button type="button" class="btn secondary" data-click=\'[["clearAudioRangeLoop"]]\'>Снять A–B</button>' : '') +
+          '<button type="button" class="btn primary" data-click=\'[["applyAudioRangeLoop"]]\'>Повтор A–B</button>' +
+          (_state.loopMode === 'range' ? '<button type="button" class="btn secondary" data-click=\'[["clearAudioRangeLoop"]]\'>Снять</button>' : '') +
         '</div>' +
-        '<div class="aud-opt-label">Офлайн-загрузка текущей суры</div>' +
+        '<div class="aud-opt-label">Офлайн-загрузка суры</div>' +
         '<div class="aud-opt-actions">' +
-          '<button type="button" class="btn secondary" data-click=\'[["cacheCurrentSurahAudio"]]\'>Сохранить суру офлайн</button>' +
+          '<button type="button" class="btn secondary" data-click=\'[["cacheCurrentSurahAudio"]]\'>Скачать суру</button>' +
           '<button type="button" class="btn secondary" data-click=\'[["clearSurahAudioCache"]]\'>Очистить кэш</button>' +
         '</div>' +
         '<p class="aud-license-note">Аудиозаписи используются в бесплатном некоммерческом просветительском приложении без рекламы и пейволлов (источник: EveryAyah / Islamic Network). Права принадлежат чтецам и правообладателям.</p>' +

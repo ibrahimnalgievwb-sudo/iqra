@@ -368,7 +368,7 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
       '<button type="button" class="btn secondary" onclick="openMemorize(\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>' +
       '<button type="button" class="btn secondary" onclick="openTajweedGuide()"><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
       '<button type="button" class="btn secondary" onclick="shareItem(\'quran\',\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
-      (item.type === 'surah' ? '<button type="button" class="btn secondary qd-split-toggle-btn" id="qd-split-tafsir-btn" aria-expanded="false" data-click=\'[["toggleQuranSplitTafsir"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Тафсир рядом</button>' : '') +
+      (item.type === 'surah' ? '<button type="button" class="btn secondary qd-split-toggle-btn" id="qd-split-tafsir-btn" aria-expanded="false" data-click=\'[["toggleQuranSplitTafsir"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Тафсир</button>' : '') +
     '</div>' +
     '<button type="button" class="learned-toggle ' + (item.learned ? 'done' : '') + '" onclick="toggleQuranLearned(\'' + escAttr(item.id) + '\')">' +
       '<span class="lt-icon">' + (item.learned ? '<svg class="ico ico-sm"><use href="#i-check"/></svg>' : '<svg class="ico ico-sm"><use href="#i-book"/></svg>') + '</span>' +

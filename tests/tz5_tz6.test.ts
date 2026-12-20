@@ -878,7 +878,7 @@ test('TZ-6 P13-P18: standardized 24x24 icons, UI Kit Sec 9, neutral mono tokens,
   assert.equal(sandbox.openQuranSplitTafsir(1, 1), true, 'openQuranSplitTafsir opens valid tafsir');
   assert.equal(qSplitPane.hidden, false, 'Split pane visible when open');
   assert.equal(qSplitShell.classList.contains('has-split-tafsir'), true, 'Split shell adds .has-split-tafsir');
-  assert.ok(qSplitBody.innerHTML.includes('Тафсир рядом · 1:1'), 'Split pane shows target ayah header');
+  assert.ok(qSplitBody.innerHTML.includes('Тафсир · 1:1'), 'Split pane shows target ayah header');
   assert.equal(sandbox.closeQuranSplitTafsir(), true, 'closeQuranSplitTafsir closes pane cleanly');
   assert.equal(qSplitPane.hidden, true);
   assert.equal(qSplitShell.classList.contains('has-split-tafsir'), false);

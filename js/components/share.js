@@ -690,7 +690,7 @@ function openTextErrorReport(surah, ayah, kind) {
       '<h2 class="er-title">Сообщить об ошибке</h2>' +
       '<p class="er-sub">Фрагмент: <b>' + safeEsc(refLabel) + '</b>. Во избежание ложных сообщений укажите точный <b>далиль</b> (источник, том/страницу или номер). Текст не редактируется автоматически.</p>' +
       '<div class="auth-pass-actions">' +
-        '<button type="button" class="btn primary" data-click="' + safeEsc(JSON.stringify([['openErrorReportForm', { entity: refLabel, source: 'Тафсир / текст Корана', kind: kindStr }]])) + '">Заполнить форму с далилем</button>' +
+        '<button type="button" class="btn primary" data-click="' + safeEsc(JSON.stringify([['openErrorReportForm', { entity: refLabel, source: 'Тафсир / текст Корана', kind: kindStr }]])) + '">Указать ошибку с далилем</button>' +
       '</div>' +
       '<div class="er-form">' +
         '<label class="er-label" for="ter-issue-kind">Тип неточности</label>' +

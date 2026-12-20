@@ -378,7 +378,7 @@
 /* Кнопки «Таджвид» и «Поделиться аятом» рядом: ровный зазор */
 .ayah-tajweed-btn { margin-left: 0; margin-right: 8px; }
 /* На широком экране кнопка «+» держится у края колонки, а не у края окна */
-.fab { right: max(24px, calc((100vw - var(--content-max)) / 2 + 16px)); }
+.fab { right: max(16px, calc((100vw - var(--content-max)) / 2 + 12px)); bottom: calc(76px + var(--nav-safe)); }
 
 /* Уведомления вместо alert(): pill ≥44px, перенос длинного текста без обрезки */
 .toast {
@@ -9343,3 +9343,113 @@ body.has-open-modal {
 .share-preview-trn { font-size: var(--fs-body-s); color: var(--poster-paper-muted); line-height: 1.45; }
 .share-preview-foot { font-size: var(--fs-caption); color: var(--poster-gold-hi); }
 .share-ratio-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; }
+
+/* === v515 Visual Hierarchy & Layout Polish === */
+.btn.primary {
+  background: var(--gold);
+  color: var(--gold-on-bg);
+  border-color: transparent;
+}
+.btn.primary:hover,
+.btn.primary:active {
+  background: var(--gold-pressed);
+  color: var(--gold-on-bg);
+  border-color: transparent;
+}
+.btn.secondary .ico,
+.btn-inline .ico,
+.show-all-btn .ico {
+  color: var(--gold-fg);
+}
+.btn.primary .ico,
+.btn.danger-soft .ico {
+  color: currentColor;
+}
+.header.dash-header {
+  justify-content: space-between;
+}
+.dash-brand {
+  font-size: var(--fs-title-s);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.02em;
+  color: var(--gold-fg);
+  padding-left: var(--sp-1);
+}
+body.has-sidebar-nav .dash-brand {
+  display: none;
+}
+body.has-sidebar-nav .header.dash-header {
+  justify-content: flex-end;
+}
+.adhkar-status-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-1);
+}
+.adhkar-status-head .ico {
+  color: var(--gold-fg);
+  flex-shrink: 0;
+}
+.adhkar-status-desc {
+  font-size: var(--fs-body-s);
+  color: var(--text-2);
+  line-height: 1.5;
+  margin: 0;
+}
+.adhkar-status-actions .btn {
+  margin-bottom: 0;
+}
+.mem-block .mb-ar.mem-ar-centered {
+  text-align: center;
+  text-align-last: center;
+}
+.mem-voice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.mem-voice-actions .btn,
+.mem-srs-btns .btn {
+  flex: 1 1 88px;
+  margin: 0;
+}
+.mem-step-chips {
+  gap: var(--sp-1);
+}
+@media (max-width: 520px) {
+  .search-filters.quran-filters,
+  .library-filter-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--sp-2);
+    padding-right: var(--sp-4);
+  }
+  .search-filters.quran-filters::-webkit-scrollbar,
+  .library-filter-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .search-filters.quran-filters .filter-chip,
+  .library-filter-chips .filter-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .mem-step-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--sp-1);
+  }
+  .mem-step-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .mem-step-chip {
+    flex: 1 0 40px;
+    min-width: 40px;
+    padding: var(--sp-2) var(--sp-1);
+  }
+}
+

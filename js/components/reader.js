@@ -880,7 +880,7 @@ async function openRead(id, targetAyahIdx, dir) {
       : '') +
     (item.source
       ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + linkifyFn(esc(item.source), true) + '</div>' +
-        '<button type="button" class="btn secondary btn-inline auth-trigger-btn" data-click=\'' + escAttr(JSON.stringify([['openAuthenticityPassport', { entity: item.type === 'surah' ? ('Сура ' + item.number + ' · ' + item.title) : item.title, source: item.source, kind: 'quran' }]])) + '\'><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник и проверка</button>' +
+        '<button type="button" class="btn secondary btn-inline auth-trigger-btn" data-click=\'' + escAttr(JSON.stringify([['openAuthenticityPassport', { entity: item.type === 'surah' ? ('Сура ' + item.number + ' · ' + item.title) : item.title, source: item.source, kind: 'quran' }]])) + '\'><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник</button>' +
         '</div>'
       : '') +
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection('quran:' + item.id, { title: 'Связи в Умной книге', inReader: true }) : '') +
@@ -1111,7 +1111,7 @@ function toggleZenReader() {
     b.id = 'zen-exit-btn';
     b.type = 'button';
     b.className = 'zen-exit-btn';
-    b.textContent = 'Выйти из Дзен';
+    b.textContent = 'Обычный вид';
     b.setAttribute('data-click', '[["toggleZenReader"]]');
     readMode.appendChild(b);
   } else if (!on && existing && existing.parentNode) {

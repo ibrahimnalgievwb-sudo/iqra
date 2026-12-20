@@ -112,34 +112,25 @@
 .btn:hover { background: var(--gold-pressed); }
 .btn:active { transform: scale(var(--tap-scale)); background: var(--gold-pressed); transition-duration: var(--dur-instant); }
 
-/* Outline-кнопки (Читать суру полностью, Назад и т.д.) */
+/* Вторичные кнопки: спокойный структурный стиль (золото — для главного CTA и иконок) */
 .btn.secondary, .btn-inline, .show-all-btn {
   min-height: var(--tap-min);
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-md);
-  background: transparent; color: var(--gold-fg);
-  border: 1px solid var(--gold); box-shadow: none;
+  background: var(--surface-2); color: var(--text-1);
+  border: 1px solid var(--border-strong); box-shadow: none;
   font-size: var(--fs-body-s); line-height: var(--lh-body-s); font-weight: var(--fw-semibold);
-  transition: background-color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
 }
-[data-theme="dark"] .btn.secondary, [data-theme="dark"] .btn-inline, [data-theme="dark"] .show-all-btn,
-[data-theme="mono"] .btn.secondary, [data-theme="mono"] .btn-inline, [data-theme="mono"] .show-all-btn {
-  color: var(--gold-fg); border-color: var(--gold);
-}
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme]) .btn.secondary, html:not([data-theme]) .btn-inline, html:not([data-theme]) .show-all-btn {
-    color: var(--gold-fg); border-color: var(--gold);
-  }
-}
-.btn.secondary:hover, .btn-inline:hover, .show-all-btn:hover { background: var(--gold-weak); transform: none; }
-.btn.secondary:active, .btn-inline:active, .show-all-btn:active { transform: scale(var(--tap-scale)); background: var(--gold-weak); }
+.btn.secondary:hover, .btn-inline:hover, .show-all-btn:hover { background: var(--gold-weak); border-color: var(--gold); transform: none; }
+.btn.secondary:active, .btn-inline:active, .show-all-btn:active { transform: scale(var(--tap-scale)); background: var(--gold-weak); border-color: var(--gold); }
 
 .btn.danger { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-text); box-shadow: none; min-height: var(--tap-min); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn.is-loading { pointer-events: none; position: relative; }
 
 /* === FAB === */
-.fab { position:fixed; right:24px; bottom:calc(100px + var(--nav-safe)); width:60px; height:60px; border-radius:50%; background: var(--gold-gradient); color:var(--btn-ink-dark); font-size:30px; display:flex; align-items:center; justify-content:center; box-shadow: 0 4px 15px rgba(212,175,55,0.4); z-index: 40; transition: transform var(--dur-fast); border: 1px solid rgba(255,255,255,0.4); }
+.fab { position:fixed; right:16px; bottom:calc(76px + var(--nav-safe)); width:52px; height:52px; border-radius:50%; background: var(--gold-gradient); color:var(--btn-ink-dark); font-size:26px; display:flex; align-items:center; justify-content:center; box-shadow: var(--e2); z-index: 40; transition: transform var(--dur-fast) var(--ease-standard); border: 1px solid var(--border-subtle); }
 .fab:active { transform:scale(.92); }
 
 /* === ICONS === */

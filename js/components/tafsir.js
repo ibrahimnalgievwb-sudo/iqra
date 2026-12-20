@@ -192,10 +192,10 @@ function _buildTafsirTabbedHtml(tafsir, surah, ayah, mode) {
 function tafsirFootHtml(sourceLine, scholarId, surah, ayah) {
   var openReaderBtn = (surah && ayah)
     ? '<button type="button" onclick="event.preventDefault();event.stopPropagation();openTafsirReader(' + Number(surah) + ',' + Number(ayah) + ')" class="btn secondary tafsir-read-btn">' +
-        '<svg class="ico ico-sm"><use href="#i-eye"/></svg> Открыть крупно' +
+        '<svg class="ico ico-sm"><use href="#i-eye"/></svg> На весь экран' +
       '</button>' +
       '<button type="button" onclick="event.preventDefault();event.stopPropagation();openQuranSplitTafsir(' + Number(surah) + ',' + Number(ayah) + ')" class="btn secondary qd-split-toggle-btn">' +
-        '<svg class="ico ico-sm"><use href="#i-book"/></svg> Тафсир рядом' +
+        '<svg class="ico ico-sm"><use href="#i-book"/></svg> Тафсир' +
       '</button>'
     : '';
   return '<div class="tafsir-foot">' +
@@ -607,7 +607,7 @@ function openQuranSplitTafsir(surah, ayah) {
   body.innerHTML =
     '<div class="qsp-head">' +
       '<div>' +
-        '<div class="qsp-kicker">Тафсир рядом · ' + sNum + ':' + aNum + '</div>' +
+        '<div class="qsp-kicker">Тафсир · ' + sNum + ':' + aNum + '</div>' +
         '<div class="qsp-title">' + esc(surahTitle) + '</div>' +
       '</div>' +
       '<button type="button" class="qsp-close" aria-label="Скрыть панель тафсира" data-click=\'[["closeQuranSplitTafsir"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
@@ -623,7 +623,7 @@ function openQuranSplitTafsir(surah, ayah) {
     '<div class="qsp-foot">' +
       '<span class="tafsir-source">' + esc(sourceLine) + '</span>' +
       '<div class="tafsir-foot-actions">' +
-        '<button type="button" class="btn secondary" onclick="openTafsirReader(' + sNum + ',' + aNum + ')"><svg class="ico ico-sm"><use href="#i-eye"/></svg> Открыть крупно</button>' +
+        '<button type="button" class="btn secondary" onclick="openTafsirReader(' + sNum + ',' + aNum + ')"><svg class="ico ico-sm"><use href="#i-eye"/></svg> На весь экран</button>' +
         '<button type="button" class="btn secondary" onclick="openScholarInfo(\'' + escAttr(scholarId) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка</button>' +
       '</div>' +
     '</div>';
@@ -658,7 +658,7 @@ function toggleQuranSplitTafsir(surah, ayah) {
   var m = /^q(\d+)$/.exec(qId);
   var sNum = sReq || (m ? parseInt(m[1], 10) : 0);
   if (!sNum) {
-    if (typeof showMarkToast === 'function') showMarkToast('Тафсир рядом доступен для сур Корана');
+    if (typeof showMarkToast === 'function') showMarkToast('Тафсир доступен для сур Корана');
     return false;
   }
 

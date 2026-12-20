@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '27b2ec1aa954';
+  window.IQRA_BUILD_HASH = 'ddf1ea49f516';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -230,6 +230,7 @@
 
 <div class="screen active" id="screen-dashboard">
   <div class="header dash-header">
+    <span class="dash-brand" aria-hidden="true">Iqra</span>
     <div class="dash-header-actions">
       <button type="button" class="icon-btn" data-click='[["toggleScreenGuide","dashboard"]]' aria-label="Справка по главной панели"><svg class="ico"><use href="#i-help"/></svg></button>
       <button type="button" class="icon-btn" data-click='[["switchTab","cal"]]' aria-label="Статистика"><svg class="ico"><use href="#i-chart"/></svg></button>
@@ -406,7 +407,7 @@
   <div class="quran-split-shell" id="quran-split-shell">
     <div class="detail-body" id="quran-detail-content"></div>
     <div class="qsp-backdrop" id="quran-split-backdrop" aria-hidden="true" data-click='[["closeQuranSplitTafsir"]]' hidden></div>
-    <aside class="quran-split-pane" id="quran-split-pane" aria-label="Тафсир рядом" hidden>
+    <aside class="quran-split-pane" id="quran-split-pane" aria-label="Тафсир" hidden>
       <div class="qsp-inner" id="quran-split-pane-body"></div>
     </aside>
   </div>
@@ -871,7 +872,7 @@
           <div class="sub plans-sources-sub">Арабский текст Корана (Мединский мусхаф / Tanzil Uthmani) и разметка таджвида (Hafs V4), прямой перевод смыслов Э. Кулиева, достоверные сборники хадисов (аль-Бухари, Муслим, ат-Тирмизи, Абу Дауд, ан-Насаи, Ибн Маджа), тафсир Ибн Касира. Весь текст Корана и его прямой перевод защищены ст. 3.1 ФЗ-114.</div>
         </div>
         <div class="settings-sub-actions">
-          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openSourcesPolicyModal"]]'>Политика и ФСЭМ</button>
+          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openSourcesPolicyModal"]]'>Источники и ФСЭМ</button>
           <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openErrorReportForm"]]'>Сообщить с далилем</button>
           <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openSourcesTransparencyModal"]]'>Реестр</button>
           <a class="plans-privacy-link" href="./privacy.html">Политика конфиденциальности</a>

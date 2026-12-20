@@ -169,7 +169,7 @@ function openHadith(id, showOpts) {
       <span class="lt-body"><span class="lt-title">${h.learned?'Изучено':'Отметить как изученный'}</span><span class="lt-sub">${h.learned?'Нажми, чтобы снять отметку':'Изучи хадис и отметь'}</span></span>
     </button>
     ${h.source ? `<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">${_hadithLinkify(esc(h.source), true)}</div></div>` : ''}
-    <div class="auth-inline-bar"><button type="button" class="btn secondary btn-inline" data-click="${escAttr(JSON.stringify([['openAuthenticityPassport', { entity: 'Хадис: ' + String(h.title || h.id), source: String(h.source || 'Сахих / Хасан'), grade: String(h.grade || ''), kind: 'hadith' }]]))}"><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник и проверка</button></div>
+    <div class="auth-inline-bar"><button type="button" class="btn secondary btn-inline" data-click="${escAttr(JSON.stringify([['openAuthenticityPassport', { entity: 'Хадис: ' + String(h.title || h.id), source: String(h.source || 'Сахих / Хасан'), grade: String(h.grade || ''), kind: 'hadith' }]]))}"><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник</button></div>
     ${typeof renderEcosystemSection === 'function' ? renderEcosystemSection('hadith:' + h.id, { title: 'Связи в Умной книге' }) : ''}
     ${transcriptionNote()}
   `;

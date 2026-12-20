@@ -194,7 +194,7 @@ test('memorize.js progressive 2-word Arabic hints, step navigation, and optional
   sandbox.jumpMemorize(2);
   vm.runInNewContext('memorizePhase = "test"; renderMemorize();', sandbox);
   let testHtml = getEl('mem-body').innerHTML;
-  assert.ok(testHtml.includes('Подсказка (2 слова)'));
+  assert.ok(testHtml.includes('Подсказка (+2 слова)'));
   assert.ok(!testHtml.includes('style="display:inline-block'), 'Inline SVG styles should be removed');
 
   sandbox.revealMemorizeHint();
@@ -551,7 +551,7 @@ test('v464 memorize.js direct phase switcher and reset hints button work cleanly
 
   sandbox.setMemorizePhase('test');
   assert.equal(sandbox.memorizePhase, 'test');
-  assert.ok(getEl('mem-body').innerHTML.includes('Подсказка (2 слова)'), 'Hint button renders in test phase');
+  assert.ok(getEl('mem-body').innerHTML.includes('Подсказка (+2 слова)'), 'Hint button renders in test phase');
 
   sandbox.revealMemorizeHint();
   assert.ok(sandbox.memorizeHintWords > 0);
