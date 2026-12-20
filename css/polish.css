@@ -9453,3 +9453,48 @@ body.has-sidebar-nav .header.dash-header {
   }
 }
 
+/* === Honored Prophet Entry (First in Scholars Catalog) === */
+.path-scholar-group.is-prophet-group .psg-title {
+  color: var(--gold-fg);
+  letter-spacing: 0.01em;
+}
+.path-scholar-card.is-prophet {
+  grid-column: 1 / -1;
+  background: var(--gold-weak);
+  border: 1.5px solid var(--gold);
+  box-shadow: var(--e2);
+  padding: var(--sp-4) var(--sp-5);
+}
+.path-scholar-card.is-prophet .pcc-icon {
+  color: var(--gold-fg);
+}
+.path-scholar-card.is-prophet .pcc-title {
+  font-size: var(--fs-title-s);
+  font-weight: var(--fw-bold);
+  color: var(--text-1);
+}
+.psc-role-kicker {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--gold-fg);
+  margin-bottom: var(--sp-1);
+}
+.path-focus-scholar.is-prophet {
+  background: var(--gold-weak);
+  border: 1.5px solid var(--gold);
+  box-shadow: var(--e2);
+}
+.path-focus-scholar.is-prophet .pfb-kicker {
+  color: var(--gold-fg);
+}
+.path-chip.is-prophet,
+.ecosystem-pill.is-prophet {
+  background: var(--gold-weak);
+  border-color: var(--gold);
+  color: var(--gold-fg);
+  font-weight: var(--fw-semibold);
+}
+
+

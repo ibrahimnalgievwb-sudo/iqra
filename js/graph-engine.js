@@ -1159,7 +1159,7 @@
   function getScholarCatalog(ctxOrIndex) {
     var index = (ctxOrIndex && ctxOrIndex.ayahByNode) ? ctxOrIndex : createContextIndex(ctxOrIndex);
     ensureScholarLinkIndex(index);
-    var roleOrder = { companion: 1, tabii: 2, scholar: 3, transmitter: 4 };
+    var roleOrder = { prophet: 0, companion: 1, tabii: 2, scholar: 3, transmitter: 4 };
     var list = [];
     index.scholarById.forEach(function (sc) {
       if (!sc || !sc.id) return;
@@ -1170,7 +1170,7 @@
         name: sc.name_ru || sc.name || sc.id,
         title: sc.name_ru || sc.name || sc.id,
         full_name: sc.full_name || '',
-        type: sc.type || 'scholar',
+        type: sc.id === 'prophet_muhammad' ? 'prophet' : (sc.type || 'scholar'),
         lifespan: sc.lifespan || '',
         description: sc.description || '',
         sources: Array.isArray(sc.sources) ? sc.sources : [],
@@ -1179,8 +1179,8 @@
       });
     });
     list.sort(function (a, b) {
-      var ra = roleOrder[a.type] || 5;
-      var rb = roleOrder[b.type] || 5;
+      var ra = (a.id === 'prophet_muhammad' || a.type === 'prophet') ? 0 : (roleOrder[a.type] || 5);
+      var rb = (b.id === 'prophet_muhammad' || b.type === 'prophet') ? 0 : (roleOrder[b.type] || 5);
       if (ra !== rb) return ra - rb;
       if (b.count !== a.count) return b.count - a.count;
       return a.name.localeCompare(b.name, 'ru');

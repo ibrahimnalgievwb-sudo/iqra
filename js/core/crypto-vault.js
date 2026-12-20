@@ -403,8 +403,26 @@
       quranProgress: mergeQuranProgress(localSnap.quranProgress, incomingSnap.quranProgress),
       favorites: mergeStringListsUnion(localSnap.favorites, incomingSnap.favorites),
       bookmarks: mergeBookmarks(localSnap.bookmarks, incomingSnap.bookmarks),
-      errorReports: (Array.isArray(localSnap.errorReports) && localSnap.errorReports.length ? localSnap.errorReports : (Array.isArray(incomingSnap.errorReports) ? incomingSnap.errorReports : [])).slice(0, 20),
-      srsCards: Object.assign({}, incomingSnap.srsCards || {}, localSnap.srsCards || {}),
+      errorReports: (function () {
+        var seen = new Map();
+        (Array.isArray(localSnap.errorReports) ? localSnap.errorReports : [])
+          .concat(Array.isArray(incomingSnap.errorReports) ? incomingSnap.errorReports : [])
+          .forEach(function (r) {
+            if (!r || typeof r !== 'object') return;
+            var k = r.id || (String(r.date || '') + ':' + String(r.entity || ''));
+            if (!seen.has(k)) seen.set(k, r);
+          });
+        return Array.from(seen.values()).slice(0, 20);
+      })(),
+      srsCards: (function () {
+        var out = Object.assign({}, incomingSnap.srsCards || {});
+        Object.keys(localSnap.srsCards || {}).forEach(function (k) {
+          var l = localSnap.srsCards[k];
+          var r = out[k];
+          if (!r || Number((l && l.due) || 0) >= Number((r && r.due) || 0)) out[k] = l;
+        });
+        return out;
+      })(),
       tadabburNotes: Object.assign({}, incomingSnap.tadabburNotes || {}, localSnap.tadabburNotes || {}),
       migrations: Object.assign({}, incomingSnap.migrations || {}, localSnap.migrations || {})
     };

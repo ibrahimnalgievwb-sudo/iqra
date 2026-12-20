@@ -251,7 +251,9 @@ function renderPathChips(ctxOrIndex) {
 function buildPathContextBannerHtml(queryRes) {
   if (queryRes && queryRes.activeScholar) {
     var sc = queryRes.activeScholar;
+    var isBannerProphet = sc.type === 'prophet' || sc.id === 'prophet_muhammad';
     var roleLabels = {
+      prophet: 'Посланник Аллаха и печать пророков',
       companion: 'Сподвижник Пророка (да благословит его Аллах и приветствует)',
       tabii: 'Таби‘ин (поколение учеников сподвижников)',
       scholar: 'Учёный Ахлю-с-Сунна',
@@ -259,9 +261,9 @@ function buildPathContextBannerHtml(queryRes) {
     };
     var countSc = (queryRes.items || []).length;
     return (
-      '<div class="path-focus-banner path-focus-scholar" style="margin-bottom:12px;">' +
+      '<div class="path-focus-banner path-focus-scholar' + (isBannerProphet ? ' is-prophet' : '') + '" style="margin-bottom:12px;">' +
         '<div class="pfb-top">' +
-          '<span class="pfb-kicker">' + esc(roleLabels[sc.type] || 'Учёный Ахлю-с-Сунна') + '</span>' +
+          '<span class="pfb-kicker">' + esc(roleLabels[isBannerProphet ? 'prophet' : sc.type] || 'Учёный Ахлю-с-Сунна') + '</span>' +
           '<button type="button" class="pfb-reset" onclick="setPathTag(null)">Все учёные</button>' +
         '</div>' +
         '<div class="pfb-title">' + esc(sc.name_ru || sc.name) + '</div>' +
@@ -294,13 +296,19 @@ function buildPathContextBannerHtml(queryRes) {
   );
 }
 
+function _isProphetEntry(sc) {
+  return !!(sc && (sc.type === 'prophet' || sc.id === 'prophet_muhammad'));
+}
+
 function _renderScholarCard(sc) {
+  var isProphet = _isProphetEntry(sc);
   var clickPrimary = sc.count > 0
     ? 'setPathTag(\'scholar:' + escAttr(sc.id) + '\')'
     : 'openScholarInfo(\'' + escAttr(sc.id) + '\')';
-  var icoId = sc.type === 'companion' ? '#i-scroll' : (sc.type === 'tabii' ? '#i-book' : '#i-info');
+  var icoId = isProphet ? '#i-star' : (sc.type === 'companion' ? '#i-scroll' : (sc.type === 'tabii' ? '#i-book' : '#i-info'));
   return (
-    '<div class="path-catalog-card path-scholar-card" role="button" tabindex="0" onclick="' + clickPrimary + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();' + clickPrimary + '}">' +
+    '<div class="path-catalog-card path-scholar-card' + (isProphet ? ' is-prophet' : '') + '" role="button" tabindex="0" onclick="' + clickPrimary + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();' + clickPrimary + '}">' +
+      (isProphet ? '<div class="psc-role-kicker">Посланник Аллаха и печать пророков</div>' : '') +
       '<div class="pcc-top">' +
         '<span class="pcc-head-left">' +
           '<svg class="ico pcc-icon" aria-hidden="true"><use href="' + icoId + '"/></svg>' +
@@ -327,21 +335,22 @@ function renderIdlePathOverview(ctxOrIndex, mode) {
 
   if (mode === 'scholar') {
     var groups = [
-      { key: 'companion', title: 'Сподвижники Пророка, да благословит его Аллах и приветствует (сахабы)', items: scholars.filter(function (s) { return s.type === 'companion'; }) },
-      { key: 'tabii', title: 'Таби‘ины (ученики сподвижников)', items: scholars.filter(function (s) { return s.type === 'tabii'; }) },
-      { key: 'scholar', title: 'Имамы и учёные Ахлю-с-Сунна', items: scholars.filter(function (s) { return s.type !== 'companion' && s.type !== 'tabii'; }) }
+      { key: 'prophet', title: 'Посланник Аллаха (да благословит его Аллах и приветствует)', isProphet: true, items: scholars.filter(_isProphetEntry) },
+      { key: 'companion', title: 'Сподвижники Пророка, да благословит его Аллах и приветствует (сахабы)', items: scholars.filter(function (s) { return !_isProphetEntry(s) && s.type === 'companion'; }) },
+      { key: 'tabii', title: 'Таби‘ины (ученики сподвижников)', items: scholars.filter(function (s) { return !_isProphetEntry(s) && s.type === 'tabii'; }) },
+      { key: 'scholar', title: 'Имамы и учёные Ахлю-с-Сунна', items: scholars.filter(function (s) { return !_isProphetEntry(s) && s.type !== 'companion' && s.type !== 'tabii'; }) }
     ];
     return (
       '<div class="path-catalog-section">' +
         '<div class="pcs-head">' +
-          '<div class="pcs-title">Сподвижники, таби‘ины и учёные Ахлю-с-Сунна</div>' +
-          '<div class="pcs-sub">Проверенные биографии по классическим книгам («аль-Исаба», «Сияр а‘лям ан-нубаля» и др.) и все связанные материалы в приложении</div>' +
+          '<div class="pcs-title">Посланник Аллаха, сподвижники, таби‘ины и учёные</div>' +
+          '<div class="pcs-sub">Проверенные биографии по классическим книгам («Сахих аль-Бухари», «Сахих Муслим», «аль-Исаба», «Сияр а‘лям ан-нубаля» и др.) и все связанные материалы в приложении</div>' +
         '</div>' +
         groups.map(function (g) {
           if (!g.items.length) return '';
           return (
-            '<div class="path-scholar-group">' +
-              '<div class="psg-title">' + esc(g.title) + ' <span class="psg-count">' + g.items.length + '</span></div>' +
+            '<div class="path-scholar-group' + (g.isProphet ? ' is-prophet-group' : '') + '">' +
+              '<div class="psg-title">' + esc(g.title) + (g.isProphet ? '' : ' <span class="psg-count">' + g.items.length + '</span>') + '</div>' +
               '<div class="path-catalog-grid path-scholar-grid">' +
                 g.items.map(_renderScholarCard).join('') +
               '</div>' +
@@ -432,7 +441,8 @@ function renderIdlePathOverview(ctxOrIndex, mode) {
           '<div class="pes-group-label">Сподвижники и учёные</div>' +
           '<div class="path-fallback">' +
             quickScholars.map(function (sc) {
-              return '<button type="button" class="path-chip" onclick="openScholarInfo(\'' + escAttr(sc.id) + '\')">' + esc(sc.name) + '</button>';
+              var isPr = _isProphetEntry(sc);
+              return '<button type="button" class="path-chip' + (isPr ? ' is-prophet' : '') + '" onclick="openScholarInfo(\'' + escAttr(sc.id) + '\')">' + esc(sc.name) + '</button>';
             }).join('') +
           '</div>'
         ) : '') +
@@ -455,9 +465,10 @@ function renderMatchedSuggestionsBar(matchedTopics, matchedMoods, matchedScholar
   var chips = [];
   if (hasS) {
     matchedScholars.slice(0, 4).forEach(function (sc) {
-      chips.push('<button type="button" class="ecosystem-pill ecosystem-pill-scholar" onclick="openScholarInfo(\'' + escAttr(sc.id) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg>Справка: ' + esc(sc.name) + '</button>');
+      var isPr = _isProphetEntry(sc);
+      chips.push('<button type="button" class="ecosystem-pill ecosystem-pill-scholar' + (isPr ? ' is-prophet' : '') + '" onclick="openScholarInfo(\'' + escAttr(sc.id) + '\')"><svg class="ico ico-sm"><use href="' + (isPr ? '#i-star' : '#i-info') + '"/></svg>Справка: ' + esc(sc.name) + '</button>');
       if (sc.count > 0) {
-        chips.push('<button type="button" class="ecosystem-pill" onclick="openPathFilter(\'scholar\',\'scholar:' + escAttr(sc.id) + '\')"><svg class="ico ico-sm"><use href="#i-compass"/></svg>Материалы: ' + esc(sc.name) + ' (' + sc.count + ')</button>');
+        chips.push('<button type="button" class="ecosystem-pill' + (isPr ? ' is-prophet' : '') + '" onclick="openPathFilter(\'scholar\',\'scholar:' + escAttr(sc.id) + '\')"><svg class="ico ico-sm"><use href="#i-compass"/></svg>Материалы: ' + esc(sc.name) + ' (' + sc.count + ')</button>');
       }
     });
   }

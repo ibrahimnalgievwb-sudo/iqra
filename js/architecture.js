@@ -250,9 +250,13 @@
         favorites: Array.isArray(st.favorites) ? st.favorites.slice() : [],
         bookmarks: Array.isArray(st.bookmarks) ? st.bookmarks.map(function (b) { return Object.assign({}, b); }) : [],
         history: st.history && typeof st.history === 'object' ? JSON.parse(JSON.stringify(st.history)) : {},
+        errorReports: Array.isArray(st.errorReports) ? st.errorReports.slice(0, 20).map(function (r) { return Object.assign({}, r); }) : [],
+        srsCards: (st.srsCards && typeof st.srsCards === 'object' && !Array.isArray(st.srsCards)) ? Object.assign({}, st.srsCards) : {},
+        tadabburNotes: (st.tadabburNotes && typeof st.tadabburNotes === 'object' && !Array.isArray(st.tadabburNotes)) ? Object.assign({}, st.tadabburNotes) : {},
         customTasbihs: customTasbihs,
         settings: {
           theme: s.theme || 'auto',
+          quranTranslator: s.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev',
           arSize: typeof s.arSize === 'number' ? s.arSize : 1,
           dailyGoal: typeof s.dailyGoal === 'number' ? s.dailyGoal : 100,
           autoNext: typeof s.autoNext === 'boolean' ? s.autoNext : true,
@@ -368,6 +372,30 @@
         readScrolls[k] = Math.max(Number(readScrolls[k] || 0), Number(sb.readScrolls[k] || 0));
       });
 
+      // 7. errorReports: union dedupe by id (max 20)
+      var repMap = new Map();
+      (a.errorReports || []).concat(b.errorReports || []).forEach(function (r) {
+        if (!r || typeof r !== 'object') return;
+        var k = r.id || (String(r.date || '') + ':' + String(r.entity || ''));
+        if (!repMap.has(k)) repMap.set(k, Object.assign({}, r));
+      });
+      var errorReports = Array.from(repMap.values()).slice(0, 20);
+
+      // 8. srsCards: merge by latest due/reps so learning progress never regresses
+      var srsCards = Object.assign({}, a.srsCards || {});
+      Object.keys(b.srsCards || {}).forEach(function (k) {
+        var next = b.srsCards[k];
+        var prev = srsCards[k];
+        if (!prev || Number((next && next.due) || 0) >= Number((prev && prev.due) || 0)) {
+          srsCards[k] = Object.assign({}, next);
+        }
+      });
+
+      // 9. tadabburNotes: union preserving non-empty notes (newer snapshot wins on conflict)
+      var tadabburNotes = Number(sb.updatedAt || 0) > Number(sa.updatedAt || 0)
+        ? Object.assign({}, a.tadabburNotes || {}, b.tadabburNotes || {})
+        : Object.assign({}, b.tadabburNotes || {}, a.tadabburNotes || {});
+
       return {
         schema: IqraSync.SNAPSHOT_SCHEMA,
         updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0, Date.now()),
@@ -375,6 +403,9 @@
         favorites: favorites,
         bookmarks: bookmarks,
         history: history,
+        errorReports: errorReports,
+        srsCards: srsCards,
+        tadabburNotes: tadabburNotes,
         customTasbihs: Array.from(customMap.values()),
         settings: Object.assign({}, newer, {
           lastRead: _pickLatestTimestamped(sa.lastRead, sb.lastRead),
@@ -524,9 +555,49 @@
       id: 'settings',
       title: 'Настройки, планы и резервные копии',
       items: [
-        'Выбирайте комфортную тему (Светлая, Тёмная, Чёрно-белая или Как в системе), размер арабского шрифта и режим таджвида.',
+        'Выбирайте комфортную тему (Светлая, Бумага, Тёмная, Чёрно-белая или Как в системе), размер арабского шрифта и режим таджвида.',
         'Экспортируйте бэкап в JSON в любой момент — хранятся только ваши настройки, история, закладки и выученное.'
       ]
+    }
+  };
+
+  var _busListeners = new Map();
+  var IqraBus = {
+    on: function (event, fn) {
+      if (!event || typeof fn !== 'function') return function () {};
+      var set = _busListeners.get(event);
+      if (!set) { set = new Set(); _busListeners.set(event, set); }
+      set.add(fn);
+      return function () { IqraBus.off(event, fn); };
+    },
+    off: function (event, fn) {
+      var set = _busListeners.get(event);
+      if (set) { set.delete(fn); if (!set.size) _busListeners.delete(event); }
+    },
+    once: function (event, fn) {
+      var unsub = IqraBus.on(event, function (payload) { unsub(); fn(payload); });
+      return unsub;
+    },
+    emit: function (event, payload) {
+      var set = _busListeners.get(event);
+      if (!set) return;
+      Array.from(set).forEach(function (fn) { try { fn(payload); } catch (e) {} });
+    }
+  };
+
+  var _cleanupScopes = new Map();
+  var IqraLifecycle = {
+    register: function (scope, fn) {
+      if (!scope || typeof fn !== 'function') return;
+      var list = _cleanupScopes.get(scope);
+      if (!list) { list = []; _cleanupScopes.set(scope, list); }
+      list.push(fn);
+    },
+    cleanup: function (scope) {
+      var list = _cleanupScopes.get(scope);
+      if (!list) return;
+      _cleanupScopes.delete(scope);
+      list.forEach(function (fn) { try { fn(); } catch (e) {} });
     }
   };
 
@@ -539,6 +610,8 @@
     IqraEntitlements: IqraEntitlements,
     IqraSync: IqraSync,
     IqraPrayer: IqraPrayer,
+    IqraBus: IqraBus,
+    IqraLifecycle: IqraLifecycle,
     SCREEN_GUIDES: SCREEN_GUIDES
   };
 
@@ -546,4 +619,6 @@
     module.exports = api;
   }
   root.IqraArchitecture = api;
+  root.IqraBus = IqraBus;
+  root.IqraLifecycle = IqraLifecycle;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
