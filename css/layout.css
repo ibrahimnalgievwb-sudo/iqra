@@ -36,7 +36,7 @@
 /* === FULLSCREEN === */
 .fullscreen { position:fixed; inset:0; background:var(--bg); z-index: var(--z-sheet); display:none; flex-direction:column; padding-top: 0; padding-bottom: env(safe-area-inset-bottom); }
 .fullscreen.active { display:flex; animation: fadeIn var(--dur-fast) var(--ease-enter); }
-#read-mode.fullscreen { padding-top: env(safe-area-inset-top, 0px); padding-bottom: 0; overflow: hidden; }
+#read-mode.fullscreen { padding-top: 0; padding-bottom: 0; overflow: hidden; }
 .fullscreen .fs-header {
   display:flex; align-items:center; justify-content:space-between; flex-shrink:0;
   padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-2); border-bottom:1px solid var(--border); gap: var(--space-2);

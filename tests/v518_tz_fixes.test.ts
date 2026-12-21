@@ -57,7 +57,7 @@ test('v518: IqraPlatform.getHapticsStatus honestly reports iOS limitation & safe
   const iosStatus = iosPlat.getHapticsStatus();
   assert.equal(iosStatus.supported, false);
   assert.equal(iosStatus.iosWebLimitation, true);
-  assert.equal(iosStatus.mode, 'visual-only');
+  assert.equal(iosStatus.mode, 'ios-switch-and-visual');
   assert.ok(/iOS/.test(iosStatus.label));
 
   let pulsed = 0;
@@ -81,11 +81,11 @@ test('v518: IqraPlatform.getHapticsStatus honestly reports iOS limitation & safe
   assert.equal(vibCalls, 1);
 });
 
-test('v518: #read-mode.fullscreen guards safe-area while absolute .fs-header avoids double stacking and landscape insets exist', () => {
+test('v518: #read-mode.fullscreen uses edge-to-edge layout while absolute .fs-header preserves safe-area and landscape insets exist', () => {
   const css = read('css/layout.css');
   const match = css.match(/#read-mode\.fullscreen\s*\{([^}]*)\}/);
   assert.ok(match, '#read-mode.fullscreen rule must exist');
-  assert.ok(/padding-top:\s*env\(safe-area-inset-top,\s*0px\)\s*;/.test(match[1]), '#read-mode.fullscreen must guard top safe-area for scrolled Focus Mode');
+  assert.ok(/padding-top:\s*0\s*;/.test(match[1]), '#read-mode.fullscreen scrolls edge-to-edge behind frosted header (v521)');
   const hdr = css.match(/#read-mode > \.fs-header\s*\{([^}]*)\}/);
   assert.ok(hdr && /position:\s*absolute/.test(hdr[1]) && /top:\s*0/.test(hdr[1]), '#read-mode > .fs-header must be position: absolute; top: 0 to avoid double padding');
   assert.ok(/env\(safe-area-inset-left/.test(css), 'layout.css should handle safe-area-inset-left for landscape');

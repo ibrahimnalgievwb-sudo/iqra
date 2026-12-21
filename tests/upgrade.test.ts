@@ -1360,7 +1360,7 @@ test('iOS standalone fullscreen eliminates top blur and triple safe-area stackin
   assert.ok(/\.ios-status-bar-guard\s*\{/.test(polishCss), 'polish.css must contain .ios-status-bar-guard styles');
   assert.ok(/body\s*\{[^}]*padding-top:\s*0\s*;/s.test(baseCss), 'body must keep padding-top: 0 so headers control top safe-area');
   assert.ok(/\.fullscreen\s*\{[^}]*padding-top:\s*0\s*;/s.test(layoutCss), '.fullscreen must avoid duplicating top safe-area above .fs-header');
-  assert.ok(/#read-mode\.fullscreen\s*\{[^}]*padding-top:\s*env\(safe-area-inset-top,\s*0px\)/s.test(layoutCss), '#read-mode must guard top safe-area so scrolled Focus Mode ayahs never pass behind status bar');
+  assert.ok(/#read-mode\.fullscreen\s*\{[^}]*padding-top:\s*0\s*;/s.test(layoutCss), '#read-mode.fullscreen scrolls edge-to-edge behind translucent header and status bar');
   assert.ok(/\.header\s*\{[^}]*padding:\s*calc\(10px \+ env\(safe-area-inset-top,\s*0px\)\)/s.test(layoutCss), '.header must keep exact single safe-area top padding');
   assert.ok(/\.header\.dash-header\s*\{[^}]*padding-top:\s*calc\(8px \+ var\(--safe-top,\s*0px\)\)/s.test(polishCss), '.header.dash-header must use single adaptive --safe-top token');
   assert.equal(/setAttribute\(\s*['"]content['"]\s*,\s*['"]black['"]/.test(settingsJs), false, 'settings.js must never flip apple-mobile-web-app-status-bar-style dynamically');
@@ -1568,9 +1568,9 @@ test('Adaptive top safe-area (--safe-top), blur suppressor, valid CSS, and Path 
   assert.equal(depth, 0, 'polish.css must have balanced curly braces');
 
   assert.equal(polishCss.includes('calc(40px + env(safe-area-inset-top'), false, 'polish.css must NOT hardcode fixed 40px top clearance hacks');
-  assert.ok(/#read-mode\.fullscreen\s*\{[^}]*padding-top:\s*var\(--safe-top,\s*0px\)/s.test(polishCss), '#read-mode.fullscreen must use --safe-top');
+  assert.ok(/#read-mode\.fullscreen\s*\{[^}]*padding-top:\s*0\s*;/s.test(polishCss), '#read-mode.fullscreen must allow edge-to-edge scrolling behind translucent header');
   assert.ok(/html\[data-geometry="system"\]\s*\.ios-status-bar-guard[\s\S]*height:\s*0\s*;/s.test(polishCss), 'system/double geometry must collapse .ios-status-bar-guard height to 0');
-  assert.ok(/#read-mode\s*>\s*\.fs-body\s*\{\s*padding-top:\s*72px\s*!important;/.test(polishCss), '#read-mode > .fs-body must avoid double-stacking top clearance');
+  assert.ok(/html\.is-ios\.is-standalone\s+#read-mode\s*>\s*\.fs-body\s*\{\s*padding-top:\s*calc\(64px \+ var\(--safe-top/.test(polishCss), 'iOS standalone #read-mode > .fs-body must clear header plus safe-top');
   assert.ok(/\.fullscreen\s*>\s*\.fs-header:not\(\.fs-header-hidden\)/.test(polishCss), 'Focus Mode .fs-header-hidden opacity must not be overridden');
   assert.ok(settingsJs.includes("querySelector('.ios-blur-suppressor')"), 'settings.js setMetaTheme must sync .ios-blur-suppressor color');
   assert.ok(settingsJs.includes("querySelector('.ios-status-bar-guard')"), 'settings.js setMetaTheme must sync .ios-status-bar-guard color');

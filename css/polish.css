@@ -3010,9 +3010,9 @@ body.widget-mode > .install-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: var(--sp-2);
-  margin-top: var(--sp-3);
-  padding-top: var(--sp-3);
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
 }
 .ayah-actions-row .ayah-play-btn,
@@ -3458,17 +3458,26 @@ body.privacy-page-body {
 }
 
 .read-audio-bar {
+  position: absolute;
+  left: max(var(--space-3), var(--safe-left));
+  right: max(var(--space-3), var(--safe-right));
+  bottom: calc(64px + var(--safe-bottom) + 8px);
+  z-index: 26;
   display: flex;
   flex-direction: column;
   gap: 0;
   padding: 0;
-  margin: 0 var(--space-3) 8px;
+  margin: 0;
   border-radius: var(--r-lg);
   background: var(--surface-1);
   border: 1px solid var(--border-strong);
   box-shadow: var(--e2);
   flex-shrink: 0;
   overflow: hidden;
+  transition: bottom var(--dur-base) var(--ease-out);
+}
+#read-mode.fs-chrome-hidden .read-audio-bar {
+  bottom: calc(10px + var(--safe-bottom));
 }
 .rab-progress {
   width: 100%;
@@ -3482,14 +3491,22 @@ body.privacy-page-body {
   background: var(--gold);
   transform-origin: left center;
   transform: scaleX(0);
-  transition: transform 0.15s linear;
+  will-change: transform;
+}
+.rab-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 2px 12px;
 }
 .rab-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 54px;
-  padding: 6px 10px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 2px 8px 6px;
 }
 .rab-hl-btn.active {
   border-color: var(--nav-active-border);
@@ -3499,11 +3516,34 @@ body.privacy-page-body {
 .read-audio-bar[hidden] {
   display: none;
 }
-.rab-controls {
+.rab-controls,
+.rab-utils {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
+}
+.rab-close {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+}
+@media (max-width: 380px) {
+  .rab-row {
+    gap: 4px;
+    padding: 2px 6px 6px;
+  }
+  .rab-controls,
+  .rab-utils {
+    gap: 4px;
+  }
+  .rab-row .rab-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
 }
 .rab-btn {
   position: relative;
@@ -3583,12 +3623,14 @@ body.privacy-page-body {
 @media (min-width: 768px) {
   .read-audio-bar {
     width: min(720px, calc(100% - 32px));
+    left: 0;
+    right: 0;
     margin-inline: auto;
   }
 }
 #read-mode.has-audio-bar .fs-scroll-top,
 .read-audio-bar:not([hidden]) ~ .fs-scroll-top {
-  bottom: calc(160px + var(--safe-bottom));
+  bottom: calc(184px + var(--safe-bottom));
 }
 
 .ipm-grid {
@@ -5190,7 +5232,7 @@ html.is-ios.is-standalone .ios-blur-suppressor {
 }
 
 #read-mode.fullscreen {
-  padding-top: var(--safe-top, 0px);
+  padding-top: 0;
 }
 
 /* 27. АБСОЛЮТНАЯ ЧЁТКОСТЬ */
@@ -5245,7 +5287,7 @@ html[data-geometry="double"] .ios-status-bar-guard {
 }
 
 html.is-ios.is-standalone #read-mode > .fs-body {
-  padding-top: 72px !important;
+  padding-top: calc(64px + var(--safe-top, env(safe-area-inset-top, 0px))) !important;
 }
 
 .icon-btn,
@@ -7864,17 +7906,16 @@ html:not(.is-debug) .is-dev-debug-only {
     content: "Iqra · Читай";
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
-    min-height: 36px;
-    padding: var(--sp-2) var(--sp-3) var(--sp-4) 44px;
-    margin-bottom: var(--sp-2);
+    min-height: 44px;
+    padding: var(--sp-2) var(--sp-3) var(--sp-2) 48px;
+    margin-bottom: var(--sp-3);
     border-bottom: 1px solid var(--border-subtle);
     background-image: url("../assets/icons/logo.svg");
     background-repeat: no-repeat;
-    background-size: 26px 26px;
-    background-position: 10px 4px;
+    background-size: 28px 28px;
+    background-position: 10px center;
     font-size: var(--fs-title-s);
-    line-height: var(--lh-title-s);
+    line-height: 1.2;
     font-weight: var(--fw-bold);
     color: var(--gold-fg);
     letter-spacing: -0.015em;
@@ -9546,17 +9587,81 @@ body.has-sidebar-nav .header.dash-header {
   #screen-settings > .settings {
     padding-top: calc(60px + var(--safe-top, env(safe-area-inset-top, 0px)) + 8px);
   }
+  .ios-status-bar-guard,
+  .ios-blur-suppressor {
+    background-color: transparent !important;
+    display: none !important;
+  }
+  #read-mode.fullscreen {
+    padding-top: 0 !important;
+  }
+  #read-mode > .fs-header,
+  #read-mode > .fs-bottom-nav,
+  #read-mode > #read-audio-bar {
+    background: color-mix(in srgb, var(--bg) 72%, transparent) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+    backdrop-filter: saturate(180%) blur(20px) !important;
+    border-color: color-mix(in srgb, var(--border-subtle) 55%, transparent);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #read-mode > .fs-header,
+    #read-mode > .fs-bottom-nav,
+    #read-mode > #read-audio-bar {
+      background: var(--bg) !important;
+    }
+  }
+  #read-mode > .fs-body {
+    padding-top: calc(60px + var(--safe-top, env(safe-area-inset-top, 0px)) + 8px) !important;
+    padding-bottom: calc(84px + var(--safe-bottom));
+  }
+  #read-mode.has-audio-bar > .fs-body {
+    padding-bottom: calc(194px + var(--safe-bottom));
+  }
+  #read-mode > .fs-scroll-top {
+    width: 40px;
+    height: 40px;
+    bottom: calc(74px + var(--safe-bottom));
+    background: color-mix(in srgb, var(--surface-1) 78%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+    border-color: color-mix(in srgb, var(--gold-accent) 60%, transparent);
+  }
+  #read-mode.has-audio-bar > .fs-scroll-top {
+    bottom: calc(184px + var(--safe-bottom));
+  }
+  #read-mode .read-ayah {
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  #read-mode .read-ayah-num {
+    min-width: 28px;
+    height: 28px;
+    font-size: var(--fs-xs);
+    margin-bottom: 4px;
+  }
+  #read-mode .read-ayah-ar {
+    line-height: 1.95;
+    padding: 4px 0 6px;
+    margin-bottom: 4px;
+  }
+  #read-mode .read-ayah-trn {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  #read-mode .ayah-tr-disclosure,
+  #read-mode .tafsir-full {
+    margin-top: 6px;
+  }
 }
 
 .ayah-audio-seg {
-  border-radius: 6px;
-  padding: 0 2px;
-  transition: background-color 180ms ease, color 180ms ease;
+  border-radius: 4px;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 .ayah-audio-seg.is-seg-active {
   background-color: var(--gold-weak);
   color: var(--gold-fg);
 }
 .ayah-audio-seg.is-seg-done {
-  opacity: 0.78;
+  opacity: 0.85;
 }

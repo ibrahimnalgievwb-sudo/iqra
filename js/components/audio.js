@@ -37,6 +37,7 @@
   var _suppressPauseUntil = 0;
   var _lastPlayedKey = '';
   var _lastScrolledKey = '';
+  var _progressRaf = 0;
   var _cachingBusy = false;
   var _state = {
     quranId: null,
@@ -135,11 +136,13 @@
       }
       _syncMediaSession();
       _syncAudioWakeLock(true);
+      _startProgressRaf();
       _renderUI();
     });
     el.addEventListener('pause', function () {
       var wasPlaying = _state.playing;
       _state.playing = false;
+      _stopProgressRaf();
       if (wasPlaying && !el.ended && Date.now() >= _suppressPauseUntil && _state.surahNumber > 0) {
         _lastPlayedKey = '';
         if (typeof trackUmamiEvent === 'function') {
@@ -172,12 +175,14 @@
       _renderUI();
     });
     el.addEventListener('ended', function () {
+      _stopProgressRaf();
       _handleEnded();
     });
     el.addEventListener('error', function () {
       _state.playing = false;
       _state.loading = false;
       _state.error = true;
+      _stopProgressRaf();
       _syncAudioWakeLock(false);
       _renderUI();
       if (typeof showMarkToast === 'function') {
@@ -247,6 +252,24 @@
     fill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
   }
 
+  function _stopProgressRaf() {
+    if (_progressRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(_progressRaf);
+    }
+    _progressRaf = 0;
+  }
+  function _startProgressRaf() {
+    _stopProgressRaf();
+    if (typeof requestAnimationFrame !== 'function') return;
+    function tick() {
+      if (!_state.playing || !_audioEl) { _progressRaf = 0; return; }
+      _updateAudioProgressBar(_audioEl);
+      _syncSegmentHighlight(_audioEl);
+      _progressRaf = requestAnimationFrame(tick);
+    }
+    _progressRaf = requestAnimationFrame(tick);
+  }
+
   var _customTimestamps = Object.create(null);
   function setAyahTimestamps(key, segments) {
     if (!key || !Array.isArray(segments)) return;
@@ -259,53 +282,37 @@
       if (orig !== null) {
         ar.textContent = orig;
         ar.removeAttribute('data-audio-seg-orig');
-        ar.removeAttribute('data-audio-seg-weights');
       }
     });
   }
-  function _ensureArabicSegments(cardEl) {
-    if (!cardEl) return null;
+  function _ensureArabicSegments(cardEl, tsArr) {
+    if (!cardEl || !Array.isArray(tsArr) || tsArr.length < 2) return null;
     var ar = cardEl.querySelector('.read-ayah-ar');
     if (!ar) return null;
     if (ar.getAttribute('data-audio-seg-orig') !== null) return ar;
     if (ar.querySelector('[class*="tj-"]')) return null;
     var raw = String(ar.textContent || '').trim();
     var words = raw.split(/\s+/).filter(Boolean);
-    if (words.length < 3) return null;
-    var segSize = words.length <= 6 ? 2 : (words.length <= 15 ? 3 : 4);
+    if (words.length < tsArr.length) return null;
     var segs = [];
-    for (var i = 0; i < words.length; i += segSize) {
-      segs.push(words.slice(i, i + segSize).join(' '));
+    for (var i = 0; i < tsArr.length; i++) {
+      var start = Math.floor((i * words.length) / tsArr.length);
+      var end = Math.floor(((i + 1) * words.length) / tsArr.length);
+      segs.push(words.slice(start, end).join(' '));
     }
-    if (segs.length < 2) return null;
-    var weights = segs.map(function (s) { return Math.max(2, s.replace(/[\u064B-\u065F\u0670]/g, '').length); });
     ar.setAttribute('data-audio-seg-orig', raw);
-    ar.setAttribute('data-audio-seg-weights', weights.join(','));
     ar.innerHTML = segs.map(function (s, idx) {
       return '<span class="ayah-audio-seg" data-seg-idx="' + idx + '">' + _esc(s) + '</span>';
     }).join(' ');
     return ar;
   }
-  function _applySegmentsAtRatio(ar, ratio, tsArr) {
-    if (!ar) return;
+  function _applySegmentsAtTime(ar, ct, tsArr) {
+    if (!ar || !Array.isArray(tsArr)) return;
     var nodes = ar.querySelectorAll('.ayah-audio-seg');
-    if (!nodes.length) return;
+    if (!nodes.length || tsArr.length !== nodes.length) return;
     var activeIdx = 0;
-    if (Array.isArray(tsArr) && tsArr.length === nodes.length && _audioEl && isFinite(_audioEl.currentTime)) {
-      var ct = _audioEl.currentTime;
-      for (var t = 0; t < tsArr.length; t++) {
-        if (ct >= tsArr[t]) activeIdx = t;
-      }
-    } else {
-      var ws = String(ar.getAttribute('data-audio-seg-weights') || '').split(',').map(Number);
-      var total = ws.reduce(function (a, b) { return a + (b > 0 ? b : 1); }, 0) || 1;
-      var target = Math.max(0, Math.min(1, ratio)) * total;
-      var acc = 0;
-      for (var i = 0; i < nodes.length; i++) {
-        acc += (ws[i] > 0 ? ws[i] : 1);
-        if (target <= acc) { activeIdx = i; break; }
-        activeIdx = i;
-      }
+    for (var t = 0; t < tsArr.length; t++) {
+      if (ct >= tsArr[t]) activeIdx = t;
     }
     nodes.forEach(function (n, idx) {
       n.classList.toggle('is-seg-active', idx === activeIdx);
@@ -314,16 +321,15 @@
   }
   function _syncSegmentHighlight(el) {
     if (typeof document === 'undefined' || !_isHighlightEnabled() || !_state.quranId) return;
-    var ratio = (el && isFinite(el.duration) && el.duration > 0)
-      ? Math.max(0, Math.min(1, (el.currentTime || 0) / el.duration))
-      : 0;
     var key = _state.surahNumber + ':' + (_state.ayahIdx + 1);
-    var tsArr = _customTimestamps[key] || null;
+    var tsArr = _customTimestamps[key];
+    if (!Array.isArray(tsArr) || tsArr.length < 2) return;
+    var ct = (el && isFinite(el.currentTime)) ? el.currentTime : 0;
     ['ayah-' + _state.ayahIdx, 'q-detail-ayah-' + _state.ayahIdx].forEach(function (id) {
       var card = document.getElementById(id);
       if (!card || !card.classList.contains('is-playing')) return;
-      var ar = _ensureArabicSegments(card);
-      if (ar) _applySegmentsAtRatio(ar, ratio, tsArr);
+      var ar = _ensureArabicSegments(card, tsArr);
+      if (ar) _applySegmentsAtTime(ar, ct, tsArr);
     });
   }
 
@@ -343,7 +349,6 @@
           if (!el || !el.contains(ar)) {
             ar.textContent = ar.getAttribute('data-audio-seg-orig');
             ar.removeAttribute('data-audio-seg-orig');
-            ar.removeAttribute('data-audio-seg-weights');
           }
         });
         if (el) el.classList.add('is-playing');
@@ -362,7 +367,6 @@
           if (!dEl || !dEl.contains(ar)) {
             ar.textContent = ar.getAttribute('data-audio-seg-orig');
             ar.removeAttribute('data-audio-seg-orig');
-            ar.removeAttribute('data-audio-seg-weights');
           }
         });
         if (dEl) dEl.classList.add('is-playing');
@@ -412,10 +416,9 @@
     var rec = _getReciterObj();
     var pauseTag = _state.pauseSec > 0 ? (' · пауза ' + _state.pauseSec + ' с') : '';
     var hlOn = _isHighlightEnabled();
-    var segTag = hlOn ? ' · ориентир по строке' : '';
     var subText = _state.error
       ? 'Нет сети · нажмите чтобы повторить'
-      : (_state.loading ? 'Загрузка аята…' : (rec.name + ' · ' + _loopLabel() + pauseTag + segTag));
+      : (_state.loading ? 'Загрузка аята…' : (rec.name + ' · ' + _loopLabel() + pauseTag));
 
     var ratio = (_audioEl && isFinite(_audioEl.duration) && _audioEl.duration > 0)
       ? Math.max(0, Math.min(1, (_audioEl.currentTime || 0) / _audioEl.duration))
@@ -423,6 +426,15 @@
 
     bar.innerHTML =
       '<div class="rab-progress" aria-hidden="true"><div class="rab-progress-fill" id="rab-progress-fill" style="transform:scaleX(' + ratio.toFixed(4) + ')"></div></div>' +
+      '<div class="rab-top">' +
+        '<div class="rab-meta">' +
+          '<div class="rab-title">' + _esc(_state.surahTitle) + ' · аят ' + (_state.ayahIdx + 1) + ' / ' + _state.totalAyahs + '</div>' +
+          '<div class="rab-sub">' + _esc(subText) + '</div>' +
+        '</div>' +
+        '<button type="button" class="rab-btn rab-close" data-click=\'[["stopAudioPlayer"]]\' aria-label="Закрыть плеер">' +
+          '<svg class="ico ico-sm"><use href="#i-x"/></svg>' +
+        '</button>' +
+      '</div>' +
       '<div class="rab-row">' +
         '<div class="rab-controls">' +
           '<button type="button" class="rab-btn" data-click=\'[["prevAudioAyah"]]\' aria-label="Предыдущий аят"' + (_state.ayahIdx <= 0 ? ' disabled' : '') + '>' +
@@ -435,23 +447,18 @@
             '<svg class="ico ico-sm"><use href="#i-chevron-right"/></svg>' +
           '</button>' +
         '</div>' +
-        '<div class="rab-meta">' +
-          '<div class="rab-title">' + _esc(_state.surahTitle) + ' · аят ' + (_state.ayahIdx + 1) + ' / ' + _state.totalAyahs + '</div>' +
-          '<div class="rab-sub">' + _esc(subText) + '</div>' +
+        '<div class="rab-utils">' +
+          '<button type="button" class="rab-btn rab-hl-btn' + (hlOn ? ' active' : '') + '" data-click=\'[["toggleAudioHighlight"]]\' aria-label="Подсветка текущего аята" aria-pressed="' + (hlOn ? 'true' : 'false') + '" title="' + (hlOn ? 'Подсветка аята включена' : 'Подсветка аята выключена') + '">' +
+            '<svg class="ico ico-sm"><use href="#i-eye"/></svg>' +
+          '</button>' +
+          '<button type="button" class="rab-btn rab-loop' + (_state.loopMode !== 'off' ? ' active' : '') + '" data-click=\'[["cycleAudioLoop"]]\' aria-label="Повтор: ' + _loopLabel() + '" title="' + _loopLabel() + '">' +
+            '<svg class="ico ico-sm"><use href="#i-repeat"/></svg>' +
+            (_state.loopMode === 'ayah' ? '<span class="rab-loop-badge">1</span>' : '') +
+          '</button>' +
+          '<button type="button" class="rab-btn" data-click=\'[["openAudioOptionsSheet"]]\' aria-label="Чтец, A–B и офлайн-аудио" title="Чтец и повтор A–B">' +
+            '<svg class="ico ico-sm"><use href="#i-settings"/></svg>' +
+          '</button>' +
         '</div>' +
-        '<button type="button" class="rab-btn rab-hl-btn' + (hlOn ? ' active' : '') + '" data-click=\'[["toggleAudioHighlight"]]\' aria-label="Подсветка текущего аята" aria-pressed="' + (hlOn ? 'true' : 'false') + '" title="' + (hlOn ? 'Подсветка аята включена' : 'Подсветка аята выключена') + '">' +
-          '<svg class="ico ico-sm"><use href="#i-eye"/></svg>' +
-        '</button>' +
-        '<button type="button" class="rab-btn rab-loop' + (_state.loopMode !== 'off' ? ' active' : '') + '" data-click=\'[["cycleAudioLoop"]]\' aria-label="Повтор: ' + _loopLabel() + '" title="' + _loopLabel() + '">' +
-          '<svg class="ico ico-sm"><use href="#i-repeat"/></svg>' +
-          (_state.loopMode === 'ayah' ? '<span class="rab-loop-badge">1</span>' : '') +
-        '</button>' +
-        '<button type="button" class="rab-btn" data-click=\'[["openAudioOptionsSheet"]]\' aria-label="Чтец, A–B и офлайн-аудио" title="Чтец и повтор A–B">' +
-          '<svg class="ico ico-sm"><use href="#i-settings"/></svg>' +
-        '</button>' +
-        '<button type="button" class="rab-btn rab-close" data-click=\'[["stopAudioPlayer"]]\' aria-label="Закрыть плеер">' +
-          '<svg class="ico ico-sm"><use href="#i-x"/></svg>' +
-        '</button>' +
       '</div>';
   }
 
@@ -801,6 +808,7 @@
 
   function stopAudioPlayer() {
     _clearPauseTimer();
+    _stopProgressRaf();
     _suppressPauseUntil = Date.now() + 200;
     _lastPlayedKey = '';
     _lastScrolledKey = '';
