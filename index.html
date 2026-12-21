@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = 'dca1a21bbda1';
+  window.IQRA_BUILD_HASH = 'a8a095ab761e';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -502,7 +502,7 @@
       <button type="button" role="tab" data-path-mode="scholar" data-click='[["setPathMode","scholar"]]'>Учёные</button>
     </div>
     <div class="search-wrap path-search-wrap">
-      <input id="path-search" placeholder="Поиск по словам, арабскому тексту, теме…" data-input='[["debouncedRenderPath"]]' autocomplete="off">
+      <input id="path-search" placeholder="Поиск по слову, аяту или теме…" data-input='[["debouncedRenderPath"]]' autocomplete="off">
       <button type="button" class="path-clear-btn" id="path-clear-btn" aria-label="Очистить поиск" data-click='[["clearPathSearch"]]' style="display:none;"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
     </div>
     <div class="path-type-filters" role="group" aria-label="Фильтр по типу источника">

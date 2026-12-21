@@ -90,10 +90,10 @@ function syncPathControls() {
 
   var inp = document.getElementById('path-search');
   if (inp) {
-    if (mode === 'theme') inp.placeholder = 'Уточнить внутри тем по слову или суре…';
-    else if (mode === 'mood') inp.placeholder = 'Уточнить по состоянию души или слову…';
-    else if (mode === 'scholar') inp.placeholder = 'Поиск сподвижника, таби‘ина или учёного…';
-    else inp.placeholder = 'Поиск по словам, арабскому, теме или имени…';
+    if (mode === 'theme') inp.placeholder = 'Поиск внутри тем…';
+    else if (mode === 'mood') inp.placeholder = 'Поиск по состоянию души…';
+    else if (mode === 'scholar') inp.placeholder = 'Поиск учёного или сподвижника…';
+    else inp.placeholder = 'Поиск по слову, аяту или теме…';
   }
 
   var clearBtn = document.getElementById('path-clear-btn');

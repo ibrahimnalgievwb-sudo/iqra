@@ -613,6 +613,7 @@ function _resetModalShell() {
 }
 
 function closeModal(opts) { 
+  if (typeof window !== 'undefined' && typeof window.__iqraHideTooltip === 'function') window.__iqraHideTooltip();
   var bg = document.getElementById('modal-bg');
   if (bg) {
     bg.classList.remove('active');
@@ -1125,6 +1126,7 @@ function _captureTabSessionState(tabName, screenId) {
 }
 
 function showScreen(id, opts) {
+  if (typeof window !== 'undefined' && typeof window.__iqraHideTooltip === 'function') window.__iqraHideTooltip();
   var o = opts || {};
   var readModeEl = document.getElementById('read-mode');
   if (readModeEl && readModeEl.classList.contains('active') && typeof closeRead === 'function') {
@@ -1161,6 +1163,9 @@ function showScreen(id, opts) {
   if (!targetEl) return;
   var shouldAnimateEnter = !!(prevEl && prevEl !== targetEl && !_prefersReducedMotion());
   document.querySelectorAll('.screen').forEach(function (s) {
+    if (s !== targetEl && document.activeElement && s.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+      try { document.activeElement.blur(); } catch (e) {}
+    }
     s.classList.remove('active');
     s.classList.remove('is-entering');
   });
@@ -1309,6 +1314,7 @@ function setLibraryTab(tab) {
   else renderHadithList();
 }
 async function switchTab(tab, opts) {
+  if (typeof window !== 'undefined' && typeof window.__iqraHideTooltip === 'function') window.__iqraHideTooltip();
   var o = opts || {};
   trackEvent('tab/' + tab, 'Вкладка: ' + tab);
   _appSafeVibrate(10);

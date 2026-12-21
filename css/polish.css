@@ -335,7 +335,7 @@
 }
 [data-theme="dark"] .tasbih-card .today-badge, [data-theme="mono"] .tasbih-card .today-badge { color: var(--gold-text-dark); }
 
-#home-list { padding-bottom: 96px; }
+#home-list { padding-bottom: 72px; }
 
 #prog-body .stat-card div[style*="scaleX"] { background: var(--gold-gradient) !important; }
 #prog-body > .stat-card { margin-bottom: var(--space-2); }
@@ -3009,7 +3009,7 @@ body.widget-mode > .install-banner {
 .ayah-actions-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   gap: var(--sp-2);
   margin-top: var(--sp-3);
   padding-top: var(--sp-3);
@@ -3020,13 +3020,17 @@ body.widget-mode > .install-banner {
 .ayah-actions-row .ayah-share-btn,
 .ayah-actions-row .ayah-copy-btn {
   margin: 0;
+  flex: 1 1 auto;
   min-height: var(--tap-min);
-  min-width: var(--tap-min);
+  min-width: max-content;
+  max-width: 100%;
   padding: var(--sp-2) var(--sp-3);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
   border-radius: var(--r-md);
   white-space: nowrap;
+  justify-content: center;
+  box-sizing: border-box;
 }
 .ayah-copy-btn {
   display: inline-flex;
@@ -3223,7 +3227,7 @@ body.widget-mode > .install-banner {
   .ayah-actions-row .ayah-share-btn,
   .ayah-actions-row .ayah-copy-btn,
   .ayah-actions-row .ayah-tajweed-btn {
-    padding: var(--sp-2) var(--sp-3);
+    padding: var(--sp-2) var(--sp-2);
     font-size: var(--fs-caption);
   }
 }
@@ -4608,7 +4612,7 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
   padding-right: var(--sp-6);
 }
 #cards-container {
-  padding-bottom: calc(88px + var(--safe-bottom));
+  padding-bottom: 0;
 }
 .counter .ring-wrap svg {
   filter: drop-shadow(0 0 18px var(--gold-weak));
@@ -9372,6 +9376,16 @@ body.has-sidebar-nav .header.dash-header {
   border-color: var(--gold);
   color: var(--gold-fg);
   font-weight: var(--fw-semibold);
+}
+.ecosystem-pill.is-prophet {
+  border-radius: 16px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.ecosystem-pill.is-prophet span {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .diag-summary {

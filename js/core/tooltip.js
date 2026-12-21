@@ -54,7 +54,17 @@
     return t.closest('.icon-btn[aria-label], .qsp-close[aria-label], .modal-x[aria-label]');
   }
 
+  window.__iqraHideTooltip = _hideTip;
+
+  var _lastTouchTs = 0;
+  document.addEventListener('pointerdown', function (e) {
+    if (e && e.pointerType === 'touch') _lastTouchTs = Date.now();
+    _hideTip();
+  }, { passive: true, capture: true });
+  document.addEventListener('click', _hideTip, { passive: true, capture: true });
   document.addEventListener('mouseover', function (e) {
+    if (Date.now() - _lastTouchTs < 700) return;
+    if (typeof window !== 'undefined' && window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     var btn = _findIconBtn(e.target);
     if (!btn) return;
     _hideTip();
@@ -64,23 +74,24 @@
     if (_findIconBtn(e.target)) _hideTip();
   });
   document.addEventListener('focusin', function (e) {
+    if (Date.now() - _lastTouchTs < 700) return;
     var btn = _findIconBtn(e.target);
     if (btn && btn.matches && btn.matches(':focus-visible')) _showTipFor(btn);
   });
   document.addEventListener('focusout', _hideTip);
-  document.addEventListener('touchstart', function (e) {
-    var btn = _findIconBtn(e.target);
-    if (!btn) return;
+  document.addEventListener('touchstart', function () {
+    _lastTouchTs = Date.now();
     _hideTip();
-    _tipTimer = setTimeout(function () { _showTipFor(btn); }, 480);
-  }, { passive: true });
+  }, { passive: true, capture: true });
   document.addEventListener('touchmove', _hideTip, { passive: true });
-  document.addEventListener('touchend', function () {
-    if (_tipTimer) { clearTimeout(_tipTimer); _tipTimer = null; }
-    setTimeout(_hideTip, 1600);
-  }, { passive: true });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') _hideTip();
   });
   document.addEventListener('scroll', _hideTip, true);
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('blur', _hideTip);
+    window.addEventListener('pagehide', _hideTip);
+    window.addEventListener('hashchange', _hideTip);
+  }
+  document.addEventListener('visibilitychange', _hideTip);
 })();
