@@ -5232,7 +5232,7 @@ html.is-ios.is-standalone .ios-blur-suppressor {
 }
 
 #read-mode.fullscreen {
-  padding-top: 0;
+  padding-top: var(--safe-top, 0px);
 }
 
 /* 27. АБСОЛЮТНАЯ ЧЁТКОСТЬ */
@@ -5287,7 +5287,7 @@ html[data-geometry="double"] .ios-status-bar-guard {
 }
 
 html.is-ios.is-standalone #read-mode > .fs-body {
-  padding-top: calc(64px + var(--safe-top, env(safe-area-inset-top, 0px))) !important;
+  padding-top: 72px !important;
 }
 
 .icon-btn,
@@ -9548,70 +9548,13 @@ body.has-sidebar-nav .header.dash-header {
     padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 64px);
   }
   .screen > .header,
-  .screen > .header.dash-header {
-    background: color-mix(in srgb, var(--bg) 72%, transparent) !important;
-    -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
-    backdrop-filter: saturate(180%) blur(20px) !important;
-    border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 55%, transparent);
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .screen > .header,
-    .screen > .header.dash-header {
-      background: var(--bg) !important;
-    }
-  }
-  #screen-dashboard > .header,
-  #screen-quran-detail > .header,
-  #screen-night > .header,
-  #screen-night-detail > .header,
-  #screen-dua > .header,
-  #screen-dua-detail > .header,
-  #screen-hadith > .header,
-  #screen-hadith-detail > .header,
-  #screen-cal > .header,
-  #screen-settings > .header {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-  }
-  #screen-dashboard > .list,
-  #screen-quran-detail .detail-body,
-  #screen-night > .content-list,
-  #screen-night-detail > .detail-body,
-  #screen-dua > .content-list,
-  #screen-dua-detail > .detail-body,
-  #screen-hadith > .content-list,
-  #screen-hadith-detail > .detail-body,
-  #screen-cal > .cal,
-  #screen-settings > .settings {
-    padding-top: calc(60px + var(--safe-top, env(safe-area-inset-top, 0px)) + 8px);
-  }
-  .ios-status-bar-guard,
-  .ios-blur-suppressor {
-    background-color: transparent !important;
-    display: none !important;
-  }
-  #read-mode.fullscreen {
-    padding-top: 0 !important;
-  }
-  #read-mode > .fs-header,
-  #read-mode > .fs-bottom-nav,
-  #read-mode > #read-audio-bar {
-    background: color-mix(in srgb, var(--bg) 72%, transparent) !important;
-    -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
-    backdrop-filter: saturate(180%) blur(20px) !important;
-    border-color: color-mix(in srgb, var(--border-subtle) 55%, transparent);
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    #read-mode > .fs-header,
-    #read-mode > .fs-bottom-nav,
-    #read-mode > #read-audio-bar {
-      background: var(--bg) !important;
-    }
+  .screen > .header.dash-header,
+  #read-mode > .fs-header {
+    background: var(--bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
   #read-mode > .fs-body {
-    padding-top: calc(60px + var(--safe-top, env(safe-area-inset-top, 0px)) + 8px) !important;
     padding-bottom: calc(84px + var(--safe-bottom));
   }
   #read-mode.has-audio-bar > .fs-body {
@@ -9621,10 +9564,6 @@ body.has-sidebar-nav .header.dash-header {
     width: 40px;
     height: 40px;
     bottom: calc(74px + var(--safe-bottom));
-    background: color-mix(in srgb, var(--surface-1) 78%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(16px);
-    backdrop-filter: saturate(180%) blur(16px);
-    border-color: color-mix(in srgb, var(--gold-accent) 60%, transparent);
   }
   #read-mode.has-audio-bar > .fs-scroll-top {
     bottom: calc(184px + var(--safe-bottom));
