@@ -93,6 +93,39 @@
     }
   }
 
+  var _iosHapticLabel = null;
+  function _supportsIosSwitchHaptic() {
+    try {
+      return _isIosDevice() && typeof document !== 'undefined' && document && !!document.body;
+    } catch (e) {
+      return false;
+    }
+  }
+  function _triggerIosSwitchHaptic() {
+    try {
+      if (!_supportsIosSwitchHaptic()) return false;
+      if (!_iosHapticLabel) {
+        var inp = document.createElement('input');
+        inp.type = 'checkbox';
+        inp.id = '__iqra_haptic_sw';
+        inp.setAttribute('switch', '');
+        inp.setAttribute('aria-hidden', 'true');
+        inp.tabIndex = -1;
+        var lbl = document.createElement('label');
+        lbl.setAttribute('for', '__iqra_haptic_sw');
+        lbl.setAttribute('aria-hidden', 'true');
+        lbl.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
+        lbl.appendChild(inp);
+        document.body.appendChild(lbl);
+        _iosHapticLabel = lbl;
+      }
+      _iosHapticLabel.click();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function getHapticsStatus() {
     var vib = isVibrateSupported();
     var ios = _isIosDevice();
@@ -108,8 +141,8 @@
       return {
         supported: false,
         iosWebLimitation: true,
-        mode: 'visual-only',
-        label: 'iOS Safari/PWA ограничивает Web Vibration API; активен визуальный отклик'
+        mode: 'ios-switch-and-visual',
+        label: 'iOS Safari/PWA ограничивает Web Vibration API; подключён Taptic-переключатель (iOS 17.4+) и визуальный отклик'
       };
     }
     return {
@@ -133,9 +166,11 @@
       if (isVibrateSupported()) {
         return !!navigator.vibrate(pattern);
       }
+      var triggered = _triggerIosSwitchHaptic();
       if (_visualPulseHandler && (!options || options.noFallback !== true)) {
         try { _visualPulseHandler(pattern); } catch (e) {}
       }
+      return triggered;
     } catch (e) {}
     return false;
   }

@@ -1,13 +1,6 @@
 "use strict";
 
-/* ============================================================
-   DEV-ACCESS.JS — Идентификатор установки, режим разработчика
-   и синтаксическая проверка кода доступа (ТЗ-8 · TZ_DEV_ACCESS.md)
-   БЕЗОПАСНОСТЬ:
-   - НЕ хранит кодов, ключей, солей или хешей на клиенте.
-   - НЕ выдаёт прав «Икра+» (dev: true) на стороне клиента.
-   - installId — случайный UUID, а не цифровой отпечаток устройства.
-   ============================================================ */
+/* dev-access.js: installId & syntax-only access checks (no client secrets/dev grants) */
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;

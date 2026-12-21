@@ -1,13 +1,6 @@
 "use strict";
 
-/* ============================================================
-   STORAGE-SNAPSHOT.JS — Версионированные снимки прогресса
-   Проект «Икра» · v470
-   Экспортирует ТОЛЬКО пользовательский прогресс и настройки
-   (без статических текстов Корана, дуа, хадисов и CNAME),
-   поддерживает schemaVersion: 1 и обратную совместимость
-   с плоским форматом BACKUP_SCHEMA v3.
-   ============================================================ */
+/* storage-snapshot.js: versioned user progress snapshots (schemaVersion: 1) */
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;

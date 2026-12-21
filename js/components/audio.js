@@ -165,6 +165,7 @@
     el.addEventListener('timeupdate', function () {
       _syncMediaPositionState(el);
       _updateAudioProgressBar(el);
+      _syncSegmentHighlight(el);
     });
     el.addEventListener('canplay', function () {
       _state.loading = false;
@@ -246,6 +247,86 @@
     fill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
   }
 
+  var _customTimestamps = Object.create(null);
+  function setAyahTimestamps(key, segments) {
+    if (!key || !Array.isArray(segments)) return;
+    _customTimestamps[String(key)] = segments.slice();
+  }
+  function _restoreArabicSegments(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('.read-ayah-ar[data-audio-seg-orig]').forEach(function (ar) {
+      var orig = ar.getAttribute('data-audio-seg-orig');
+      if (orig !== null) {
+        ar.textContent = orig;
+        ar.removeAttribute('data-audio-seg-orig');
+        ar.removeAttribute('data-audio-seg-weights');
+      }
+    });
+  }
+  function _ensureArabicSegments(cardEl) {
+    if (!cardEl) return null;
+    var ar = cardEl.querySelector('.read-ayah-ar');
+    if (!ar) return null;
+    if (ar.getAttribute('data-audio-seg-orig') !== null) return ar;
+    if (ar.querySelector('[class*="tj-"]')) return null;
+    var raw = String(ar.textContent || '').trim();
+    var words = raw.split(/\s+/).filter(Boolean);
+    if (words.length < 3) return null;
+    var segSize = words.length <= 6 ? 2 : (words.length <= 15 ? 3 : 4);
+    var segs = [];
+    for (var i = 0; i < words.length; i += segSize) {
+      segs.push(words.slice(i, i + segSize).join(' '));
+    }
+    if (segs.length < 2) return null;
+    var weights = segs.map(function (s) { return Math.max(2, s.replace(/[\u064B-\u065F\u0670]/g, '').length); });
+    ar.setAttribute('data-audio-seg-orig', raw);
+    ar.setAttribute('data-audio-seg-weights', weights.join(','));
+    ar.innerHTML = segs.map(function (s, idx) {
+      return '<span class="ayah-audio-seg" data-seg-idx="' + idx + '">' + _esc(s) + '</span>';
+    }).join(' ');
+    return ar;
+  }
+  function _applySegmentsAtRatio(ar, ratio, tsArr) {
+    if (!ar) return;
+    var nodes = ar.querySelectorAll('.ayah-audio-seg');
+    if (!nodes.length) return;
+    var activeIdx = 0;
+    if (Array.isArray(tsArr) && tsArr.length === nodes.length && _audioEl && isFinite(_audioEl.currentTime)) {
+      var ct = _audioEl.currentTime;
+      for (var t = 0; t < tsArr.length; t++) {
+        if (ct >= tsArr[t]) activeIdx = t;
+      }
+    } else {
+      var ws = String(ar.getAttribute('data-audio-seg-weights') || '').split(',').map(Number);
+      var total = ws.reduce(function (a, b) { return a + (b > 0 ? b : 1); }, 0) || 1;
+      var target = Math.max(0, Math.min(1, ratio)) * total;
+      var acc = 0;
+      for (var i = 0; i < nodes.length; i++) {
+        acc += (ws[i] > 0 ? ws[i] : 1);
+        if (target <= acc) { activeIdx = i; break; }
+        activeIdx = i;
+      }
+    }
+    nodes.forEach(function (n, idx) {
+      n.classList.toggle('is-seg-active', idx === activeIdx);
+      n.classList.toggle('is-seg-done', idx < activeIdx);
+    });
+  }
+  function _syncSegmentHighlight(el) {
+    if (typeof document === 'undefined' || !_isHighlightEnabled() || !_state.quranId) return;
+    var ratio = (el && isFinite(el.duration) && el.duration > 0)
+      ? Math.max(0, Math.min(1, (el.currentTime || 0) / el.duration))
+      : 0;
+    var key = _state.surahNumber + ':' + (_state.ayahIdx + 1);
+    var tsArr = _customTimestamps[key] || null;
+    ['ayah-' + _state.ayahIdx, 'q-detail-ayah-' + _state.ayahIdx].forEach(function (id) {
+      var card = document.getElementById(id);
+      if (!card || !card.classList.contains('is-playing')) return;
+      var ar = _ensureArabicSegments(card);
+      if (ar) _applySegmentsAtRatio(ar, ratio, tsArr);
+    });
+  }
+
   function _highlightActiveAyah() {
     if (typeof document === 'undefined') return;
     var hlOn = _isHighlightEnabled();
@@ -254,8 +335,17 @@
       host.querySelectorAll('.read-ayah.is-playing').forEach(function (n) {
         n.classList.remove('is-playing');
       });
-      if (hlOn && _state.quranId && typeof activeReadId !== 'undefined' && activeReadId === _state.quranId) {
+      if (!hlOn || !_state.quranId) {
+        _restoreArabicSegments(host);
+      } else if (typeof activeReadId !== 'undefined' && activeReadId === _state.quranId) {
         var el = document.getElementById('ayah-' + _state.ayahIdx);
+        host.querySelectorAll('.read-ayah-ar[data-audio-seg-orig]').forEach(function (ar) {
+          if (!el || !el.contains(ar)) {
+            ar.textContent = ar.getAttribute('data-audio-seg-orig');
+            ar.removeAttribute('data-audio-seg-orig');
+            ar.removeAttribute('data-audio-seg-weights');
+          }
+        });
         if (el) el.classList.add('is-playing');
       }
     }
@@ -264,11 +354,21 @@
       detailHost.querySelectorAll('.read-ayah.is-playing').forEach(function (n) {
         n.classList.remove('is-playing');
       });
-      if (hlOn && _state.quranId && typeof activeQuranId !== 'undefined' && activeQuranId === _state.quranId) {
+      if (!hlOn || !_state.quranId) {
+        _restoreArabicSegments(detailHost);
+      } else if (typeof activeQuranId !== 'undefined' && activeQuranId === _state.quranId) {
         var dEl = document.getElementById('q-detail-ayah-' + _state.ayahIdx);
+        detailHost.querySelectorAll('.read-ayah-ar[data-audio-seg-orig]').forEach(function (ar) {
+          if (!dEl || !dEl.contains(ar)) {
+            ar.textContent = ar.getAttribute('data-audio-seg-orig');
+            ar.removeAttribute('data-audio-seg-orig');
+            ar.removeAttribute('data-audio-seg-weights');
+          }
+        });
         if (dEl) dEl.classList.add('is-playing');
       }
     }
+    if (hlOn && _state.playing && _audioEl) _syncSegmentHighlight(_audioEl);
     var barActive = !!(_state.quranId && (_state.playing || _state.loading || _state.error));
     var readBtn = document.getElementById('read-audio-btn');
     if (readBtn) {
@@ -311,11 +411,12 @@
     var playLabel = _state.playing ? 'Пауза' : 'Воспроизвести';
     var rec = _getReciterObj();
     var pauseTag = _state.pauseSec > 0 ? (' · пауза ' + _state.pauseSec + ' с') : '';
+    var hlOn = _isHighlightEnabled();
+    var segTag = hlOn ? ' · ориентир по строке' : '';
     var subText = _state.error
       ? 'Нет сети · нажмите чтобы повторить'
-      : (_state.loading ? 'Загрузка аята…' : (rec.name + ' · ' + _loopLabel() + pauseTag));
+      : (_state.loading ? 'Загрузка аята…' : (rec.name + ' · ' + _loopLabel() + pauseTag + segTag));
 
-    var hlOn = _isHighlightEnabled();
     var ratio = (_audioEl && isFinite(_audioEl.duration) && _audioEl.duration > 0)
       ? Math.max(0, Math.min(1, (_audioEl.currentTime || 0) / _audioEl.duration))
       : 0;
@@ -764,6 +865,7 @@
     cacheCurrentSurahAudio: cacheCurrentSurahAudio,
     clearSurahAudioCache: clearSurahAudioCache,
     toggleAudioHighlight: toggleAudioHighlight,
+    setAyahTimestamps: setAyahTimestamps,
     syncReaderBar: syncReaderBar,
     getState: getState
   };

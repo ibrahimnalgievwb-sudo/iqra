@@ -9476,3 +9476,87 @@ body.has-sidebar-nav .header.dash-header {
   white-space: nowrap;
 }
 
+@media (max-width: 1023px) {
+  body > .nav,
+  body > .screen.active ~ #nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    background: color-mix(in srgb, var(--nav-surface) 74%, transparent) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+    backdrop-filter: saturate(180%) blur(20px) !important;
+    border-top: 1px solid color-mix(in srgb, var(--border-subtle) 60%, transparent);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    body > .nav,
+    body > .screen.active ~ #nav {
+      background: var(--nav-surface) !important;
+    }
+  }
+  .screen > .list,
+  .screen > .content-list,
+  .screen > .detail-body,
+  .screen > .cal,
+  .screen > .settings,
+  .screen > .form {
+    padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + var(--space-3));
+  }
+  #home-list {
+    padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 64px);
+  }
+  .screen > .header,
+  .screen > .header.dash-header {
+    background: color-mix(in srgb, var(--bg) 72%, transparent) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+    backdrop-filter: saturate(180%) blur(20px) !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 55%, transparent);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .screen > .header,
+    .screen > .header.dash-header {
+      background: var(--bg) !important;
+    }
+  }
+  #screen-dashboard > .header,
+  #screen-quran-detail > .header,
+  #screen-night > .header,
+  #screen-night-detail > .header,
+  #screen-dua > .header,
+  #screen-dua-detail > .header,
+  #screen-hadith > .header,
+  #screen-hadith-detail > .header,
+  #screen-cal > .header,
+  #screen-settings > .header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+  #screen-dashboard > .list,
+  #screen-quran-detail .detail-body,
+  #screen-night > .content-list,
+  #screen-night-detail > .detail-body,
+  #screen-dua > .content-list,
+  #screen-dua-detail > .detail-body,
+  #screen-hadith > .content-list,
+  #screen-hadith-detail > .detail-body,
+  #screen-cal > .cal,
+  #screen-settings > .settings {
+    padding-top: calc(60px + var(--safe-top, env(safe-area-inset-top, 0px)) + 8px);
+  }
+}
+
+.ayah-audio-seg {
+  border-radius: 6px;
+  padding: 0 2px;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.ayah-audio-seg.is-seg-active {
+  background-color: var(--gold-weak);
+  color: var(--gold-fg);
+}
+.ayah-audio-seg.is-seg-done {
+  opacity: 0.78;
+}
