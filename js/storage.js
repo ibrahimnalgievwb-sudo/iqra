@@ -676,7 +676,6 @@ function toggleFavorite(id) {
     if (typeof showMarkToast === 'function') showMarkToast('Сохранено в избранное');
   }
   if (typeof IqraPlatform !== 'undefined' && IqraPlatform && IqraPlatform.safeVibrate) IqraPlatform.safeVibrate(15);
-  else if (state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(15);
   save();
 }
 

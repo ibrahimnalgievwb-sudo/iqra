@@ -36,6 +36,7 @@
   var _pauseTimer = null;
   var _suppressPauseUntil = 0;
   var _lastPlayedKey = '';
+  var _lastScrolledKey = '';
   var _cachingBusy = false;
   var _state = {
     quranId: null,
@@ -159,9 +160,11 @@
     });
     el.addEventListener('loadedmetadata', function () {
       _syncMediaPositionState(el);
+      _updateAudioProgressBar(el);
     });
     el.addEventListener('timeupdate', function () {
       _syncMediaPositionState(el);
+      _updateAudioProgressBar(el);
     });
     el.addEventListener('canplay', function () {
       _state.loading = false;
@@ -225,16 +228,45 @@
     if (_audioEl) _syncMediaPositionState(_audioEl);
   }
 
+  function _isHighlightEnabled() {
+    if (typeof state !== 'undefined' && state && state.settings && state.settings.audioFollowHighlight === false) {
+      return false;
+    }
+    return true;
+  }
+
+  function _updateAudioProgressBar(el) {
+    if (typeof document === 'undefined') return;
+    var fill = document.getElementById('rab-progress-fill');
+    if (!fill) return;
+    var ratio = 0;
+    if (el && isFinite(el.duration) && el.duration > 0) {
+      ratio = Math.max(0, Math.min(1, (el.currentTime || 0) / el.duration));
+    }
+    fill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+  }
+
   function _highlightActiveAyah() {
     if (typeof document === 'undefined') return;
+    var hlOn = _isHighlightEnabled();
     var host = document.getElementById('read-ayahs-host');
     if (host) {
       host.querySelectorAll('.read-ayah.is-playing').forEach(function (n) {
         n.classList.remove('is-playing');
       });
-      if (_state.quranId && typeof activeReadId !== 'undefined' && activeReadId === _state.quranId) {
+      if (hlOn && _state.quranId && typeof activeReadId !== 'undefined' && activeReadId === _state.quranId) {
         var el = document.getElementById('ayah-' + _state.ayahIdx);
         if (el) el.classList.add('is-playing');
+      }
+    }
+    var detailHost = document.getElementById('quran-detail-body');
+    if (detailHost) {
+      detailHost.querySelectorAll('.read-ayah.is-playing').forEach(function (n) {
+        n.classList.remove('is-playing');
+      });
+      if (hlOn && _state.quranId && typeof activeQuranId !== 'undefined' && activeQuranId === _state.quranId) {
+        var dEl = document.getElementById('q-detail-ayah-' + _state.ayahIdx);
+        if (dEl) dEl.classList.add('is-playing');
       }
     }
     var barActive = !!(_state.quranId && (_state.playing || _state.loading || _state.error));
@@ -283,42 +315,67 @@
       ? 'Нет сети · нажмите чтобы повторить'
       : (_state.loading ? 'Загрузка аята…' : (rec.name + ' · ' + _loopLabel() + pauseTag));
 
+    var hlOn = _isHighlightEnabled();
+    var ratio = (_audioEl && isFinite(_audioEl.duration) && _audioEl.duration > 0)
+      ? Math.max(0, Math.min(1, (_audioEl.currentTime || 0) / _audioEl.duration))
+      : 0;
+
     bar.innerHTML =
-      '<div class="rab-controls">' +
-        '<button type="button" class="rab-btn" data-click=\'[["prevAudioAyah"]]\' aria-label="Предыдущий аят"' + (_state.ayahIdx <= 0 ? ' disabled' : '') + '>' +
-          '<svg class="ico ico-sm"><use href="#i-chevron-left"/></svg>' +
+      '<div class="rab-progress" aria-hidden="true"><div class="rab-progress-fill" id="rab-progress-fill" style="transform:scaleX(' + ratio.toFixed(4) + ')"></div></div>' +
+      '<div class="rab-row">' +
+        '<div class="rab-controls">' +
+          '<button type="button" class="rab-btn" data-click=\'[["prevAudioAyah"]]\' aria-label="Предыдущий аят"' + (_state.ayahIdx <= 0 ? ' disabled' : '') + '>' +
+            '<svg class="ico ico-sm"><use href="#i-chevron-left"/></svg>' +
+          '</button>' +
+          '<button type="button" class="rab-btn rab-play" data-click=\'[["toggleAudioPlayPause"]]\' aria-label="' + playLabel + '">' +
+            '<svg class="ico ico-sm"><use href="' + playIcon + '"/></svg>' +
+          '</button>' +
+          '<button type="button" class="rab-btn" data-click=\'[["nextAudioAyah"]]\' aria-label="Следующий аят"' + (_state.ayahIdx >= _state.totalAyahs - 1 ? ' disabled' : '') + '>' +
+            '<svg class="ico ico-sm"><use href="#i-chevron-right"/></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div class="rab-meta">' +
+          '<div class="rab-title">' + _esc(_state.surahTitle) + ' · аят ' + (_state.ayahIdx + 1) + ' / ' + _state.totalAyahs + '</div>' +
+          '<div class="rab-sub">' + _esc(subText) + '</div>' +
+        '</div>' +
+        '<button type="button" class="rab-btn rab-hl-btn' + (hlOn ? ' active' : '') + '" data-click=\'[["toggleAudioHighlight"]]\' aria-label="Подсветка текущего аята" aria-pressed="' + (hlOn ? 'true' : 'false') + '" title="' + (hlOn ? 'Подсветка аята включена' : 'Подсветка аята выключена') + '">' +
+          '<svg class="ico ico-sm"><use href="#i-eye"/></svg>' +
         '</button>' +
-        '<button type="button" class="rab-btn rab-play" data-click=\'[["toggleAudioPlayPause"]]\' aria-label="' + playLabel + '">' +
-          '<svg class="ico ico-sm"><use href="' + playIcon + '"/></svg>' +
+        '<button type="button" class="rab-btn rab-loop' + (_state.loopMode !== 'off' ? ' active' : '') + '" data-click=\'[["cycleAudioLoop"]]\' aria-label="Повтор: ' + _loopLabel() + '" title="' + _loopLabel() + '">' +
+          '<svg class="ico ico-sm"><use href="#i-repeat"/></svg>' +
+          (_state.loopMode === 'ayah' ? '<span class="rab-loop-badge">1</span>' : '') +
         '</button>' +
-        '<button type="button" class="rab-btn" data-click=\'[["nextAudioAyah"]]\' aria-label="Следующий аят"' + (_state.ayahIdx >= _state.totalAyahs - 1 ? ' disabled' : '') + '>' +
-          '<svg class="ico ico-sm"><use href="#i-chevron-right"/></svg>' +
+        '<button type="button" class="rab-btn" data-click=\'[["openAudioOptionsSheet"]]\' aria-label="Чтец, A–B и офлайн-аудио" title="Чтец и повтор A–B">' +
+          '<svg class="ico ico-sm"><use href="#i-settings"/></svg>' +
         '</button>' +
-      '</div>' +
-      '<div class="rab-meta">' +
-        '<div class="rab-title">' + _esc(_state.surahTitle) + ' · аят ' + (_state.ayahIdx + 1) + ' / ' + _state.totalAyahs + '</div>' +
-        '<div class="rab-sub">' + _esc(subText) + '</div>' +
-      '</div>' +
-      '<button type="button" class="rab-btn rab-loop' + (_state.loopMode !== 'off' ? ' active' : '') + '" data-click=\'[["cycleAudioLoop"]]\' aria-label="Повтор: ' + _loopLabel() + '" title="' + _loopLabel() + '">' +
-        '<svg class="ico ico-sm"><use href="#i-repeat"/></svg>' +
-        (_state.loopMode === 'ayah' ? '<span class="rab-loop-badge">1</span>' : '') +
-      '</button>' +
-      '<button type="button" class="rab-btn" data-click=\'[["openAudioOptionsSheet"]]\' aria-label="Чтец, A–B и офлайн-аудио" title="Чтец и повтор A–B">' +
-        '<svg class="ico ico-sm"><use href="#i-settings"/></svg>' +
-      '</button>' +
-      '<button type="button" class="rab-btn rab-close" data-click=\'[["stopAudioPlayer"]]\' aria-label="Закрыть плеер">' +
-        '<svg class="ico ico-sm"><use href="#i-x"/></svg>' +
-      '</button>';
+        '<button type="button" class="rab-btn rab-close" data-click=\'[["stopAudioPlayer"]]\' aria-label="Закрыть плеер">' +
+          '<svg class="ico ico-sm"><use href="#i-x"/></svg>' +
+        '</button>' +
+      '</div>';
+  }
+
+  function toggleAudioHighlight() {
+    if (typeof state === 'undefined' || !state) return;
+    if (!state.settings) state.settings = {};
+    state.settings.audioFollowHighlight = !_isHighlightEnabled();
+    if (typeof save === 'function') save();
+    _renderUI();
+    if (typeof showMarkToast === 'function') {
+      showMarkToast(state.settings.audioFollowHighlight ? 'Подсветка активного аята включена' : 'Подсветка активного аята выключена');
+    }
   }
 
   async function _ensureAyahVisibleInReader(idx) {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined' || !_isHighlightEnabled()) return;
     if (typeof _readRenderState !== 'undefined' && _readRenderState &&
         _readRenderState.id === _state.quranId &&
         idx >= _readRenderState.renderedCount &&
         typeof appendReadAyahBatch === 'function') {
       await appendReadAyahBatch((idx + 10) - _readRenderState.renderedCount);
     }
+    var key = _state.quranId + ':' + idx;
+    if (key === _lastScrolledKey) return;
+    _lastScrolledKey = key;
     var el = document.getElementById('ayah-' + idx);
     if (el && typeof el.scrollIntoView === 'function') {
       try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
@@ -645,6 +702,7 @@
     _clearPauseTimer();
     _suppressPauseUntil = Date.now() + 200;
     _lastPlayedKey = '';
+    _lastScrolledKey = '';
     if (_audioEl) {
       try { _audioEl.pause(); } catch (e) {}
       try { _audioEl.currentTime = 0; } catch (e) {}
@@ -683,6 +741,7 @@
     root.clearAudioRangeLoop = clearAudioRangeLoop;
     root.cacheCurrentSurahAudio = cacheCurrentSurahAudio;
     root.clearSurahAudioCache = clearSurahAudioCache;
+    root.toggleAudioHighlight = toggleAudioHighlight;
   }
 
   return {
@@ -704,6 +763,7 @@
     clearAudioRangeLoop: clearAudioRangeLoop,
     cacheCurrentSurahAudio: cacheCurrentSurahAudio,
     clearSurahAudioCache: clearSurahAudioCache,
+    toggleAudioHighlight: toggleAudioHighlight,
     syncReaderBar: syncReaderBar,
     getState: getState
   };

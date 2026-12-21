@@ -12,6 +12,11 @@ function openSettings() {
   document.getElementById('opt-autonext').checked = state.settings.autoNext;
   document.getElementById('opt-wake').checked = state.settings.wakeLock;
   document.getElementById('opt-vibrate').checked = state.settings.vibrate;
+  var hapSub = document.getElementById('haptics-status-sub');
+  if (hapSub && typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.getHapticsStatus === 'function') {
+    var hs = IqraPlatform.getHapticsStatus();
+    hapSub.textContent = hs.label || 'Лёгкий тактильный отклик при нажатии на счётчик';
+  }
   document.getElementById('opt-goal-notify').checked = !!state.settings.goalNotify;
   var optBadge = document.getElementById('opt-badge-notify');
   if (optBadge) optBadge.checked = !!state.settings.badgeNotify;
@@ -819,8 +824,6 @@ function exportCSV() {
   if (typeof trackUmamiEvent === 'function') trackUmamiEvent('backup_exported', { format: 'csv' });
   if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
     IqraPlatform.safeVibrate(15);
-  } else if (state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) {
-    navigator.vibrate(15);
   }
 }
 
@@ -846,8 +849,6 @@ function exportData() {
   if (typeof trackUmamiEvent === 'function') trackUmamiEvent('backup_exported', { format: 'json' });
   if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
     IqraPlatform.safeVibrate(15);
-  } else if (state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) {
-    navigator.vibrate(15);
   }
 }
 

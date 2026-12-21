@@ -76,11 +76,10 @@ function renderDuaList() {
 
   const adhkarNotice = (!q && (_duaFilter === 'all' || _duaFilter === 'protection'))
     ? `<div class="adhkar-status-card">
-        <div class="adhkar-status-head"><svg class="ico ico-sm"><use href="#i-shield"/></svg><strong>Утренние и вечерние азкары</strong></div>
-        <div class="adhkar-status-desc">Отдельные комплексы ожидают ручной сверки конкретного издания и степени достоверности каждого хадиса по требованиям ФСЭМ. Непроверенные сборники не добавляются автоматически.</div>
+        <div class="adhkar-status-head"><svg class="ico ico-sm"><use href="#i-misbaha"/></svg><strong>Утренние и вечерние азкары</strong></div>
+        <div class="adhkar-status-desc">Проверенные зикры для ежедневного поминания со счётчиком и источниками доступны в разделе «Тасбих».</div>
         <div class="adhkar-status-actions">
           <button type="button" class="btn secondary btn-inline" data-click='[["switchTab","tasbih"]]'>Открыть тасбих</button>
-          <button type="button" class="btn secondary btn-inline" data-click='[["openSourcesPolicyModal"]]'>Политика источников</button>
         </div>
       </div>`
     : '';
@@ -152,7 +151,6 @@ function toggleDuaLearned(id) {
   d.learned = !d.learned; save();
   if (d.learned) {
     if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') IqraPlatform.safeVibrate([20, 40, 20]);
-    else if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([20, 40, 20]);
   }
   openDua(id);
 }

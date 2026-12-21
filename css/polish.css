@@ -6,21 +6,18 @@
    Все цвета — из проектных токенов. Эмодзи и новых цветов нет.
    ============================================================ */
 
-/* ---------- 0. ТОКЕНЫ РИТМА ---------- */
 :root {
-  --content-max: 760px;          /* ширина колонки контента на планшете и ПК */
-  --card-pad-y: 16px;            /* вертикальный внутренний отступ карточки */
-  --card-pad-x: 18px;            /* горизонтальный внутренний отступ карточки */
-  --card-gap: 10px;              /* расстояние между карточками */
-  --fs-xs: var(--fs-caption);            /* минимальный читаемый размер: строго >= 12px */
+  --content-max: 760px;          
+  --card-pad-y: 16px;            
+  --card-pad-x: 18px;            
+  --card-gap: 10px;              
+  --fs-xs: var(--fs-caption);            
 }
 
-/* ---------- 1. ИКОНКИ: классы -sm / -lg / -xl были без стилей ---------- */
 .ico-sm { width: 18px; height: 18px; }
 .ico-lg { width: 32px; height: 32px; }
 .ico-xl { width: 56px; height: 56px; }
 
-/* Иконка рядом с текстом: ровный зазор вместо inline-костылей */
 .btn, .btn-inline, .show-all-btn, .ayah-share-btn, .ayah-tajweed-btn, .mem-reveal-btn {
   display: inline-flex;
   align-items: center;
@@ -38,9 +35,6 @@
 }
 .mem-reveal-btn { display: flex; width: 100%; }
 
-/* ---------- 2. ПРОКРУТКА: лишнее место внизу экранов ----------
-   Нижняя панель стоит в потоке страницы, а не поверх неё,
-   поэтому прибавлять к отступу ещё высоту панели не нужно. */
 .list, .form, .cal, .settings, .content-list, .detail-body {
   padding-bottom: calc(var(--space-4) + 4px);
 }
@@ -58,9 +52,6 @@
   bottom: calc(82px + var(--safe-bottom));
 }
 
-/* ---------- 3. ШИРИНА КОНТЕНТА НА ПЛАНШЕТЕ И ПК ----------
-   На телефоне эффекта нет. На широком экране текст не растягивается
-   на всю ширину, а лежит в читаемой колонке по центру. */
 .screen > .list, .screen > .content-list, .screen > .form,
 .screen > .cal, .screen > .settings {
   padding-left:  max(var(--space-3), calc((100% - var(--content-max)) / 2));
@@ -94,9 +85,6 @@
   width: 100%; max-width: var(--content-max); margin-left: auto; margin-right: auto;
 }
 
-/* ---------- 4. КАРТОЧКИ: единый компактный ритм ----------
-   Раньше у всех карточек было 24px 20px, а вложенные карточки
-   (аят внутри блока хадиса) складывали отступы и давали пустоты. */
 .content-card, .tasbih-card, .detail-hero, .bismillah-card, .dash-quote,
 .dash-progress, .dash-greeting, .dash-stats, .dash-quick, .continue-card,
 .daily-goal, .bar-chart, .stat, .stat-card, .spiritual-card, .mem-block {
@@ -107,13 +95,11 @@
 .stat-card { padding: 14px 16px; }
 .mem-block { margin-bottom: var(--space-2); }
 
-/* Вложенный аят внутри карточки хадиса / дуа: без второй рамки и второго отступа */
 .detail-hero .read-ayah {
   padding: 0; margin: 14px 0 0;
   background: none; border: 0; box-shadow: none; border-radius: 0;
 }
 
-/* Карточка суры / дуа / хадиса в списке */
 .content-card .c-title { padding-right: 48px; line-height: 1.3; margin-bottom: 4px; }
 .content-card .c-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: nowrap; }
 .content-card .c-title-text { min-width: 0; flex: 1 1 auto; }
@@ -131,7 +117,7 @@
 .content-card .c-sub { margin-bottom: 6px; line-height: 1.42; }
 .content-card .c-ar { margin: 2px 0 6px; }
 .content-card .c-tr { line-height: 1.55; }
-/* Плашка «С аята 7» больше не налезает на заголовок */
+
 .content-card .c-badge {
   position: static; display: inline-flex; align-items: center;
   margin: 0 0 6px; font-size: var(--fs-xs); padding: 3px 9px; line-height: 1.2;
@@ -140,7 +126,6 @@
 .path-card-head .c-badge { margin: 0; }
 .content-card .star-btn { top: 10px; right: 10px; }
 
-/* Блок сведений о материале и заголовки сур */
 .detail-hero .dh-sub { margin-bottom: 0; line-height: 1.45; }
 .detail-hero .dh-title { margin-bottom: 4px; }
 .detail-hero .dh-section { margin-bottom: var(--space-2); }
@@ -230,7 +215,6 @@
   html:not([data-theme]) .stoc-surah-num { color: var(--gold-text-dark); }
 }
 
-/* ---------- 5. АЯТ: компактная арабская строка ---------- */
 .read-ayah-ar { padding-top: 8px; padding-bottom: 12px; margin-bottom: 8px; line-height: 2.1; overflow: visible; }
 .read-ayah-tr { margin-bottom: 6px; line-height: 1.55; }
 .read-ayah-trn { font-size: var(--fs-body-lg); line-height: var(--lh-body-lg); color: var(--text-1); margin-bottom: 0; }
@@ -239,7 +223,6 @@
 .bismillah-card + div[style*="height:16px"] { height: 4px !important; }
 .bismillah-card .b-ar { margin-bottom: 4px; }
 
-/* ---------- 6. КНОПКИ ДЕЙСТВИЙ И ПЕРЕКЛЮЧАТЕЛИ ---------- */
 .detail-actions { gap: 8px; margin: var(--space-2) 0; }
 .detail-actions .btn {
   padding: 12px 6px; min-height: 46px; font-size: 13.5px; margin-bottom: 0; gap: 6px;
@@ -249,7 +232,6 @@
 .btn-inline, .btn.btn-inline { margin: 14px auto 0; padding: 10px 16px; min-height: var(--tap-min); border-radius: var(--r-md); }
 .path-card-actions .btn-inline, .path-empty-smart .pes-mode-actions .btn-inline { margin: 0; }
 
-/* ---------- 7. ГЛАВНЫЙ ЭКРАН ---------- */
 .spiritual-card { margin-bottom: var(--space-2); }
 .spiritual-card .sc-trn-bismillah { margin-bottom: 14px; }
 .spiritual-card .sc-divider { margin: 0 auto 14px; }
@@ -260,7 +242,6 @@
 .dash-quote .dq-ar { margin-bottom: 6px; }
 .dash-grid-2x2 { margin-bottom: var(--space-2); }
 
-/* «Продолжить чтение»: вместо серого градиента — спокойная золотая подложка */
 .continue-card {
   min-height: 0;
   background: linear-gradient(var(--nav-active-surface), var(--nav-active-surface)), var(--card);
@@ -273,7 +254,6 @@
   html:not([data-theme]) .continue-card .cc-label { color: var(--gold-text-dark); }
 }
 
-/* ---------- 8. ЭКРАН «ПУТЬ»: единые фишки ≥44px и карточки каталога ≥112px ---------- */
 .path-controls { gap: 8px; padding-bottom: 6px; }
 .path-type-filters .filter-chip, .path-chip {
   min-height: var(--tap-min); padding: 8px 14px; font-size: var(--fs-body-s); line-height: var(--lh-body-s);
@@ -285,7 +265,6 @@
 .path-empty-smart, .path-matched-bar, .path-focus-banner { margin-bottom: var(--space-2); }
 .path-empty-smart { padding: 16px 16px; }
 
-/* Связи Умной книги: аккуратные отступы и ровные фишки */
 .ecosystem-box { margin-top: 12px; padding: 12px 14px; }
 .ecosystem-box.ecosystem-detail { margin-top: 14px; padding: 14px; }
 .ecosystem-pill { min-height: var(--tap-min); padding: 8px 14px; }
@@ -294,8 +273,6 @@
 .path-semantic-box { margin-top: 12px; padding: 12px 14px; }
 .path-card-actions { margin-top: 12px; }
 
-/* ---------- 9. ШАПКИ И ПОЛНОЭКРАННЫЕ РЕЖИМЫ ---------- */
-/* Заголовок читалки был в весе 300 — тонкий и слабый на золоте */
 .fullscreen .fs-header h2 {
   flex: 1; min-width: 0; text-align: center;
   font-size: var(--fs-title-s); line-height: var(--lh-title-s); font-weight: var(--fw-semibold); color: var(--text-1);
@@ -304,7 +281,6 @@
 .fullscreen .fs-header input { margin: 0 var(--space-2); min-height: var(--tap-min); }
 .header h1 { overflow-wrap: normal; }
 
-/* Настройки: переключатель темы и размера не должен ломать строку */
 .setting-row:has(> .seg) { flex-direction: column; align-items: stretch; gap: 10px; }
 .setting-row > .seg { width: 100%; min-width: 0; }
 .seg button { min-height: var(--tap-min); padding: var(--sp-2) var(--sp-2); font-size: var(--fs-body-s); line-height: var(--lh-body-s); white-space: nowrap; hyphens: none; word-break: keep-all; }
@@ -318,7 +294,6 @@
 }
 .setting-row { padding: var(--sp-3) var(--sp-4); }
 
-/* ---------- 11. ПРОЧЕЕ ---------- */
 .empty { padding: 40px var(--space-4); }
 .stat-grid { gap: var(--space-2); margin-bottom: var(--space-2); }
 .settings-group { margin-bottom: var(--space-2); }
@@ -326,16 +301,11 @@
 .learned-item { padding: 10px var(--space-3); }
 .transcription-note { margin: var(--space-2) 0; padding: 12px 14px; }
 
-/* Узкие телефоны: чуть плотнее */
 @media (max-width: 380px) {
   :root { --card-pad-x: 14px; --card-pad-y: 14px; }
   .detail-actions .btn { font-size: 12.5px; gap: 4px; }
 }
 
-/* ---------- 12. КОНТРАСТ ЗОЛОТОГО ТЕКСТА В СВЕТЛОЙ ТЕМЕ ----------
-   --gold-accent (#C6A24B) на светлом фоне даёт контраст около 2.4:1.
-   Для ТЕКСТА берём сплошной тёмно-золотой токен темы (как у вкладок и фишек);
-   акцентный цвет остаётся только для линий и иконок. */
 .ayah-share-btn, .ayah-tajweed-btn, .ayah-share-btn svg, .ayah-tajweed-btn svg {
   color: var(--gold-text-light);
 }
@@ -355,9 +325,6 @@
   html:not([data-theme]) .ayah-share-btn svg, html:not([data-theme]) .ayah-tajweed-btn svg { color: var(--gold-text-dark); }
 }
 
-/* ---------- 13. ИНДИКАТОРЫ ПРОГРЕССА И ЗНАЧКИ: золото вместо чёрного ----------
-   --accent в светлой теме почти чёрный, в тёмной белый: для заполнения
-   полос, колец и значков берём золото из палитры проекта. */
 .dg-bar > div, .mem-progress > div, .top-progress > div { background: var(--gold-gradient); }
 .mini-ring .ring-fg, .counter .ring-fg { stroke: var(--gold-standard); }
 .counter .num.done { color: var(--gold-text-light); }
@@ -368,19 +335,15 @@
 }
 [data-theme="dark"] .tasbih-card .today-badge, [data-theme="mono"] .tasbih-card .today-badge { color: var(--gold-text-dark); }
 
-/* Плавающая кнопка «+» не закрывает последнюю карточку тасбиха */
 #home-list { padding-bottom: 96px; }
 
-/* ---------- 14. МЕЛОЧИ ПОСЛЕ ПРОВЕРКИ ЭКРАНОВ ---------- */
-/* Полоса «Сегодня» на экране прогресса задана inline — перекрашиваем в золото */
 #prog-body .stat-card div[style*="scaleX"] { background: var(--gold-gradient) !important; }
 #prog-body > .stat-card { margin-bottom: var(--space-2); }
-/* Кнопки «Таджвид» и «Поделиться аятом» рядом: ровный зазор */
+
 .ayah-tajweed-btn { margin-left: 0; margin-right: 8px; }
-/* На широком экране кнопка «+» держится у края колонки, а не у края окна */
+
 .fab { right: max(16px, calc((100vw - var(--content-max)) / 2 + 12px)); bottom: calc(76px + var(--nav-safe)); }
 
-/* Уведомления вместо alert(): pill ≥44px, перенос длинного текста без обрезки */
 .toast {
   white-space: normal; text-align: center; line-height: var(--lh-body-s);
   border-radius: var(--r-pill); padding: 10px 20px;
@@ -389,7 +352,6 @@
   overflow: visible; text-overflow: clip;
 }
 
-/* ---------- 15. SVG-ИКОНКИ ВМЕСТО ТЕКСТОВЫХ СИМВОЛОВ (→ ← ✓ ★ × ‹ ›) ---------- */
 .filter-chip { display: inline-flex; align-items: center; gap: 6px; }
 .fs-nav .btn, #onboarding .ob-nav .btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .next-toast .nt-btn .ico { width: 18px; height: 18px; }
@@ -403,18 +365,13 @@
 .mark-item .mi-del { display: flex; align-items: center; justify-content: center; }
 .mark-item .mi-del .ico, .reminder-del .ico, .reminder-item button .ico { width: 16px; height: 16px; }
 
-/* ---------- 16. ШАПКА ПОЛНОЭКРАННЫХ РЕЖИМОВ В СВЕТЛОЙ ТЕМЕ ----------
-   layout.css красит шапку через rgba(var(--bg-rgb), .85), но --bg-rgb
-   нигде не был объявлен: шапка была чёрной во всех темах, а в светлой
-   на ней терялся тёмный текст. Объявляем значение под каждую тему. */
 :root, [data-theme="light"] { --bg-rgb: 247, 245, 239; }
 [data-theme="dark"] { --bg-rgb: 5, 5, 5; }
 [data-theme="mono"] { --bg-rgb: 11, 11, 11; }
 @media (prefers-color-scheme: dark) { html:not([data-theme]) { --bg-rgb: 5, 5, 5; } }
 
-/* ---------- 17. ТАФСИР: классы вместо inline-стилей (js/components/tafsir.js) ---------- */
 .tafsir-full {
-  --tg: var(--gold-text-light);                 /* золото для ТЕКСТА: достаточный контраст */
+  --tg: var(--gold-text-light);                 
   margin-top: var(--sp-2);
   background: var(--card2);
   border: 1px solid var(--nav-active-border);
@@ -465,7 +422,6 @@
 .tafsir-state-hint::after { content: 'Открыть'; }
 details[open] > summary .tafsir-state-hint::after { content: 'Скрыть'; }
 
-/* Стрелка раскрытия — CSS-шеврон (символ ▶ на iOS мог становиться цветным эмодзи) */
 .tafsir-arrow {
   flex: none; width: 7px; height: 7px;
   border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
@@ -543,7 +499,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   border-radius: 10px; font-size: var(--fs-label); font-weight: 600; gap: 6px;
 }
 
-/* ---------- 18. ПОМОЩЬ ПО ЭКРАНАМ И ДОСТУПНОСТЬ (v450) ---------- */
 .header-actions {
   display: flex;
   align-items: center;
@@ -660,7 +615,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   }
 }
 
-/* Быстрый переход по аятам (длинные суры) */
 .ayah-jumper {
   display: flex;
   align-items: center;
@@ -699,7 +653,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   font-size: 14px !important;
 }
 
-/* Кнопки-карточки (семантический button вместо clickable div) */
 .content-card-btn,
 .continue-card-btn,
 .learned-item-btn,
@@ -763,7 +716,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   color: var(--gold-text-dark);
 }
 
-/* Селектор молитвы и секция планов */
 .prayer-select {
   width: 100%;
   background: var(--card2);
@@ -856,7 +808,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   color: var(--muted);
 }
 
-/* ---------- 14. УМНЫЕ НАПОМИНАНИЯ (тихая карточка и тихие часы) ---------- */
 #dash-smart-reminder-slot {
   margin-bottom: var(--space-2);
 }
@@ -1000,7 +951,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   outline: none;
 }
 
-/* ---------- 19. РАСКРЫВАЕМЫЙ ДАЛИЛЬ И РАЗБИТЫЕ ХАДИСЫ ---------- */
 .counter-dalil-slot {
   width: 100%;
   max-width: 460px;
@@ -1166,7 +1116,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   background: var(--card2);
 }
 
-/* ---------- 20. УМНАЯ КНИГА: 4 ВКЛАДКИ И ПОДСВЕТКА ЦЕЛЕВОГО АЯТА ---------- */
 .path-mode-seg button {
   min-width: 0;
   padding: 8px 4px;
@@ -1199,7 +1148,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   }
 }
 
-/* ---------- 21. ЕДИНОЕ ЗОЛОТО АРАБСКОГО ТЕКСТА И БЛЕСК БЕЗ ТУСКЛЫХ ЗОН ---------- */
 .ar-font:not(.has-tajweed):not(.tajweed-example),
 [lang="ar"]:not(.has-tajweed):not(.tajweed-example),
 [lang^="ar-"]:not(.has-tajweed):not(.tajweed-example),
@@ -1230,7 +1178,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   text-shadow: none;
 }
 
-/* ---------- 22. ВЫУЧЕНО И АДАПТИВНАЯ СЕТКА КНОПОК ДЕЙСТВИЙ ---------- */
 .learned-toggle .lt-body {
   flex: 1;
   min-width: 0;
@@ -1270,7 +1217,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   }
 }
 
-/* ---------- 23. САКРАЛЬНОЕ ФОРМАТИРОВАНИЕ И ССЫЛКИ УЧЁНЫХ ---------- */
 .sacred-term {
   font-weight: 500;
   color: inherit;
@@ -1294,7 +1240,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   }
 }
 
-/* ---------- 24. ЭРГОНОМИКА ДЛИННОГО ТАФСИРА И ПОЛНОЭКРАННОЕ ОКНО ---------- */
 .tafsir-para {
   margin: 0 0 11px;
   font-size: 15px;
@@ -1710,7 +1655,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   min-width: 96px;
 }
 
-/* ---------- 25. СПРАВКИ ПРОРОКА, УЧЁНЫХ И ТАДЖВИДА (ПК И МОБИЛЬНЫЕ) ---------- */
 .modal.scholar-modal,
 .modal.tajweed-guide-modal,
 .modal.widgets-modal,
@@ -1939,7 +1883,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   color: var(--muted);
 }
 
-/* Таджвид-модал и полная справка по 17 правилам */
 .tm-item-btn {
   width: 100%;
   text-align: left;
@@ -2172,7 +2115,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   }
 }
 
-/* ---------- 26. НОЧНОЕ ЧТЕНИЕ: ЧЕК-ЛИСТ, ТАСБИХ ФАТИМЫ И НАВИГАЦИЯ ---------- */
 .night-progress-card {
   background: var(--card);
   border: 1px solid var(--nav-active-border);
@@ -2338,7 +2280,6 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   font-size: 13px;
 }
 
-/* ---------- 27. ВИДЖЕТЫ НА ГЛАВНОЙ И АВТОНОМНЫЙ PWA-РЕЖИМ ---------- */
 .widgets-head-bar {
   display: flex;
   align-items: center;
@@ -2645,7 +2586,6 @@ body.widget-mode > .install-banner {
   color: var(--muted);
 }
 
-/* ---------- 28. НАПОМИНАНИЯ: ПРЕСЕТЫ И БАННЕР ВНУТРИ ПРИЛОЖЕНИЯ ---------- */
 .reminder-preset-chips {
   display: flex;
   flex-wrap: wrap;
@@ -2734,7 +2674,6 @@ body.widget-mode > .install-banner {
   cursor: pointer;
 }
 
-/* ---------- 29. СИСТЕМНЫЕ УЛУЧШЕНИЯ (ТАФСИР, ЗАУЧИВАНИЕ, ПОИСК, ПРОГРЕСС) ---------- */
 .tr-source-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2911,9 +2850,6 @@ body.widget-mode > .install-banner {
   height: 100%;
 }
 
-/* ---------- 30. АУДИТ И ПРЕМИУМ-ДОРАБОТКА (v464) ---------- */
-
-/* Табличное выравнивание чисел во всех счётчиках, датах и метриках */
 .stat-card .sc-value,
 .cal-day,
 .cal-summary .value,
@@ -2928,7 +2864,6 @@ body.widget-mode > .install-banner {
   font-variant-numeric: tabular-nums;
 }
 
-/* D-06: дневной бар и бар ночного чеклиста без inline width/origin */
 .dg-bar > div {
   width: 100%;
   height: 100%;
@@ -2983,7 +2918,6 @@ body.widget-mode > .install-banner {
   flex-shrink: 0;
 }
 
-/* Панель быстрого управления в режиме чтения (#read-toolbar) */
 .read-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -3063,7 +2997,6 @@ body.widget-mode > .install-banner {
   }
 }
 
-/* Мгновенное скрытие/показ плашек транскрипции без перерисовки таджвид-спанов */
 #read-body.is-hide-transcription .ayah-tr-disclosure,
 #read-body.is-hide-transcription .read-ayah-tr,
 #read-body.is-hide-transcription .b-tr,
@@ -3073,7 +3006,6 @@ body.widget-mode > .install-banner {
   display: none;
 }
 
-/* Выровненная компактная строка действий под каждым аятом */
 .ayah-actions-row {
   display: flex;
   flex-wrap: wrap;
@@ -3127,7 +3059,6 @@ body.widget-mode > .install-banner {
   color: var(--gold-text-dark);
 }
 
-/* Гибкая переноска кнопок действий и акцент на «Читать» */
 .detail-actions {
   flex-wrap: wrap;
 }
@@ -3150,7 +3081,6 @@ body.widget-mode > .install-banner {
   filter: brightness(1.04);
 }
 
-/* Режим заучивания: прямой переключатель Изучение/Проверка + кнопка Спрятать обратно */
 .mem-phase-seg {
   width: 100%;
   margin-bottom: var(--space-2);
@@ -3178,7 +3108,6 @@ body.widget-mode > .install-banner {
   transform: scale(.97);
 }
 
-/* Поиск, фильтры и значок «выучено» в Библиотеке */
 .library-controls {
   padding: 0 16px 10px;
   display: flex;
@@ -3243,7 +3172,6 @@ body.widget-mode > .install-banner {
   padding-right: 78px;
 }
 
-/* Быстрые пресеты цели тасбиха (33 / 99 / 100 / 1000) */
 .target-presets {
   display: flex;
   flex-wrap: wrap;
@@ -3300,7 +3228,6 @@ body.widget-mode > .install-banner {
   }
 }
 
-/* Настройки -> Планы и развитие проекта: источники и политика конфиденциальности */
 .plans-legal-meta {
   padding-top: 12px;
   padding-bottom: 14px;
@@ -3341,7 +3268,6 @@ body.widget-mode > .install-banner {
   }
 }
 
-/* Автономная страница политики конфиденциальности (privacy.html) */
 html.privacy-page-html,
 body.privacy-page-body {
   height: auto;
@@ -3455,7 +3381,6 @@ body.privacy-page-body {
   text-decoration: none;
 }
 
-/* ---------- 31. АУДИОПЛЕЕР, ХИТБОКСЫ >= 44px И МОДУЛИ «ИКРА+» (v470) ---------- */
 .content-card .star-btn::after,
 .night-check-btn::after,
 .library-clear-btn::after,
@@ -3485,10 +3410,13 @@ body.privacy-page-body {
   min-height: 44px;
 }
 
-/* Подсветка активного аята при воспроизведении */
 .read-ayah.is-playing {
-  border-color: var(--gold-standard);
-  background: linear-gradient(var(--nav-active-surface), var(--nav-active-surface)), var(--card);
+  border-color: var(--gold);
+  background: var(--gold-weak);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+.read-ayah.is-playing .read-ayah-ar {
+  color: var(--text-1);
 }
 .ayah-play-btn {
   display: inline-flex;
@@ -3525,19 +3453,44 @@ body.privacy-page-body {
   color: var(--gold-text-dark);
 }
 
-/* Плавающая панель аудиоплеера Корана */
 .read-audio-bar {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 8px 12px;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
   margin: 0 var(--space-3) 8px;
   border-radius: var(--r-lg);
   background: var(--surface-1);
   border: 1px solid var(--border-strong);
   box-shadow: var(--e2);
   flex-shrink: 0;
+  overflow: hidden;
+}
+.rab-progress {
+  width: 100%;
+  height: 3px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+.rab-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.15s linear;
+}
+.rab-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 54px;
+  padding: 6px 10px;
+}
+.rab-hl-btn.active {
+  border-color: var(--nav-active-border);
+  background: var(--nav-active-surface);
+  color: var(--gold-fg);
 }
 .read-audio-bar[hidden] {
   display: none;
@@ -3634,7 +3587,6 @@ body.privacy-page-body {
   bottom: calc(160px + var(--safe-bottom));
 }
 
-/* 4 модульные карточки «Икра+» в Настройках */
 .ipm-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -3709,7 +3661,6 @@ body.privacy-page-body {
   color: var(--muted);
 }
 
-/* ---------- 32. ИНТЕРАКТИВНОЕ ОГЛАВЛЕНИЕ СУРЫ (MODALS & TOOLBAR) ---------- */
 .rt-toc {
   border-color: var(--nav-active-border);
   color: var(--gold-text-light);
@@ -3910,7 +3861,6 @@ body.privacy-page-body {
   color: var(--muted);
 }
 
-/* ---------- 33. УСТАНОВКА ВИДЖЕТОВ НА ЭКРАН ТЕЛЕФОНА ---------- */
 .wm-sec-gap {
   margin-top: 14px;
 }
@@ -4199,14 +4149,6 @@ body.privacy-page-body {
   }
 }
 
-
-
-
-/* ============================================================
-   IQRA V477 — СВЯЩЕННЫЙ ТЕКСТ МУСХАФА: шрифт, ритм строки, знаки
-   KFGQPC Uthmanic Script HAFS — официальный шрифт мединского мусхафа;
-   Amiri Quran обеспечивает аутентичные розетки аятов ۝ и пунктуацию.
-   ============================================================ */
 .read-ayah-ar,
 .tajweed-example,
 .read-ayah-ar span[class*="tajweed-"] {
@@ -4229,7 +4171,6 @@ body.privacy-page-body {
 .tajweed-example { line-height: 2.3; }
 .read-ayah-marker { font-family: "Amiri Quran", "Noto Naskh Arabic", serif; font-size: 0.84em; }
 
-/* Названия правил под аятом: спокойные капсулы вместо россыпи точек */
 .ayah-tajweed-rules { gap: 6px 8px; padding-top: 12px; }
 .ayah-tajweed-rules .rule-item {
   gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px;
@@ -4237,7 +4178,6 @@ body.privacy-page-body {
 }
 .ayah-tajweed-rules .rule-item i { width: 7px; height: 7px; flex: none; }
 
-/* Справка по таджвиду: название правила не рвётся переносами, срок переходит на свою строку */
 .tg-rule-top { flex-wrap: wrap; gap: 6px 12px; align-items: flex-start; }
 .tg-rule-name { flex: 1 1 180px; min-width: 0; hyphens: none; -webkit-hyphens: none; overflow-wrap: normal; word-break: normal; }
 .tg-rule-name span { hyphens: none; -webkit-hyphens: none; }
@@ -4245,18 +4185,11 @@ body.privacy-page-body {
 .tg-rule-desc { hyphens: manual; -webkit-hyphens: manual; line-height: 1.6; text-wrap: pretty; }
 .tajweed-example { font-size: clamp(26px, 7.2vw, 32px); text-align: center; text-align-last: center; padding: 6px 0; }
 
-
-/* ============================================================
-   IQRA V470 — ОБЩАЯ ДОВОДКА ВЁРСТКИ ВСЕХ ЭКРАНОВ
-   ============================================================ */
-
-/* 1. Без автопереносов слов в карточках: «Ко-торого» выглядит небрежно */
 .content-card, .tasbih-card, .dash-quote, .card, .hadith-card, .dua-card, p, li {
   hyphens: manual; -webkit-hyphens: manual; text-wrap: pretty;
 }
 h1, h2, h3, .sec-title, .card-title { text-wrap: balance; }
 
-/* 2. Зоны нажатия не меньше 44 px (требование P3 / Apple HIG / Material) */
 .filter-chip, .path-chip, .seg button { min-height: var(--tap-min); }
 .filter-chip { padding-left: 14px; padding-right: 14px; display: inline-flex; align-items: center; }
 input[type="search"], input[type="text"], input[type="number"], input[type="time"], select, .sort-select, .search-wrap input, #global-search-input { min-height: var(--tap-min); }
@@ -4264,7 +4197,6 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
 .sgc-close { width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); min-height: var(--tap-min); }
 .btn.btn-inline, .btn-inline { min-height: var(--tap-min); }
 
-/* 3. Карточка зикра: чёткая иерархия — арабский → транскрипция → перевод */
 .tasbih-card .ar { margin-bottom: 14px; }
 .tasbih-card .tr {
   font-style: italic; font-size: 13.5px; line-height: 1.55; color: var(--muted);
@@ -4272,26 +4204,18 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
 }
 .tasbih-card .trn { font-size: 14.5px; line-height: 1.6; color: var(--text); opacity: .86; margin-bottom: 14px; }
 
-/* 4. Горизонтальные ленты фильтров: без mask-image размытия у края */
 .search-filters {
   -webkit-mask-image: none;
   mask-image: none;
   scroll-padding-inline: 16px;
 }
 
-/* 5. Фокус с клавиатуры — единый и заметный */
 :focus-visible { outline: 2px solid var(--accent, var(--gold-legacy)); outline-offset: 3px; border-radius: 10px; }
 
-/* 7. Уважение к настройке «уменьшить движение» */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-/* ============================================================
-   IQRA V477 — ЕДИНЫЙ ШРИФТ МУСХАФА ВО ВСЕХ ЭКРАНАХ И ВИДЖЕТАХ
-   ============================================================ */
-
-/* 1. Анти-обрезка огласовок и выносных элементов во всех экранах и виджетах */
 .content-card .c-ar {
   font-family: "Amiri Quran", "UthmanicHafs", "Noto Naskh Arabic", "SF Arabic", "Geeza Pro", serif;
   line-height: 2.05;
@@ -4356,7 +4280,6 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
   min-height: 96px;
 }
 
-/* 2. Запрет автопереносов в ранее неохваченных карточках, модалках и блоках */
 .detail-hero, .settings-group, .bismillah-card, .modal, .read-ayah,
 .spiritual-card, .mem-block, .tg-rule-card, .smart-reminder-card,
 .path-focus-banner, .path-catalog-card, .path-empty-smart,
@@ -4365,7 +4288,6 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
   -webkit-hyphens: manual;
 }
 
-/* 3. Зоны нажатия >= 44px на модалках, ночном режиме, форме, поиске и онбординге */
 .modal.tajweed-modal .tm-close,
 .modal.tajweed-guide-modal .tm-close,
 .sm-close {
@@ -4445,16 +4367,12 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
   border-color: rgba(220, 205, 164, 0.18);
 }
 
-/* 4. Крупный арабский шрифт (XL) на узком экране 390px без переполнения */
 @media (max-width: 440px) {
   .counter .ar { max-width: 100%; }
   .preview-card .pv-ar,
   .tasbih-card .ar { max-width: 100%; }
 }
 
-/* ============================================================
-   IQRA V472 — WEBKIT CSS.HIGHLIGHTS + ХИТБОКСЫ (40–44px)
-   ============================================================ */
 #read-mode .read-ayah-ar,
 #read-mode .read-ayah-ar.has-tajweed,
 .tajweed-example {
@@ -4472,9 +4390,6 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
   min-height: 40px;
 }
 
-/* ============================================================
-   IQRA V477 — ПЛАШКА ТРАНСКРИПЦИИ НА КАЖДЫЙ АЯТ (ОТКРЫТИЕ ПО ЖЕЛАНИЮ)
-   ============================================================ */
 .ayah-tr-disclosure {
   margin: var(--sp-2) 0 0;
   border-radius: var(--r-md);
@@ -4558,7 +4473,6 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
   border-color: rgba(220, 205, 164, 0.22);
 }
 
-/* ---------- 34. ОБЛАЧНОЕ ХРАНИЛИЩЕ (НАСТРОЙКИ) ---------- */
 .cloud-vault-box {
   padding: 14px 16px 16px;
   border-top: 1px solid var(--border);
@@ -4766,7 +4680,6 @@ input[type="search"], input[type="text"], input[type="number"], input[type="time
   }
 }
 
-/* ---------- 35. ПОДЕЛИТЬСЯ ПРИЛОЖЕНИЕМ (ГЛАВНАЯ, НАСТРОЙКИ, МОДАЛКА) ---------- */
 .dash-share-card {
   width: 100%;
   display: flex;
@@ -5201,7 +5114,6 @@ a.sam-poster-domain:active {
   }
 }
 
-/* ---------- 27. АБСОЛЮТНАЯ ЧЁТКОСТЬ ВЕРХА ЭКРАНА И КНОПОК БЕЗ РАЗМЫТИЯ ---------- */
 .header,
 .dash-header,
 .header.dash-header,
@@ -5235,7 +5147,6 @@ a.sam-poster-domain:active {
   -webkit-transform: none !important;
 }
 
-/* ---------- iOS STANDALONE STATUS BAR GUARD, BLUR SUPPRESSOR & ADAPTIVE TOP SAFE-AREA (v494) ---------- */
 .ios-status-bar-guard {
   position: fixed;
   top: 0;
@@ -5274,11 +5185,11 @@ html.is-ios.is-standalone .ios-blur-suppressor {
   }
 }
 
-/* Режим чтения сохраняет Focus Mode: панель прячется скроллом, но остаётся чёткой и непрозрачной */
 #read-mode.fullscreen {
   padding-top: var(--safe-top, 0px);
 }
 
+/* 27. АБСОЛЮТНАЯ ЧЁТКОСТЬ */
 #read-mode > .fs-header {
   position: absolute;
   top: 0;
@@ -5324,8 +5235,6 @@ html.is-ios.is-standalone .ios-blur-suppressor {
   padding-bottom: 8px !important;
 }
 
-/* Когда система сама рисует зону статус-бара (iOS 26+ system/double geometry),
-   --safe-top автоматически равен 0px без пустой полосы и двойных отступов. */
 html[data-geometry="system"] .ios-status-bar-guard,
 html[data-geometry="double"] .ios-status-bar-guard {
   height: 0;
@@ -5446,7 +5355,6 @@ html:not(.is-debug) .is-dev-debug-only {
   display: none !important;
 }
 
-/* ---------- 36. TZ_MASTER: ТАФСИР БЕЗ ВЛОЖЕННОГО СКРОЛЛА, BIDI, ОШИБКИ И ПРОЗРАЧНОСТЬ ---------- */
 .tafsir-ru-body .tafsir-para,
 .tr-body .tafsir-para {
   max-width: var(--container-reading);
@@ -5643,7 +5551,6 @@ html:not(.is-debug) .is-dev-debug-only {
   }
 }
 
-/* ---------- 37. TZ-6 STEP P1: UI KIT & OVERLAY PRIMITIVES ---------- */
 .modal-bg.is-sheet {
   align-items: flex-end;
   justify-content: center;
@@ -5788,7 +5695,6 @@ html:not(.is-debug) .is-dev-debug-only {
   cursor: pointer;
 }
 
-/* --- Scoped #screen-ui-kit specimen --- */
 .uk-screen {
   --arabic-gold: var(--gold-fg);
   background: var(--bg);
@@ -6575,7 +6481,6 @@ html:not(.is-debug) .is-dev-debug-only {
   }
 }
 
-/* ---------- 38. TZ-6 STEP P4: SETTINGS LAYOUT, SEARCH, TASK GROUPS & ROWS ---------- */
 [hidden] {
   display: none !important;
 }
@@ -6868,9 +6773,7 @@ html:not(.is-debug) .is-dev-debug-only {
   color: var(--text-1);
   font-size: var(--fs-body-s);
 }
-/* ---------- 39. TZ-6 STEPS P5-P8: CARDS, QURAN READER, TAFSIR (ТЗ-10), TRANSITIONS ---------- */
 
-/* P5: Unified card & surface system + calm elevation */
 .content-card,
 .tasbih-card,
 .detail-hero,
@@ -6906,7 +6809,6 @@ html:not(.is-debug) .is-dev-debug-only {
   padding: var(--sp-4);
 }
 
-/* Dashboard vertical spacing rhythm: 24px between blocks */
 #dashboard-list {
   display: flex;
   flex-direction: column;
@@ -6945,7 +6847,6 @@ html:not(.is-debug) .is-dev-debug-only {
   padding: var(--sp-4) var(--sp-3);
 }
 
-/* Dashboard primary CTA inside Continue card & quiet kicker in Spiritual card */
 .continue-card {
   background-color: var(--surface-1);
   background: color-mix(in srgb, var(--gold) 12%, var(--surface-1));
@@ -7027,7 +6928,6 @@ html:not(.is-debug) .is-dev-debug-only {
   margin-bottom: var(--sp-3);
 }
 
-/* Unified list rows >= 56px min-height with solid hairline dividers */
 .wm-toggle-row {
   min-height: var(--row-min-h);
   border-bottom: 1px solid var(--border-subtle);
@@ -7037,7 +6937,6 @@ html:not(.is-debug) .is-dev-debug-only {
   border-bottom: 0;
 }
 
-/* P6: Quran reader & detail ayahs */
 .read-ayah {
   background: var(--surface-1);
   border: 1px solid var(--border-subtle);
@@ -7083,7 +6982,6 @@ html:not(.is-debug) .is-dev-debug-only {
   color: var(--text-1);
 }
 
-/* P7: Tafsir tabs sticky inside modal, inline links, & compact floating return banner */
 .modal.tafsir-reader-modal .tr-scroll {
   padding-top: 0;
 }
@@ -7187,7 +7085,6 @@ html:not(.is-debug) .is-dev-debug-only {
   text-overflow: ellipsis;
 }
 
-/* P8: GPU-only screen transition & reduced-motion support (keeps .screen.active animation-free) */
 @keyframes iqraScreenEnter {
   from {
     opacity: 0;
@@ -7219,8 +7116,6 @@ html:not(.is-debug) .is-dev-debug-only {
   }
 }
 
-/* ---------- 38. TZ-6 CHECKPOINT D (P9-P12): PATH, LIBRARY, TASBIH, MEMORIZE, OVERLAYS ---------- */
-/* P9: 3-step first-visit Path guide & scholar controls >=44px */
 .path-intro-steps {
   list-style: none;
   margin: var(--sp-3) 0;
@@ -7397,7 +7292,6 @@ html:not(.is-debug) .is-dev-debug-only {
   padding: 2px 8px;
 }
 
-/* P10: Library unified cards & detail typography */
 #library-dua-list,
 #library-hadith-list {
   gap: var(--sp-3);
@@ -7462,7 +7356,6 @@ html:not(.is-debug) .is-dev-debug-only {
   color: var(--text-1);
 }
 
-/* P11: Counter meta chips & Memorize unified cards */
 .counter-meta-bar {
   display: inline-flex;
   flex-wrap: wrap;
@@ -7571,7 +7464,6 @@ html:not(.is-debug) .is-dev-debug-only {
   line-height: 2.1;
 }
 
-/* P12: Overlays, Empty, Error & Skeleton patterns */
 .modal-actions-row {
   display: flex;
   flex-wrap: wrap;
@@ -7691,8 +7583,6 @@ html:not(.is-debug) .is-dev-debug-only {
   100% { background-position: -200% 0; }
 }
 
-/* ---------- 39. TZ-6 STEPS P13-P18: ICONS, DESKTOP/TABLET LAYOUT, MOTION, A11Y & PERF ---------- */
-/* P13: UI Kit Section 9 - All Icons Matrix */
 .uk-icons-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
@@ -7731,7 +7621,6 @@ html:not(.is-debug) .is-dev-debug-only {
   word-break: break-word;
 }
 
-/* P16: Bookmark & favorite spring feedback */
 @keyframes iqraBookmarkPop {
   0% { transform: scale(1); }
   45% { transform: scale(1.22); }
@@ -7745,7 +7634,6 @@ html:not(.is-debug) .is-dev-debug-only {
   animation: iqraBookmarkPop var(--dur-fast) var(--ease-spring) 1;
 }
 
-/* P15: Split Quran + Tafsir defaults (hidden below 768px) */
 .quran-split-shell {
   display: flex;
   flex-direction: column;
@@ -7947,7 +7835,6 @@ html:not(.is-debug) .is-dev-debug-only {
   }
 }
 
-/* P15: Desktop Sidebar Nav & Wide Containers (>= 1024px) */
 @media (min-width: 1024px) {
   body.has-sidebar-nav > #nav,
   body.has-sidebar-nav > .screen.active ~ #nav {
@@ -8100,7 +7987,6 @@ html:not(.is-debug) .is-dev-debug-only {
   }
 }
 
-/* P15: Fine-pointer desktop hover feedback */
 @media (hover: hover) and (pointer: fine) {
   .content-card:hover,
   .tasbih-card:hover,
@@ -8127,7 +8013,6 @@ html:not(.is-debug) .is-dev-debug-only {
   }
 }
 
-/* P17: Accessibility — 200% font scaling resilience & forced-colors coverage */
 .ayah-actions-row,
 .detail-actions,
 .tafsir-foot-actions {
@@ -8167,7 +8052,6 @@ html:not(.is-debug) .is-dev-debug-only {
   }
 }
 
-/* P18: Rendering performance on long card lists */
 #quran-list .content-card,
 #quran-detail-content .read-ayah,
 #library-dua-list .content-card,
@@ -8178,7 +8062,6 @@ html:not(.is-debug) .is-dev-debug-only {
   contain-intrinsic-size: auto 120px;
 }
 
-/* ---------- 40. TZ-11: HELP CENTER, POPUPS, TOAST UNDO & TOOLTIPS ---------- */
 body.has-open-modal {
   overflow: hidden;
 }
@@ -8551,7 +8434,6 @@ body.has-open-modal {
   }
 }
 
-/* ---------- 41. ТЗ-12: БЛОК «СЕГОДНЯ», НАПОМИНАНИЯ, СНУЗ И РАСПИСАНИЕ НАМАЗА ---------- */
 .dash-today-card {
   margin-bottom: var(--sp-3);
   padding: var(--sp-3);
@@ -8952,7 +8834,6 @@ body.has-open-modal {
   margin: var(--sp-2) 0 var(--sp-3);
 }
 
-/* TZ-7 M1 Showcase & TZ-2 QR / Install Guide */
 .modal.sources-modal.iqra-plus-modal,
 .modal.sources-modal.install-guide-modal {
   max-width: 680px;
@@ -9128,7 +9009,6 @@ body.has-open-modal {
   }
 }
 
-/* TZ-MASTER §7.3–7.4 E2EE Encrypted Backup Modal */
 .modal.sources-modal.e2ee-vault-modal {
   max-width: 560px;
 }
@@ -9267,7 +9147,6 @@ body.has-open-modal {
   color: var(--gold-fg);
 }
 
-/* === v514 P0–P3: Authenticity, Audio Options, Abu Adel, SRS, Zen, Waqf/Sajdah, Tadabbur, Share Studio === */
 .auth-passport, .auth-report-form, .aud-opts { display: flex; flex-direction: column; gap: var(--sp-3); }
 .modal-h { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .modal-h h3 { margin: 0; font-size: var(--fs-title-s); color: var(--text-1); }
@@ -9344,7 +9223,6 @@ body.has-open-modal {
 .share-preview-foot { font-size: var(--fs-caption); color: var(--poster-gold-hi); }
 .share-ratio-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; }
 
-/* === v515 Visual Hierarchy & Layout Polish === */
 .btn.primary {
   background: var(--gold);
   color: var(--gold-on-bg);
@@ -9453,7 +9331,6 @@ body.has-sidebar-nav .header.dash-header {
   }
 }
 
-/* === Honored Prophet Entry (First in Scholars Catalog) === */
 .path-scholar-group.is-prophet-group .psg-title {
   color: var(--gold-fg);
   letter-spacing: 0.01em;
@@ -9497,4 +9374,91 @@ body.has-sidebar-nav .header.dash-header {
   font-weight: var(--fw-semibold);
 }
 
+.diag-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: 280px;
+  overflow-y: auto;
+  margin-bottom: var(--sp-3);
+}
+.diag-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.diag-row-main {
+  min-width: 0;
+  flex: 1;
+}
+.diag-row-name {
+  font-size: var(--fs-body-s);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+}
+.diag-row-detail {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  line-height: 1.4;
+  word-break: break-word;
+}
+.diag-badge {
+  flex-shrink: 0;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-2);
+}
+.diag-badge.is-pass {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.diag-badge.is-warn {
+  border-color: var(--gold);
+  color: var(--gold-fg);
+}
+.diag-badge.is-fail {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.diag-note {
+  width: 100%;
+  min-height: 64px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-family: inherit;
+  font-size: var(--fs-body-s);
+  resize: vertical;
+  margin-bottom: var(--sp-3);
+}
+.diag-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.diag-actions .btn {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-body-s);
+  white-space: nowrap;
+}
 

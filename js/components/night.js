@@ -78,8 +78,6 @@ function toggleNightChecklist(idx, fromDetail) {
   _setNightIdxDone(idx, nextVal);
   if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
     IqraPlatform.safeVibrate(nextVal ? [15, 25, 15] : 10);
-  } else if (state && state.settings && state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) {
-    navigator.vibrate(nextVal ? [15, 25, 15] : 10);
   }
   if (fromDetail) {
     openNight(idx);
@@ -225,8 +223,6 @@ function tapFatimaNightTasbih(idx) {
   if (typeof addToHistory === 'function') addToHistory('fatima_tasbih', 1);
   if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
     IqraPlatform.safeVibrate(totalAfter === 100 ? [25, 45, 25] : 10);
-  } else if (state && state.settings && state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) {
-    navigator.vibrate(totalAfter === 100 ? [25, 45, 25] : 10);
   }
   if (totalAfter === 100) {
     _setNightIdxDone(idx, true);

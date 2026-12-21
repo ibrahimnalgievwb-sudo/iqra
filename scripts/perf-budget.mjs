@@ -40,7 +40,8 @@ const jsFiles = walkFiles('js', '.js');
 
 const LAZY_JS = new Set([
   path.join('js', 'components', 'ui-kit.js'),
-  path.join('js', 'components', 'authenticity.js')
+  path.join('js', 'components', 'authenticity.js'),
+  path.join('js', 'components', 'diagnostics.js')
 ]);
 const eagerJsFiles = jsFiles.filter((f) => !LAZY_JS.has(f));
 

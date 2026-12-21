@@ -74,7 +74,8 @@
     'openWaqfInfo', 'openTadabburNote', 'saveTadabburNote', 'deleteTadabburNote',
     'setMemorizeMaskMode', 'rateMemorizeCard', 'toggleMemorizeVoiceRecord',
     'playMemorizeVoiceCheck', 'playMemorizeQariRef',
-    'setSharePosterRatio', 'openAyahShareStudio', 'shareAyahPosterCard', 'downloadAyahPosterCard'
+    'setSharePosterRatio', 'openAyahShareStudio', 'shareAyahPosterCard', 'downloadAyahPosterCard',
+    'toggleAudioHighlight', 'openAppDiagnostics'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

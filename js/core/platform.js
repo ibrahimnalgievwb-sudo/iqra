@@ -74,12 +74,54 @@
 
   var features = _probeFeatures();
 
+  var _visualPulseHandler = null;
+  function _isIosDevice() {
+    try {
+      if (typeof navigator === 'undefined' || !navigator) return false;
+      var ua = String(navigator.userAgent || '');
+      return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function isVibrateSupported() {
     try {
       return !!(typeof navigator !== 'undefined' && navigator && 'vibrate' in navigator && typeof navigator.vibrate === 'function');
     } catch (e) {
       return false;
     }
+  }
+
+  function getHapticsStatus() {
+    var vib = isVibrateSupported();
+    var ios = _isIosDevice();
+    if (vib) {
+      return {
+        supported: true,
+        iosWebLimitation: false,
+        mode: 'vibration',
+        label: 'Аппаратный виброотклик поддерживается'
+      };
+    }
+    if (ios) {
+      return {
+        supported: false,
+        iosWebLimitation: true,
+        mode: 'visual-only',
+        label: 'iOS Safari/PWA ограничивает Web Vibration API; активен визуальный отклик'
+      };
+    }
+    return {
+      supported: false,
+      iosWebLimitation: false,
+      mode: 'visual-only',
+      label: 'Браузер не предоставляет API вибрации; активен визуальный отклик'
+    };
+  }
+
+  function setVisualPulseHandler(fn) {
+    _visualPulseHandler = (typeof fn === 'function') ? fn : null;
   }
 
   function safeVibrate(pattern, options) {
@@ -90,6 +132,9 @@
       }
       if (isVibrateSupported()) {
         return !!navigator.vibrate(pattern);
+      }
+      if (_visualPulseHandler && (!options || options.noFallback !== true)) {
+        try { _visualPulseHandler(pattern); } catch (e) {}
       }
     } catch (e) {}
     return false;
@@ -577,6 +622,8 @@
     detectViewportGeometry: detectViewportGeometry,
     applyViewportGeometry: applyViewportGeometry,
     isVibrateSupported: isVibrateSupported,
+    getHapticsStatus: getHapticsStatus,
+    setVisualPulseHandler: setVisualPulseHandler,
     safeVibrate: safeVibrate,
     safeIdleCallback: safeIdleCallback,
     cancelSafeIdleCallback: cancelSafeIdleCallback,

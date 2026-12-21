@@ -455,8 +455,6 @@ function toggleQuranLearned(id) {
     }
     if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
       IqraPlatform.safeVibrate([20, 40, 20]);
-    } else if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      navigator.vibrate([20, 40, 20]);
     }
   }
   openQuran(id, null, true);

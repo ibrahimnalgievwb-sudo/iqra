@@ -1045,8 +1045,6 @@ function addBookmarkFromRead() {
   save(); showMarkToast('Метка добавлена (аят ' + (ayahIdx + 1) + ')');
   if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
     IqraPlatform.safeVibrate(15);
-  } else if (state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) {
-    navigator.vibrate(15);
   }
 }
 

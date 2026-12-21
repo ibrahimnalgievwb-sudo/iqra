@@ -201,7 +201,6 @@ function cardPointerDown(e) {
       dragEl = card; 
       card.classList.add('dragging'); 
       if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') IqraPlatform.safeVibrate(15, { ignoreSetting: true });
-      else if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(15); 
     }, 450);
   }
 }
@@ -327,12 +326,19 @@ function _tasbihVibrate(pat) {
   if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
     return IqraPlatform.safeVibrate(pat);
   }
-  try {
-    if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') {
-      return !!navigator.vibrate(pat);
-    }
-  } catch (e) {}
   return false;
+}
+
+if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.setVisualPulseHandler === 'function') {
+  IqraPlatform.setVisualPulseHandler(function () {
+    if (typeof document === 'undefined') return;
+    var numEl = document.getElementById('c-num');
+    if (numEl && numEl.offsetParent !== null) {
+      numEl.classList.remove('pulse');
+      void numEl.offsetWidth;
+      numEl.classList.add('pulse');
+    }
+  });
 }
 
 function toggleCounterVibrate() {
@@ -342,15 +348,17 @@ function toggleCounterVibrate() {
   if (optVib) optVib.checked = !!state.settings.vibrate;
   if (typeof saveNow === 'function') saveNow(); else save();
   syncCounterVibrateBtn();
-  var supported = (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.isVibrateSupported === 'function')
-    ? IqraPlatform.isVibrateSupported()
-    : !!(typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function');
+  var status = (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.getHapticsStatus === 'function')
+    ? IqraPlatform.getHapticsStatus()
+    : { supported: false, iosWebLimitation: false };
   if (state.settings.vibrate) {
     _tasbihVibrate(20);
   }
   if (typeof showMarkToast === 'function') {
-    if (state.settings.vibrate && !supported) {
-      showMarkToast('Вибро вкл (на iOS вибрация в браузере ограничена системой)', 3200);
+    if (state.settings.vibrate && !status.supported) {
+      showMarkToast(status.iosWebLimitation
+        ? 'На iOS Safari/PWA вибрация ограничена системой — активен визуальный отклик'
+        : 'Вибрация недоступна (на iOS Safari/PWA ограничена системой) — активен визуальный отклик', 3400);
     } else {
       showMarkToast(state.settings.vibrate ? 'Виброотклик включён' : 'Виброотклик выключен');
     }
@@ -499,7 +507,7 @@ function setTargetPreset(n) {
 }
 function saveForm() { const arabic=document.getElementById('f-ar').value.trim().slice(0,LIMITS.textLen); const transcription=document.getElementById('f-tr').value.trim().slice(0,LIMITS.textLen); const translation=document.getElementById('f-trn').value.trim().slice(0,LIMITS.textLen); const target=Math.max(1,Math.min(LIMITS.targetMax,parseInt(document.getElementById('f-target').value)||33)); if (!arabic && !transcription && !translation) { showMarkToast('Заполните хотя бы одно поле', 3200); return; } if (editingId) { const t=getById(editingId); t.arabic=arabic; t.transcription=transcription; t.translation=translation; t.target=target; if (t.current>target) { t.current=0; t.cycles=0; } } else {
     if (state.tasbihs.length >= LIMITS.tasbihs) { showMarkToast('Максимум ' + LIMITS.tasbihs + ' тасбихов. Удалите старые.', 3200); return; }
-    state.tasbihs.push({id:'u'+Date.now(),arabic,transcription,translation,target,current:0,cycles:0,custom:true}); } state.draft=null; save(); if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') IqraPlatform.safeVibrate(15); else if (state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(15); showMarkToast('Сохранено'); if (activeId) openCounter(activeId); else { renderTasbih(); showScreen('screen-tasbih'); } }
+    state.tasbihs.push({id:'u'+Date.now(),arabic,transcription,translation,target,current:0,cycles:0,custom:true}); } state.draft=null; save(); if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') IqraPlatform.safeVibrate(15); showMarkToast('Сохранено'); if (activeId) openCounter(activeId); else { renderTasbih(); showScreen('screen-tasbih'); } }
 async function deleteCurrent() {   if (!editingId) return;   if (!await confirmAsync('Удалить тасбих?', 'Запись и текущий счёт этого зикра будут удалены.', 'Удалить', 'Оставить')) return;   state.tasbihs = state.tasbihs.filter(t => t.id !== editingId);   save(); activeId = null; editingId = null; renderTasbih(); showScreen('screen-tasbih'); }
 
 (function _bindTasbihSpaceShortcut() {

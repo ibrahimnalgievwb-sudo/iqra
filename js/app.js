@@ -17,11 +17,6 @@ function _appSafeVibrate(pattern) {
   if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
     return IqraPlatform.safeVibrate(pattern);
   }
-  try {
-    if (typeof state !== 'undefined' && state && state.settings && state.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) {
-      return !!navigator.vibrate(pattern);
-    }
-  } catch (e) {}
   return false;
 }
 
@@ -841,13 +836,18 @@ function renderTafsirReturnBanner() {
   var host = readActive ? document.getElementById('read-body') : (qDetailActive ? document.getElementById('quran-detail-content') : null);
   if (!host) return;
 
+  var prevBanner = document.getElementById('tafsir-return-banner');
+  if (prevBanner && prevBanner.parentNode) prevBanner.parentNode.removeChild(prevBanner);
+
   var banner = document.createElement('div');
   banner.id = 'tafsir-return-banner';
   banner.className = 'tafsir-return-banner';
   banner.setAttribute('role', 'region');
   banner.setAttribute('aria-label', 'Возврат к предыдущему месту');
-  var labelText = snap.sourceLabel || 'Назад';
-  if (labelText.indexOf('←') !== 0) labelText = '← ' + labelText;
+  var labelText = String(snap.sourceLabel || '').trim() || 'Вернуться назад';
+  if (labelText === 'Назад') labelText = 'Вернуться к предыдущему месту';
+  labelText = labelText.replace(/^←\s*/, '');
+  labelText = '← ' + labelText;
   banner.innerHTML =
     '<button type="button" class="trb-btn" data-click=\'[["returnToPreviousContext"]]\'>' + escapeHtml(labelText) + '</button>' +
     '<button type="button" class="trb-close" aria-label="Скрыть плашку возврата" data-click=\'[["dismissTafsirReturnBanner"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>';
@@ -1973,6 +1973,62 @@ window.openAuthenticityPassport = openAuthenticityPassport;
 window.openErrorReportForm = openErrorReportForm;
 window.openSourcesPolicyModal = openSourcesPolicyModal;
 window.openErrorReportsList = openErrorReportsList;
+
+/* ---------- DIAGNOSTICS RING BUFFER & LAZY LOADER (v518) ---------- */
+(function _initDiagErrorBuffer() {
+  if (typeof window === 'undefined') return;
+  if (!Array.isArray(window.__iqraDiagErrors)) window.__iqraDiagErrors = [];
+  function scrub(val) {
+    return String(val == null ? '' : val)
+      .replace(/gh[pousr]_[A-Za-z0-9_]{12,}/g, '[REDACTED_TOKEN]')
+      .replace(/github_pat_[A-Za-z0-9_]{12,}/g, '[REDACTED_TOKEN]')
+      .replace(/Bearer\s+[A-Za-z0-9._\-]{10,}/gi, 'Bearer [REDACTED]')
+      .replace(/(token|key|secret|password)=([^&\s]+)/gi, '$1=[REDACTED]')
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[REDACTED_EMAIL]')
+      .slice(0, 240);
+  }
+  function push(kind, msg, src) {
+    window.__iqraDiagErrors.push({
+      t: new Date().toISOString(),
+      kind: kind,
+      msg: scrub(msg),
+      src: scrub(src || '')
+    });
+    if (window.__iqraDiagErrors.length > 20) window.__iqraDiagErrors.shift();
+  }
+  window.__iqraDiagScrub = scrub;
+  window.addEventListener('error', function (ev) {
+    push('error', (ev && ev.message) || 'Unknown error', ev && ev.filename ? (ev.filename + ':' + (ev.lineno || 0)) : '');
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev && ev.reason;
+    push('rejection', (r && r.message) ? r.message : String(r || 'Unhandled rejection'), '');
+  });
+})();
+
+var _diagLoadPromise = null;
+function openAppDiagnostics() {
+  if (typeof window !== 'undefined' && typeof window.__iqraOpenDiagnosticsImpl === 'function') {
+    return window.__iqraOpenDiagnosticsImpl();
+  }
+  if (_diagLoadPromise) return _diagLoadPromise;
+  _diagLoadPromise = _loadOptionalScript('./js/components/diagnostics.js')
+    .then(function () {
+      _diagLoadPromise = null;
+      if (typeof window.__iqraOpenDiagnosticsImpl === 'function') {
+        return window.__iqraOpenDiagnosticsImpl();
+      }
+      return false;
+    })
+    .catch(function (err) {
+      _diagLoadPromise = null;
+      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить модуль диагностики', 3000);
+      if (typeof console !== 'undefined' && console.warn) console.warn('[Diag]', err && err.message);
+      return false;
+    });
+  return _diagLoadPromise;
+}
+window.openAppDiagnostics = openAppDiagnostics;
 
 function _promptCorruptedRecoveryIfNeeded() {
   if (!window.__iqraCorruptedRecovery) return;

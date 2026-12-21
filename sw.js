@@ -1,5 +1,5 @@
 const SW_VERSION   = 'iqra-v499'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = '885a38d8362d';
+const BUILD_HASH   = 'dca1a21bbda1';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -68,6 +68,7 @@ const PRECACHE_STATIC = [
   './js/components/onboarding.js',
   './js/components/ui-kit.js',
   './js/components/authenticity.js',
+  './js/components/diagnostics.js',
   './assets/fonts/amiri-quran-full.ttf',
   './assets/fonts/uthmanic-hafs-v18.woff2',
   './assets/fonts/amiri-quran-arabic.woff2',

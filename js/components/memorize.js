@@ -403,8 +403,6 @@ function memNext() {
       closeMemorize();
       if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
         IqraPlatform.safeVibrate([30, 40, 30], { ignoreSetting: true });
-      } else if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate([30, 40, 30]);
       }
       var markedNew = false;
       if (doneItem && doneItem.id) {
