@@ -16,9 +16,11 @@ function startOnboarding() {
   ob.classList.add('active');
   if (typeof trackScreenView === 'function') trackScreenView('onboarding');
   renderOnboarding();
-  const themeBtn = ob.querySelector('[data-ob-theme="' + state.settings.theme + '"]');
+  const curTheme = (state && state.settings && state.settings.theme) ? state.settings.theme : 'auto';
+  const curArSize = (state && state.settings && state.settings.arSize) ? state.settings.arSize : 1;
+  const themeBtn = ob.querySelector('[data-ob-theme="' + curTheme + '"]');
   if (themeBtn) themeBtn.classList.add('active');
-  const sizeBtn = ob.querySelector('[data-ob-size="' + state.settings.arSize + '"]');
+  const sizeBtn = ob.querySelector('[data-ob-size="' + curArSize + '"]');
   if (sizeBtn) sizeBtn.classList.add('active');
 }
 function renderOnboarding() {
@@ -55,6 +57,8 @@ function setOnboardingSize(s) {
 function finishOnboarding() {
   const ob = document.getElementById('onboarding');
   if (ob) ob.classList.remove('active');
+  if (!state) return;
+  if (!state.migrations) state.migrations = {};
   state.migrations.onboarded = true;
   if (state.settings && typeof IqraHelp !== 'undefined' && IqraHelp.WHATS_NEW_VERSION) {
     state.settings.seenWhatsNewVersion = IqraHelp.WHATS_NEW_VERSION;

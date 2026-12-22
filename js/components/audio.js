@@ -354,7 +354,7 @@
         if (el) el.classList.add('is-playing');
       }
     }
-    var detailHost = document.getElementById('quran-detail-body');
+    var detailHost = document.getElementById('quran-detail-content');
     if (detailHost) {
       detailHost.querySelectorAll('.read-ayah.is-playing').forEach(function (n) {
         n.classList.remove('is-playing');
@@ -486,6 +486,9 @@
     _lastScrolledKey = key;
     var el = document.getElementById('ayah-' + idx);
     if (el && typeof el.scrollIntoView === 'function') {
+      if (typeof window !== 'undefined' && typeof window.__iqraSuppressFocusHide === 'function') {
+        window.__iqraSuppressFocusHide(1100);
+      }
       try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
     }
   }

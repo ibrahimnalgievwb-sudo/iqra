@@ -506,6 +506,7 @@ async function jumpToReadAyah(ayahNumVal) {
   if (jumpRange) jumpRange.value = String(num);
   var el = document.getElementById('ayah-' + targetIdx);
   if (el) {
+    if (typeof window.__iqraSuppressFocusHide === 'function') window.__iqraSuppressFocusHide(1100);
     el.classList.add('is-target-ayah');
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
@@ -791,10 +792,9 @@ async function openRead(id, targetAyahIdx, dir) {
   var jumpHtml = '';
   if (ayahs.length >= 15) {
     jumpHtml = '<div class="ayah-jumper">' +
-      '<label for="rm-ayah-jump" class="aj-label">Аят (1–' + ayahs.length + '):</label>' +
+      '<label for="rm-ayah-jump" class="aj-label">К аяту (1–' + ayahs.length + ')</label>' +
       '<input id="rm-ayah-jump" class="aj-input" type="number" min="1" max="' + ayahs.length + '" inputmode="numeric" placeholder="№" onkeydown="if(event.key===\'Enter\'){event.preventDefault();jumpToReadAyah(this.value);}">' +
       '<button type="button" class="btn secondary btn-inline aj-btn" onclick="jumpToReadAyah(document.getElementById(\'rm-ayah-jump\').value)">Перейти</button>' +
-      '<button type="button" class="btn secondary btn-inline aj-toc-btn" id="aj-toc-btn" onclick="openSurahToc()"><svg class="ico ico-sm"><use href="#i-scroll"/></svg>Оглавление</button>' +
       '<div class="aj-slider-row"><input id="rm-ayah-slider" class="aj-slider" type="range" min="1" max="' + ayahs.length + '" value="1" aria-label="Быстрый переход к аяту" data-change=\'' + escAttr('[["jumpToReadAyah",{"$":"value"}]]') + '\'></div>' +
     '</div>';
   }
@@ -844,9 +844,14 @@ async function openRead(id, targetAyahIdx, dir) {
         '</div>' +
         '<button type="button" class="rt-btn" id="read-wbw-btn" data-click=\'[["toggleReaderWbwMode"]]\' aria-pressed="false">По словам</button>' +
         adabBtnsHtml +
-        '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-label="Режим полного погружения Дзен"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Дзен</button>' +
+        '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-pressed="false" aria-label="Скрыть панели для спокойного чтения"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Фокус</button>' +
       '</div>'
-    : '<div class="read-sub-toolbar">' + adabBtnsHtml + '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\'><svg class="ico ico-sm"><use href="#i-eye"/></svg>Дзен</button></div>';
+    : '<div class="read-sub-toolbar">' + adabBtnsHtml + '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-pressed="false" aria-label="Скрыть панели для спокойного чтения"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Фокус</button></div>';
+  var toolsOpen = !!_readerToolsExpanded;
+  var toolsDrawerHtml =
+    '<div class="read-tools-drawer" id="read-tools-drawer"' + (toolsOpen ? '' : ' hidden') + '>' +
+      translatorBarHtml +
+    '</div>';
   var toolbarHtml =
     '<div class="read-toolbar" id="read-toolbar" role="toolbar" aria-label="Настройки чтения">' +
       '<div class="rt-size-group" aria-label="Размер арабского шрифта">' +
@@ -858,7 +863,8 @@ async function openRead(id, targetAyahIdx, dir) {
       '<button type="button" class="rt-btn rt-guide" onclick="openTajweedGuide()"><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
       tocToolbarBtn +
       audioToolbarBtn +
-    '</div>' + translatorBarHtml;
+      '<button type="button" class="rt-btn rt-tools-btn' + (toolsOpen ? ' active' : '') + '" id="read-tools-toggle-btn" data-click=\'[["toggleReaderToolsPanel"]]\' aria-expanded="' + (toolsOpen ? 'true' : 'false') + '" aria-controls="read-tools-drawer">Вид и перевод</button>' +
+    '</div>' + toolsDrawerHtml;
 
   var readSub = (typeof formatSurahSubtitle === 'function') ? formatSurahSubtitle(item) : (item.subtitle || '');
   var readKicker = item.type === 'surah' ? ('Сура ' + item.number + ' из 114') : (item.number ? ('Аяты · ' + item.number) : '');
@@ -866,6 +872,22 @@ async function openRead(id, targetAyahIdx, dir) {
     ? '<div class="dh-surah-top">' +
         (readKicker ? '<span class="dh-kicker">' + esc(readKicker) + '</span>' : '') +
         (item.name_ar ? '<span class="dh-ar-name ar-font" dir="rtl" lang="ar">' + esc(item.name_ar) + '</span>' : '') +
+      '</div>'
+    : '';
+
+  var curQIdx = (typeof state !== 'undefined' && Array.isArray(state.quran))
+    ? state.quran.findIndex(function (q) { return q.id === id; })
+    : -1;
+  var prevSurahItem = curQIdx > 0 ? state.quran[curQIdx - 1] : null;
+  var nextSurahItem = (curQIdx > -1 && curQIdx < state.quran.length - 1) ? state.quran[curQIdx + 1] : null;
+  var footerSurahNavHtml = (prevSurahItem || nextSurahItem)
+    ? '<div class="read-surah-footer-nav">' +
+        (prevSurahItem
+          ? '<button type="button" class="btn secondary rsfn-btn rsfn-prev" data-click=\'[["readPrevSurah"]]\'><svg class="ico ico-sm"><use href="#i-arrow-left"/></svg><span>' + esc(prevSurahItem.title) + '</span></button>'
+          : '<span></span>') +
+        (nextSurahItem
+          ? '<button type="button" class="btn secondary rsfn-btn rsfn-next" data-click=\'[["readNextSurah"]]\'><span>' + esc(nextSurahItem.title) + '</span><svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>'
+          : '<span></span>') +
       '</div>'
     : '';
 
@@ -888,6 +910,7 @@ async function openRead(id, targetAyahIdx, dir) {
       ? '<div id="read-more-sentinel" class="read-more-sentinel" aria-hidden="true"></div>' +
         '<button type="button" id="read-more-ayahs-btn" class="show-all-btn" onclick="appendReadAyahBatch()">Показать следующие аяты (' + initialCount + ' из ' + ayahs.length + ')</button>'
       : '') +
+    footerSurahNavHtml +
     (item.source
       ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + linkifyFn(esc(item.source), true) + '</div>' +
         '<button type="button" class="btn secondary btn-inline auth-trigger-btn" data-click=\'' + escAttr(JSON.stringify([['openAuthenticityPassport', { entity: item.type === 'surah' ? ('Сура ' + item.number + ' · ' + item.title) : item.title, source: item.source, kind: 'quran' }]])) + '\'><svg class="ico ico-sm"><use href="#i-shield"/></svg>Источник</button>' +
@@ -898,6 +921,11 @@ async function openRead(id, targetAyahIdx, dir) {
 
   if (typeof renderScreenGuideSlot === 'function') renderScreenGuideSlot('read-mode');
   _bindReadScrollSentinel(container);
+
+  if (typeof window.__iqraSuppressFocusHide === 'function') window.__iqraSuppressFocusHide(1200);
+  if (typeof targetAyahIdx !== 'number' || targetAyahIdx < 0) {
+    try { container.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { container.scrollTop = 0; }
+  }
 
   var readMode = document.getElementById('read-mode');
   if (readMode) {
@@ -960,6 +988,7 @@ async function openRead(id, targetAyahIdx, dir) {
   if (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) {
     requestAnimationFrame(function () {
       if (seq !== _readOpenSeq) return;
+      if (typeof window.__iqraSuppressFocusHide === 'function') window.__iqraSuppressFocusHide(1100);
       var targetEl = document.getElementById('ayah-' + targetAyahIdx);
       if (targetEl) {
         targetEl.classList.add('is-target-ayah');
@@ -970,10 +999,12 @@ async function openRead(id, targetAyahIdx, dir) {
     var targetScroll = state.settings.readScrolls[id];
     requestAnimationFrame(function () {
       if (seq !== _readOpenSeq) return;
-      container.scrollTop = targetScroll;
+      if (typeof window.__iqraSuppressFocusHide === 'function') window.__iqraSuppressFocusHide(600);
+      try { container.scrollTo({ top: targetScroll, behavior: 'auto' }); } catch (e) { container.scrollTop = targetScroll; }
     });
   } else {
-    container.scrollTop = 0;
+    if (typeof window.__iqraSuppressFocusHide === 'function') window.__iqraSuppressFocusHide(600);
+    try { container.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { container.scrollTop = 0; }
   }
 
   var nextItem = (idx > -1 && idx + 1 < state.quran.length) ? state.quran[idx + 1] : null;
@@ -1132,17 +1163,36 @@ function setReaderTranslator(trId) {
   return Promise.resolve(true);
 }
 
+var _readerToolsExpanded = false;
+function toggleReaderToolsPanel() {
+  _readerToolsExpanded = !_readerToolsExpanded;
+  var drawer = document.getElementById('read-tools-drawer');
+  var btn = document.getElementById('read-tools-toggle-btn');
+  if (drawer) drawer.hidden = !_readerToolsExpanded;
+  if (btn) {
+    btn.classList.toggle('active', _readerToolsExpanded);
+    btn.setAttribute('aria-expanded', _readerToolsExpanded ? 'true' : 'false');
+  }
+  return _readerToolsExpanded;
+}
+
 function toggleZenReader() {
   var readMode = document.getElementById('read-mode');
   if (!readMode) return false;
   var on = readMode.classList.toggle('is-zen-reading');
+  var zenToggleBtn = document.getElementById('read-zen-btn');
+  if (zenToggleBtn) {
+    zenToggleBtn.classList.toggle('active', on);
+    zenToggleBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
   var existing = document.getElementById('zen-exit-btn');
   if (on && !existing) {
     var b = document.createElement('button');
     b.id = 'zen-exit-btn';
     b.type = 'button';
     b.className = 'zen-exit-btn';
-    b.textContent = 'Обычный вид';
+    b.textContent = 'Показать панели';
+    b.setAttribute('aria-label', 'Вернуть панели чтения');
     b.setAttribute('data-click', '[["toggleZenReader"]]');
     readMode.appendChild(b);
   } else if (!on && existing && existing.parentNode) {
@@ -1245,6 +1295,7 @@ window.scrollSurahTocSection = scrollSurahTocSection;
 window.selectSurahTocAyah = selectSurahTocAyah;
 window.jumpToReadAyah = jumpToReadAyah;
 window.setReaderTranslator = setReaderTranslator;
+window.toggleReaderToolsPanel = toggleReaderToolsPanel;
 window.toggleZenReader = toggleZenReader;
 window.openWaqfInfo = openWaqfInfo;
 window.openTadabburNote = openTadabburNote;

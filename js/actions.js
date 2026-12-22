@@ -81,7 +81,7 @@
     'openWbwWordInspector', 'addWbwRootToSrs', 'toggleSabaqWeakWord', 'shareSabaqToTeacher',
     'openGuidedAdhkarModal', 'switchHisnCategory', 'tapHisnStep', 'prevHisnStep', 'nextHisnStep',
     'toggleAdabSilence', 'toggleAdabCurtain', 'toggleAdabEink', 'openAdabInfoModal',
-    'jumpTafsirAsbabTab'
+    'jumpTafsirAsbabTab', 'toggleReaderToolsPanel', 'jumpToSettingsGroup'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

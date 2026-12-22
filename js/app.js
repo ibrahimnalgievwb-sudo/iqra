@@ -2164,7 +2164,7 @@ async function _boot() {
     }
     initApp();
     if (typeof syncAppBadge === 'function') syncAppBadge();
-    if (window.__iqraMirrorRestored && typeof showMarkToast === 'function') {
+    if (window.__iqraMirrorRestored && state && state.migrations && state.migrations.onboarded && typeof showMarkToast === 'function') {
       showMarkToast('Данные восстановлены из резервного слоя', 3200);
     }
     var widgetParam = '';
@@ -2374,20 +2374,7 @@ function _handleDesktopKeydown(e) {
 document.addEventListener('keydown', _handleDesktopKeydown);
 window._handleDesktopKeydown = _handleDesktopKeydown;
 
-/* Touch-swipe в режиме чтения */
-(function(){
-  var el=document.getElementById('read-body');
-  if (!el) return;
-  let tx=0, ty=0, on=false;
-  el.addEventListener('touchstart', function(e){ tx=e.touches[0].clientX; ty=e.touches[0].clientY; on=true; }, { passive:true });
-  el.addEventListener('touchend', function(e){
-    if (!on) return; on=false;
-    var dx=e.changedTouches[0].clientX-tx; var dy=e.changedTouches[0].clientY-ty;
-    if (Math.abs(dx)<80 || Math.abs(dy)>Math.abs(dx)) return;
-    if (!activeReadId) return;
-    if (dx<0) readNextSurah(); else if (dx>0) readPrevSurah();
-  }, { passive:true });
-})();
+/* Случайное перелистывание сур свайпом отключено — переход только по кнопкам навигации */
 
 /* ---------- SERVICE WORKER ---------- */
 var _lastUserInputTs = 0;
@@ -2965,6 +2952,12 @@ window.addEventListener('appinstalled', () => {
   var body = document.getElementById('read-body');
   if (!body) return;
   var lastY = 0;
+  var suppressUntil = 0;
+  window.__iqraSuppressFocusHide = function (ms) {
+    suppressUntil = Date.now() + (Number(ms) || 900);
+    lastY = body.scrollTop || 0;
+    setChromeHidden(false);
+  };
   function setChromeHidden(hidden) {
     var rm = document.getElementById('read-mode');
     if (!rm) return;
@@ -2976,6 +2969,10 @@ window.addEventListener('appinstalled', () => {
   }
   body.addEventListener('scroll', function() {
     var y = body.scrollTop;
+    if (Date.now() < suppressUntil) {
+      lastY = y;
+      return;
+    }
     if (y > 60 && y > lastY) setChromeHidden(true);
     else if (y < lastY - 8 || y < 60) setChromeHidden(false);
     lastY = y;
@@ -2985,7 +2982,7 @@ window.addEventListener('appinstalled', () => {
     if (!rm || !rm.classList.contains('active')) return;
     if (window.getSelection && String(window.getSelection()).trim().length > 0) return;
     var t = e.target;
-    if (t && t.closest && t.closest('button, a, input, select, textarea, label, summary, details, .ayah-actions-row, .read-toolbar, .read-audio-bar, .ayah-jumper, .tajweed-legend')) return;
+    if (t && t.closest && t.closest('button, a, input, select, textarea, label, summary, details, .ayah-actions-row, .read-toolbar, .read-sub-toolbar, .read-audio-bar, .ayah-jumper, .tajweed-legend, .read-surah-footer-nav')) return;
     var header = rm.querySelector('.fs-header');
     var isHidden = !!(header && header.classList.contains('fs-header-hidden'));
     if (body.scrollTop > 60 || isHidden) {

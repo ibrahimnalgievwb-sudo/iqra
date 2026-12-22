@@ -381,20 +381,27 @@
 }
 
 .fs-bottom-nav button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   justify-self: center;
-  width: 44px;
-  height: 44px;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  max-width: 136px;
+  padding: 0 12px;
   border: 1px solid var(--card-outline);
-  border-radius: 50%;
+  border-radius: var(--r-pill);
   background: var(--card);
   color: var(--gold-text-light);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
   transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
 
-.fs-bottom-nav button .ico { width: 21px; height: 21px; }
+.fs-bottom-nav button .ico { width: 18px; height: 18px; flex-shrink: 0; }
 [data-theme="dark"] .fs-bottom-nav button,
 [data-theme="mono"] .fs-bottom-nav button { color: var(--gold-text-dark); }
 

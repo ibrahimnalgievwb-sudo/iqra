@@ -1132,11 +1132,13 @@ html[data-theme] .content-card.content-card--feature, html:not([data-theme]) .co
 }
 @media (max-width: 430px) {
   .path-type-filters {
+    flex-wrap: wrap;
+    overflow: visible;
     gap: 6px;
   }
   .path-type-filters .filter-chip {
-    padding: 8px 10px;
-    font-size: var(--fs-xs);
+    padding: 8px 12px;
+    font-size: var(--fs-caption);
   }
 }
 .path-type-filters .filter-chip.active {

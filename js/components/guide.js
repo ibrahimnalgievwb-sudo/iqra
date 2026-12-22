@@ -29,7 +29,8 @@ function renderScreenGuideSlot(screenKey) {
   var forced = !!_activeManualGuide[screenKey];
   var dismissed = isGuideDismissed(screenKey);
 
-  if (!forced && (!onboarded || dismissed)) {
+  var autoCardScreens = (screenKey === 'path');
+  if (!forced && (!autoCardScreens || !onboarded || dismissed)) {
     slot.innerHTML = '';
     return;
   }
@@ -81,7 +82,6 @@ function renderScreenGuideSlot(screenKey) {
       '<ul class="sgc-list">' + itemsHtml + '</ul>' +
       '<div class="sgc-foot">' +
         '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['openScreenHelpSheet', String(screenKey)]])) + '">Подробнее</button>' +
-        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['skipScreenGuide', String(screenKey)]])) + '">Пропустить</button>' +
         '<button type="button" class="btn secondary btn-inline sgc-ok" data-click="' + escAttr(JSON.stringify([['dismissScreenGuide', String(screenKey)]])) + '">Понятно</button>' +
       '</div>' +
     '</aside>';
@@ -163,7 +163,7 @@ function resetAllScreenGuides() {
     state.settings.seenGuides = {};
     save();
   }
-  _activeManualGuide = {};
+  _activeManualGuide = { settings: true };
   if (typeof showMarkToast === 'function') {
     showMarkToast('Подсказки по разделам снова включены');
   }

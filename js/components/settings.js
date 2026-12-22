@@ -1593,10 +1593,32 @@ function copyCloudVaultCode() {
   if (typeof showMarkToast === 'function') showMarkToast('Код выделен. Скопируйте его вручную', 3000);
 }
 
+function jumpToSettingsGroup(groupKey) {
+  if (typeof document === 'undefined') return;
+  var searchEl = document.getElementById('settings-search-input');
+  if (searchEl && searchEl.value) {
+    searchEl.value = '';
+    filterSettingsRows('');
+  }
+  var nav = document.getElementById('settings-quick-nav');
+  if (nav) {
+    nav.querySelectorAll('.filter-chip').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-sg-jump') === groupKey);
+    });
+  }
+  var target = document.querySelector('#screen-settings .settings-group[data-sg-key="' + groupKey + '"]');
+  if (target && typeof target.scrollIntoView === 'function') {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+window.jumpToSettingsGroup = jumpToSettingsGroup;
+
 function filterSettingsRows(q) {
   var query = (q || '').trim().toLowerCase();
   var groups = document.querySelectorAll('#screen-settings .settings-group');
+  var techDet = (typeof document !== 'undefined') ? document.getElementById('settings-tech-details') : null;
   var matchedCount = 0;
+  var matchedTech = false;
   groups.forEach(function (grp) {
     var titleEl = grp.querySelector('.sg-title') || grp.querySelector('.settings-group-title') || grp.querySelector('h3') || grp.querySelector('.sec-title');
     var titleText = titleEl ? String(titleEl.textContent || '') : '';
@@ -1633,12 +1655,21 @@ function filterSettingsRows(q) {
       } else {
         var rowMatch = String(item.textContent || '').toLowerCase().indexOf(query) !== -1;
         item.hidden = !rowMatch;
-        if (rowMatch) anyItemMatch = true;
+        if (rowMatch) {
+          anyItemMatch = true;
+          if (techDet && typeof techDet.contains === 'function' && techDet.contains(item)) {
+            matchedTech = true;
+          }
+        }
       }
     });
     grp.hidden = !anyItemMatch;
     if (anyItemMatch) matchedCount++;
   });
+  if (techDet) {
+    if (query && matchedTech) techDet.open = true;
+    else if (!query) techDet.open = false;
+  }
   var emptyEl = document.getElementById('settings-search-empty');
   if (emptyEl) {
     emptyEl.hidden = (matchedCount > 0 || !query);

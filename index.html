@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '2ba8a32785f9';
+  window.IQRA_BUILD_HASH = '06abf18f2b40';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -558,10 +558,18 @@
       </label>
     </div>
     <div id="settings-search-empty" class="settings-search-empty" hidden>По вашему запросу ничего не найдено.</div>
+    <div class="settings-quick-nav" id="settings-quick-nav" role="navigation" aria-label="Разделы настроек">
+      <button type="button" class="filter-chip active" data-sg-jump="look" data-click='[["jumpToSettingsGroup","look"]]'>Чтение</button>
+      <button type="button" class="filter-chip" data-sg-jump="tasbih" data-click='[["jumpToSettingsGroup","tasbih"]]'>Тасбих</button>
+      <button type="button" class="filter-chip" data-sg-jump="reminders" data-click='[["jumpToSettingsGroup","reminders"]]'>Напоминания</button>
+      <button type="button" class="filter-chip" data-sg-jump="backup" data-click='[["jumpToSettingsGroup","backup"]]'>Копии</button>
+      <button type="button" class="filter-chip" data-sg-jump="home" data-click='[["jumpToSettingsGroup","home"]]'>Главная</button>
+      <button type="button" class="filter-chip" data-sg-jump="help" data-click='[["jumpToSettingsGroup","help"]]'>Помощь</button>
+    </div>
 
-    <div class="settings-group">
+    <div class="settings-group" data-sg-key="look">
       <div class="sg-title">Внешний вид и чтение</div>
-      <div class="setting-row">
+      <div class="setting-row setting-col">
         <div>
           <div class="lbl">Тема</div>
           <div class="sub">«Как в системе» — тема меняется вслед за настройками телефона</div>
@@ -604,7 +612,7 @@
       </div>
     </div>
 
-    <div class="settings-group">
+    <div class="settings-group" data-sg-key="tasbih">
       <div class="sg-title">Тасбих и цели</div>
       <div class="setting-row">
         <label for="daily-goal-input">
@@ -643,7 +651,7 @@
       </div>
     </div>
 
-    <div class="settings-group">
+    <div class="settings-group" data-sg-key="reminders">
       <div class="sg-title">Намаз и напоминания</div>
       <div class="setting-row setting-col" data-draft="prayer-times" hidden>
         <label class="lbl" for="prayer-city-select">Город для времени намаза</label>
@@ -799,7 +807,7 @@
       </div>
     </div>
 
-    <div class="settings-group">
+    <div class="settings-group" data-sg-key="backup">
       <div class="sg-title">Данные и копии</div>
       <div class="settings-data-actions">
         <div id="settings-corrupted-recovery-slot"></div>
@@ -830,7 +838,7 @@
       </div>
     </div>
 
-    <div class="settings-group">
+    <div class="settings-group" data-sg-key="home">
       <div class="sg-title">Главная и ярлыки</div>
       <div class="setting-row">
         <div>
@@ -848,7 +856,7 @@
       </div>
     </div>
 
-    <div class="settings-group">
+    <div class="settings-group" data-sg-key="help">
       <div class="sg-title">Помощь и доверие</div>
       <div class="setting-row">
         <div>
@@ -891,41 +899,49 @@
         </div>
       </div>
       <div id="plans-overview-slot" class="plans-overview"></div>
-      <div class="setting-row">
-        <div>
-          <div class="lbl">Возможности устройства и браузера</div>
-          <div class="sub">Матрица поддержки функций (iOS, Android, компьютер) и запасные варианты</div>
+      <details class="settings-tech-details" id="settings-tech-details">
+        <summary class="settings-tech-summary">
+          <span class="sts-title">Сервисные инструменты и диагностика</span>
+          <span class="sts-hint">PWA, устройство, отчёты, UI Kit</span>
+        </summary>
+        <div class="settings-tech-body">
+          <div class="setting-row">
+            <div>
+              <div class="lbl">Возможности устройства и браузера</div>
+              <div class="sub">Матрица поддержки функций (iOS, Android, компьютер) и запасные варианты</div>
+            </div>
+            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-capabilities-btn" data-click='[["openPlatformCapabilitiesModal"]]'>Таблица</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="lbl">Установить на экран и QR-код</div>
+              <div class="sub">Как добавить Икра на iPhone, Android или компьютер для работы офлайн</div>
+            </div>
+            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-install-guide-btn" data-click='[["openInstallGuideModal"]]'>Инструкция</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="lbl">Диагностика экрана и PWA</div>
+              <div class="sub">Измерение safe-area, геометрии окна, темы и хранилища</div>
+            </div>
+            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-pwa-diag-btn" data-click='[["runPwaDiagnostics"]]'>Проверить</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="lbl">Диагностика и отчёт о проблеме</div>
+              <div class="sub">Проверка модулей и безопасный отчёт без личных данных</div>
+            </div>
+            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-app-diag-btn" data-click='[["openAppDiagnostics"]]'>Открыть</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="lbl">Дизайн-система (UI Kit · P1)</div>
+              <div class="sub">Витрина токенов, тем и компонентов (#/ui-kit)</div>
+            </div>
+            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-uikit-btn" data-click='[["openUiKit"]]'>Открыть</button>
+          </div>
         </div>
-        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-capabilities-btn" data-click='[["openPlatformCapabilitiesModal"]]'>Таблица</button>
-      </div>
-      <div class="setting-row">
-        <div>
-          <div class="lbl">Установить на экран и QR-код</div>
-          <div class="sub">Как добавить Икра на iPhone, Android или компьютер для работы офлайн</div>
-        </div>
-        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-install-guide-btn" data-click='[["openInstallGuideModal"]]'>Инструкция</button>
-      </div>
-      <div class="setting-row">
-        <div>
-          <div class="lbl">Диагностика экрана и PWA</div>
-          <div class="sub">Измерение safe-area, геометрии окна, темы и хранилища</div>
-        </div>
-        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-pwa-diag-btn" data-click='[["runPwaDiagnostics"]]'>Проверить</button>
-      </div>
-      <div class="setting-row">
-        <div>
-          <div class="lbl">Диагностика и отчёт о проблеме</div>
-          <div class="sub">Проверка модулей и безопасный отчёт без личных данных</div>
-        </div>
-        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-app-diag-btn" data-click='[["openAppDiagnostics"]]'>Открыть</button>
-      </div>
-      <div class="setting-row">
-        <div>
-          <div class="lbl">Дизайн-система (UI Kit · P1)</div>
-          <div class="sub">Витрина токенов, тем и компонентов (#/ui-kit)</div>
-        </div>
-        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-uikit-btn" data-click='[["openUiKit"]]'>Открыть</button>
-      </div>
+      </details>
     </div>
   </div>
 </div>
@@ -943,9 +959,9 @@
   <div id="read-audio-bar" class="read-audio-bar" hidden></div>
   <button class="fs-scroll-top" id="btn-scroll-top" data-click='[["scrollToTopRead"]]' aria-label="Наверх"><svg class="ico"><use href="#i-scroll-to-top"/></svg></button>
   <div class="fs-bottom-nav">
-    <button data-click='[["readPrevSurah"]]' aria-label="Предыдущая сура" id="btn-prev-surah"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <button data-click='[["addBookmarkFromRead"]]' aria-label="Добавить метку"><svg class="ico"><use href="#i-bookmark"/></svg></button>
-    <button data-click='[["readNextSurah"]]' aria-label="Следующая сура" id="btn-next-surah"><svg class="ico" style="transform:rotate(180deg)"><use href="#i-arrow-left"/></svg></button>
+    <button type="button" data-click='[["readPrevSurah"]]' aria-label="Предыдущая сура" id="btn-prev-surah"><svg class="ico ico-sm"><use href="#i-arrow-left"/></svg><span>Пред.</span></button>
+    <button type="button" data-click='[["addBookmarkFromRead"]]' aria-label="Добавить метку"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg><span>Метка</span></button>
+    <button type="button" data-click='[["readNextSurah"]]' aria-label="Следующая сура" id="btn-next-surah"><span>След.</span><svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>
   </div>
 </div>
 
