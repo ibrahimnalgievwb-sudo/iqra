@@ -265,7 +265,7 @@ function _buildTafsirTabbedHtml(tafsir, surah, ayah, mode) {
       (active ? '' : ' hidden') + '>' + t.html + '</div>';
   }).join('');
 
-  return '<div class="tafsir-tabbed" data-tafsir-ctx="' + escAttr(idPrefix) + '">' +
+  return '<div class="tafsir-tabbed" data-tafsir-ctx="' + escAttr(idPrefix) + '" data-asbab-verse="' + Number(surah) + ':' + Number(ayah) + '">' +
     '<div class="tafsir-tabs" role="tablist" aria-label="Язык тафсира">' + tabButtons + '</div>' +
     tabPanels +
   '</div>';
@@ -581,6 +581,7 @@ function openTafsirReader(surah, ayah) {
 
   var scrollEl = modal.querySelector('.tr-scroll');
   if (scrollEl) scrollEl.scrollTop = 0;
+  if (typeof loadAsbabForTafsir === 'function') loadAsbabForTafsir(sNum, aNum);
 }
 
 function toggleTafsirTab(btnEl, ev) {
@@ -625,7 +626,12 @@ function toggleTafsirDisclosure(summaryEl, ev) {
   if (summaryEl && typeof summaryEl.setAttribute === 'function') {
     summaryEl.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
   }
-  if (nextOpen) ensureAbuAdelLoadedForDom();
+  if (nextOpen) {
+    ensureAbuAdelLoadedForDom();
+    var anchorAttr = (typeof details.getAttribute === 'function') ? (details.getAttribute('data-anchor') || '') : '';
+    var am = /^tafsir-(\d+)-(\d+)$/.exec(anchorAttr);
+    if (am && typeof loadAsbabForTafsir === 'function') loadAsbabForTafsir(Number(am[1]), Number(am[2]));
+  }
   return nextOpen;
 }
 
@@ -722,6 +728,7 @@ function openQuranSplitTafsir(surah, ayah) {
   body.scrollTop = 0;
   _activeSplitTafsirCtx = { surah: sNum, ayah: aNum };
   _syncSplitTafsirToggleBtn(true);
+  if (!isPlaceholderSplit && typeof loadAsbabForTafsir === 'function') loadAsbabForTafsir(sNum, aNum);
   return true;
 }
 

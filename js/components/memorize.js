@@ -335,7 +335,24 @@ function renderMemorize() {
     var arDisplayHtml = (!isShownAll && memorizeMaskMode === 'blanks')
       ? _buildMemorizeBlanksHtml(a.ar)
       : _buildMemorizeArabicHtml(a.ar, isShownAll, memorizeHintWords);
-    var curCard = (typeof IqraSRS !== 'undefined' && memorizeItem.id) ? IqraSRS.getCard(memorizeItem.id + ':' + memorizeStep) : null;
+    var curCardKey = (memorizeItem.id || '') + ':' + memorizeStep;
+    var curCard = (typeof IqraSRS !== 'undefined' && memorizeItem.id) ? IqraSRS.getCard(curCardKey) : null;
+    var weakEntry = (typeof state !== 'undefined' && state && state.hifzWeakSpots && state.hifzWeakSpots[curCardKey]) ? state.hifzWeakSpots[curCardKey] : null;
+    var weakIdxList = (weakEntry && Array.isArray(weakEntry.words)) ? weakEntry.words : [];
+    var safeEscAttr = (typeof escAttr === 'function') ? escAttr : esc;
+    var weakWordsHtml = '';
+    if (words.length && (isShownAll || memorizeHintWords > 0)) {
+      var visibleWords = isShownAll ? words : words.slice(0, memorizeHintWords);
+      weakWordsHtml = '<div class="mem-weak-heatmap">Отметьте слова с ошибкой (отмечено: ' + weakIdxList.length + '):</div>' +
+        '<div class="mem-weak-words" role="group" aria-label="Отметка трудных слов">' +
+        visibleWords.map(function (w, idx) {
+          var isW = weakIdxList.indexOf(idx) !== -1;
+          return '<button type="button" class="mem-weak-chip' + (isW ? ' is-weak' : '') + '" data-click=\'' + safeEscAttr(JSON.stringify([['toggleSabaqWeakWord', curCardKey, idx]])) + '\' aria-pressed="' + (isW ? 'true' : 'false') + '">' + esc(w) + '</button>';
+        }).join('') +
+        '</div>';
+    } else if (weakIdxList.length > 0) {
+      weakWordsHtml = '<div class="mem-weak-heatmap">Отмечено сложных слов в этом аяте: ' + weakIdxList.length + ' (откройте текст для правки)</div>';
+    }
     var srsMeta = curCard ? (' · повтор через ' + curCard.interval + ' дн.') : '';
     var srsHtml =
       '<div class="mem-srs-box">' +
@@ -353,9 +370,10 @@ function renderMemorize() {
         '<div class="mem-voice-actions">' +
           '<button type="button" id="mem-rec-btn" class="btn ' + (_memRecording ? 'danger-soft' : 'secondary') + ' btn-inline" data-click=\'[["toggleMemorizeVoiceRecord"]]\'>' + recLabel + '</button>' +
           (_memRecUrl ? '<button type="button" class="btn ' + (_memVoicePlaying ? 'primary' : 'secondary') + ' btn-inline" data-click=\'[["playMemorizeVoiceCheck"]]\'>' + (_memVoicePlaying ? 'Стоп' : 'Слушать') + '</button>' : '') +
+          (_memRecUrl ? '<button type="button" class="btn secondary btn-inline" data-click=\'' + safeEscAttr(JSON.stringify([['shareSabaqToTeacher', _memRecUrl, memorizeItem.number || 0, memorizeItem.title || '', memorizeStep]])) + '\'>Отправить Сабак учителю</button>' : '') +
           (memorizeItem.type === 'surah' ? '<button type="button" class="btn secondary btn-inline" data-click=\'[["playMemorizeQariRef"]]\'>Чтец</button>' : '') +
         '</div>' +
-        '<div class="mem-voice-note">Запись хранится только на устройстве (без облака и ИИ). Махрадж и таджвид проверяет живой учитель.</div>' +
+        '<div class="mem-voice-note">Запись хранится только на устройстве (без облака и ИИ). Махрадж и таджвид проверяет живой учитель (талакки).</div>' +
       '</div>';
     body = phaseSegHtml + stepInfo + stepNavHtml +
       '<div class="mem-block"><div class="mb-label">Перевод (подсказка)</div><div class="mb-text">' + _memorizeFormatText(a.trn) + '</div></div>' +
@@ -363,6 +381,7 @@ function renderMemorize() {
         maskRowHtml +
         arDisplayHtml +
         controlsHtml +
+        weakWordsHtml +
       '</div>' +
       srsHtml +
       voiceHtml;

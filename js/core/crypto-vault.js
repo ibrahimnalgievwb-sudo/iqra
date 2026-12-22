@@ -362,14 +362,40 @@
     var r = (incomingSet && typeof incomingSet === 'object') ? cloneJson(incomingSet) : {};
     var lTs = Number((l.lastRead && l.lastRead.ts) || l.updatedAt || 0);
     var rTs = Number((r.lastRead && r.lastRead.ts) || r.updatedAt || 0);
-    if (rTs > lTs) {
-      return Object.assign({}, l, r, {
-        lastRead: r.lastRead || l.lastRead || null
+    var base = rTs > lTs ? Object.assign({}, l, r, { lastRead: r.lastRead || l.lastRead || null }) : Object.assign({}, r, l, { lastRead: l.lastRead || r.lastRead || null });
+    var lk = (l.khatmPlan && typeof l.khatmPlan === 'object') ? l.khatmPlan : {};
+    var rk = (r.khatmPlan && typeof r.khatmPlan === 'object') ? r.khatmPlan : {};
+    if (l.khatmPlan || r.khatmPlan) {
+      var pagesSet = new Set((Array.isArray(lk.completedPages) ? lk.completedPages : []).concat(Array.isArray(rk.completedPages) ? rk.completedPages : []));
+      base.khatmPlan = Object.assign({}, rTs > lTs ? lk : rk, rTs > lTs ? rk : lk, {
+        currentPage: Math.max(Number(lk.currentPage || 1), Number(rk.currentPage || 1)),
+        completedPages: Array.from(pagesSet).filter(function (p) { return typeof p === 'number' && p >= 1 && p <= 604; }).sort(function (a, b) { return a - b; })
       });
     }
-    return Object.assign({}, r, l, {
-      lastRead: l.lastRead || r.lastRead || null
+    if (l.adabPrefs || r.adabPrefs) {
+      base.adabPrefs = Object.assign({}, rTs > lTs ? (l.adabPrefs || {}) : (r.adabPrefs || {}), rTs > lTs ? (r.adabPrefs || {}) : (l.adabPrefs || {}));
+    }
+    return base;
+  }
+
+  function mergeWeakSpots(localWeak, incomingWeak) {
+    var out = {};
+    var l = (localWeak && typeof localWeak === 'object' && !Array.isArray(localWeak)) ? localWeak : {};
+    var r = (incomingWeak && typeof incomingWeak === 'object' && !Array.isArray(incomingWeak)) ? incomingWeak : {};
+    Object.keys(r).concat(Object.keys(l)).forEach(function (k) {
+      var le = l[k];
+      var re = r[k];
+      if (!le && !re) return;
+      if (!le) { out[k] = cloneJson(re); return; }
+      if (!re) { out[k] = cloneJson(le); return; }
+      var winner = Number(le.updatedAt || 0) >= Number(re.updatedAt || 0) ? le : re;
+      var wordsSet = new Set((Array.isArray(winner.words) ? winner.words : []));
+      out[k] = {
+        words: Array.from(wordsSet).filter(function (w) { return typeof w === 'number' && w >= 0; }).sort(function (a, b) { return a - b; }),
+        updatedAt: Math.max(Number(le.updatedAt || 0), Number(re.updatedAt || 0))
+      };
     });
+    return out;
   }
 
   function mergeSnapshots(localSnap, incomingSnap, opts) {
@@ -415,6 +441,7 @@
         return out;
       })(),
       tadabburNotes: Object.assign({}, incomingSnap.tadabburNotes || {}, localSnap.tadabburNotes || {}),
+      hifzWeakSpots: mergeWeakSpots(localSnap.hifzWeakSpots, incomingSnap.hifzWeakSpots),
       migrations: Object.assign({}, incomingSnap.migrations || {}, localSnap.migrations || {})
     };
   }

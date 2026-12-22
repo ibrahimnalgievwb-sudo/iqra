@@ -75,7 +75,13 @@
     'setMemorizeMaskMode', 'rateMemorizeCard', 'toggleMemorizeVoiceRecord',
     'playMemorizeVoiceCheck', 'playMemorizeQariRef',
     'setSharePosterRatio', 'openAyahShareStudio', 'shareAyahPosterCard', 'downloadAyahPosterCard',
-    'toggleAudioHighlight', 'openAppDiagnostics'
+    'toggleAudioHighlight', 'openAppDiagnostics',
+    'openMushafNavModal', 'switchMushafNavTab', 'jumpToMushafSpot', 'updateKhatmTargetDays',
+    'markKhatmPageDone', 'toggleKhatmUdhr', 'openMutashabihatModal', 'toggleReaderWbwMode',
+    'openWbwWordInspector', 'addWbwRootToSrs', 'toggleSabaqWeakWord', 'shareSabaqToTeacher',
+    'openGuidedAdhkarModal', 'switchHisnCategory', 'tapHisnStep', 'prevHisnStep', 'nextHisnStep',
+    'toggleAdabSilence', 'toggleAdabCurtain', 'toggleAdabEink', 'openAdabInfoModal',
+    'jumpTafsirAsbabTab'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

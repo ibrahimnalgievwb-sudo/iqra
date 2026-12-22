@@ -481,6 +481,9 @@ async function appendReadAyahBatch(nextCount) {
     }
     _refreshTajweedButtons(listHost);
   }
+  if (typeof hydrateAdvancedReaderFeatures === 'function' && st.item) {
+    try { hydrateAdvancedReaderFeatures(listHost, st.item); } catch (e) {}
+  }
 }
 
 async function jumpToReadAyah(ayahNumVal) {
@@ -828,15 +831,22 @@ async function openRead(id, targetAyahIdx, dir) {
     ? '<button type="button" class="rt-btn rt-toc" id="read-toc-btn" onclick="openSurahToc()" aria-label="Оглавление суры"><svg class="ico ico-sm"><use href="#i-scroll"/></svg>Оглавление</button>'
     : '';
   var activeTr = (typeof IqraTranslations !== 'undefined') ? IqraTranslations.getActiveTranslator() : 'kuliev';
+  var adabBtnsHtml =
+    '<button type="button" class="rt-btn" id="read-silence-btn" data-click=\'[["toggleAdabSilence"]]\' aria-pressed="false">Тишина</button>' +
+    '<button type="button" class="rt-btn" id="read-curtain-btn" data-click=\'[["toggleAdabCurtain"]]\'>Шторка</button>' +
+    '<button type="button" class="rt-btn" id="read-eink-btn" data-click=\'[["toggleAdabEink"]]\' aria-pressed="false">E-Ink</button>' +
+    '<button type="button" class="rt-btn" id="read-adab-info-btn" data-click=\'[["openAdabInfoModal"]]\'>Адаб</button>';
   var translatorBarHtml = item.type === 'surah'
     ? '<div class="read-sub-toolbar">' +
         '<div class="seg read-tr-seg" role="group" aria-label="Выбор перевода смыслов">' +
           '<button type="button" data-translator-opt="kuliev" class="' + (activeTr === 'kuliev' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","kuliev"]]\'>Э. Кулиев</button>' +
           '<button type="button" data-translator-opt="abuadel" class="' + (activeTr === 'abuadel' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","abuadel"]]\'>Абу Адель</button>' +
         '</div>' +
+        '<button type="button" class="rt-btn" id="read-wbw-btn" data-click=\'[["toggleReaderWbwMode"]]\' aria-pressed="false">По словам</button>' +
+        adabBtnsHtml +
         '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-label="Режим полного погружения Дзен"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Дзен</button>' +
       '</div>'
-    : '<div class="read-sub-toolbar"><button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\'><svg class="ico ico-sm"><use href="#i-eye"/></svg>Дзен</button></div>';
+    : '<div class="read-sub-toolbar">' + adabBtnsHtml + '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\'><svg class="ico ico-sm"><use href="#i-eye"/></svg>Дзен</button></div>';
   var toolbarHtml =
     '<div class="read-toolbar" id="read-toolbar" role="toolbar" aria-label="Настройки чтения">' +
       '<div class="rt-size-group" aria-label="Размер арабского шрифта">' +
@@ -942,6 +952,9 @@ async function openRead(id, targetAyahIdx, dir) {
 
   try {
     _refreshTajweedButtons(container);
+    if (typeof hydrateAdvancedReaderFeatures === 'function') {
+      hydrateAdvancedReaderFeatures(container, item);
+    }
   } catch (e) {}
 
   if (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) {

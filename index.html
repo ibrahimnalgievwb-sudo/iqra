@@ -40,7 +40,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '7b6688413b1d';
+  window.IQRA_BUILD_HASH = '2ba8a32785f9';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -61,7 +61,7 @@
       theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', theme);
-    var tc = theme === 'mono' ? '#0B0B0B' : (theme === 'dark' ? '#050505' : (theme === 'sepia' ? '#F4ECD8' : '#F7F5EF'));
+    var tc = theme === 'mono' ? '#0B0B0B' : (theme === 'dark' ? '#050505' : (theme === 'sepia' ? '#F4ECD8' : (theme === 'eink' ? '#FFFFFF' : '#F7F5EF')));
     document.documentElement.style.backgroundColor = tc;
     document.documentElement.style.colorScheme = (theme === 'dark' || theme === 'mono') ? 'dark' : 'light';
     var mTc = document.querySelector('meta[name="theme-color"]');
@@ -394,6 +394,7 @@
     <button class="filter-chip" data-q-filter="surah" data-click='[["setQuranFilter","surah"]]'>Суры</button>
     <button class="filter-chip" data-q-filter="juz30" data-click='[["setQuranFilter","juz30"]]'>Джуз Амма (78–114)</button>
     <button class="filter-chip" data-q-filter="ruqyah" data-click='[["setQuranFilter","ruqyah"]]'>Шариатская рукья</button>
+    <button type="button" class="filter-chip" data-click='[["openMushafNavModal"]]'>Джузы и Хатм (604)</button>
   </div>
   <div class="content-list" id="quran-list"></div>
 </div>
@@ -571,6 +572,7 @@
           <button type="button" data-theme-opt="dark" data-click='[["setTheme","dark"]]'>Тёмная</button>
           <button type="button" data-theme-opt="auto" data-click='[["setTheme","auto"]]'>Как в системе</button>
           <button type="button" data-theme-opt="mono" data-click='[["setTheme","mono"]]'>Чёрно-белая</button>
+          <button type="button" data-theme-opt="eink" data-click='[["setTheme","eink"]]'>E-Ink (бумага)</button>
         </div>
       </div>
       <div class="setting-row setting-col">

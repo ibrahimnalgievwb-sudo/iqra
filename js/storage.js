@@ -84,6 +84,8 @@ function defaultSettings() {
     },
     nightChecklist: { date: '', done: [] },
     widgetPrefs: { enabled: ['goal_ring', 'night_check', 'mini_tasbih', 'daily_dhikr'] },
+    khatmPlan: { targetDays: 30, currentPage: 1, paused: false, pausedReason: '', pausedAt: 0, completedPages: [] },
+    adabPrefs: { silenceMode: false, preEinkTheme: 'light' },
     seenWhatsNewVersion: ''
   };
 }
@@ -156,6 +158,7 @@ function serializeCompactState(appState) {
     errorReports: Array.isArray(st.errorReports) ? st.errorReports.slice(0, 20) : [],
     srsCards: (st.srsCards && typeof st.srsCards === 'object' && !Array.isArray(st.srsCards)) ? st.srsCards : {},
     tadabburNotes: (st.tadabburNotes && typeof st.tadabburNotes === 'object' && !Array.isArray(st.tadabburNotes)) ? st.tadabburNotes : {},
+    hifzWeakSpots: (st.hifzWeakSpots && typeof st.hifzWeakSpots === 'object' && !Array.isArray(st.hifzWeakSpots)) ? st.hifzWeakSpots : {},
     migrations: st.migrations || {},
     updatedAt: Date.now()
   };
@@ -420,6 +423,7 @@ function load() {
   s.errorReports = Array.isArray(s.errorReports) ? s.errorReports.slice(0, 20) : [];
   s.srsCards = (s.srsCards && typeof s.srsCards === 'object' && !Array.isArray(s.srsCards)) ? s.srsCards : {};
   s.tadabburNotes = (s.tadabburNotes && typeof s.tadabburNotes === 'object' && !Array.isArray(s.tadabburNotes)) ? s.tadabburNotes : {};
+  s.hifzWeakSpots = (s.hifzWeakSpots && typeof s.hifzWeakSpots === 'object' && !Array.isArray(s.hifzWeakSpots)) ? s.hifzWeakSpots : {};
 
   // Миграция устаревшего полного массива s.quran -> компактный quranProgress + свежая гидратация из DEFAULT_QURAN
   var extractedProgress = {};

@@ -446,6 +446,13 @@ function showMarkToast(text, msOrOpts) {
   var o = (msOrOpts && typeof msOrOpts === 'object')
     ? msOrOpts
     : { duration: (typeof msOrOpts === 'number' && msOrOpts > 0) ? msOrOpts : 3000 };
+  if (!o.essential && typeof o.onAction !== 'function') {
+    try {
+      var rm = document.getElementById('read-mode');
+      var silence = typeof state !== 'undefined' && state && state.settings && state.settings.adabPrefs && state.settings.adabPrefs.silenceMode;
+      if (silence && rm && rm.classList.contains('active')) return;
+    } catch (e) {}
+  }
   var entry = {
     text: String(text == null ? '' : text),
     duration: o.duration || 3000,
@@ -609,6 +616,7 @@ function _resetModalShell() {
     mc.removeAttribute('aria-describedby');
     mc.style.removeProperty('--tafsir-scale');
     mc.style.transform = '';
+    mc.scrollTop = 0;
   }
 }
 
@@ -1979,6 +1987,50 @@ window.openAuthenticityPassport = openAuthenticityPassport;
 window.openErrorReportForm = openErrorReportForm;
 window.openSourcesPolicyModal = openSourcesPolicyModal;
 window.openErrorReportsList = openErrorReportsList;
+
+var _advToolsLoadPromise = null;
+function _ensureAdvancedToolsLoaded() {
+  if (typeof window !== 'undefined' && window.__iqraAdvToolsReady) {
+    return Promise.resolve(true);
+  }
+  if (_advToolsLoadPromise) return _advToolsLoadPromise;
+  _advToolsLoadPromise = _loadOptionalScript('./js/components/advanced-tools.js')
+    .then(function () {
+      _advToolsLoadPromise = null;
+      return !!window.__iqraAdvToolsReady;
+    })
+    .catch(function (err) {
+      _advToolsLoadPromise = null;
+      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить модуль инструментов', 3000);
+      if (typeof console !== 'undefined' && console.warn) console.warn('[AdvTools]', err && err.message);
+      return false;
+    });
+  return _advToolsLoadPromise;
+}
+function _lazyAdvCall(fnName) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return _ensureAdvancedToolsLoaded().then(function (ok) {
+    if (ok && typeof window[fnName] === 'function' && window[fnName]._isAdvReal) {
+      return window[fnName].apply(null, args);
+    }
+    return false;
+  });
+}
+[
+  'openMushafNavModal', 'switchMushafNavTab', 'jumpToMushafSpot', 'updateKhatmTargetDays',
+  'markKhatmPageDone', 'toggleKhatmUdhr', 'openMutashabihatModal', 'toggleReaderWbwMode',
+  'openWbwWordInspector', 'addWbwRootToSrs', 'toggleSabaqWeakWord', 'shareSabaqToTeacher',
+  'openGuidedAdhkarModal', 'switchHisnCategory', 'tapHisnStep', 'prevHisnStep', 'nextHisnStep',
+  'toggleAdabSilence', 'toggleAdabCurtain', 'toggleAdabEink', 'openAdabInfoModal',
+  'hydrateAdvancedReaderFeatures', 'loadAsbabForTafsir', 'jumpTafsirAsbabTab'
+].forEach(function (name) {
+  if (typeof window[name] !== 'function') {
+    window[name] = function () {
+      var callArgs = [name].concat(Array.prototype.slice.call(arguments));
+      return _lazyAdvCall.apply(null, callArgs);
+    };
+  }
+});
 
 /* ---------- DIAGNOSTICS RING BUFFER & LAZY LOADER (v518) ---------- */
 (function _initDiagErrorBuffer() {

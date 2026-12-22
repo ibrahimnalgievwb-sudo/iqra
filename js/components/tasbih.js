@@ -77,6 +77,12 @@ function renderTasbih() {
       }
       contSlot.appendChild(card);
     }
+    const adhkarBtn = document.createElement('button');
+    adhkarBtn.type = 'button';
+    adhkarBtn.className = 'btn secondary adhkar-quick-cta';
+    adhkarBtn.setAttribute('data-click', '[["openGuidedAdhkarModal","morning"]]');
+    adhkarBtn.textContent = 'Азкары (Утро · Вечер · Намаз)';
+    contSlot.appendChild(adhkarBtn);
   }
 
   const q = (document.getElementById('search').value||'').toLowerCase().trim();

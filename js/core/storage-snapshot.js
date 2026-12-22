@@ -50,6 +50,7 @@
       errorReports: Array.isArray(appState.errorReports) ? appState.errorReports.slice(0, 20) : [],
       srsCards: (appState.srsCards && typeof appState.srsCards === 'object' && !Array.isArray(appState.srsCards)) ? appState.srsCards : {},
       tadabburNotes: (appState.tadabburNotes && typeof appState.tadabburNotes === 'object' && !Array.isArray(appState.tadabburNotes)) ? appState.tadabburNotes : {},
+      hifzWeakSpots: (appState.hifzWeakSpots && typeof appState.hifzWeakSpots === 'object' && !Array.isArray(appState.hifzWeakSpots)) ? appState.hifzWeakSpots : {},
       migrations: (appState.migrations && typeof appState.migrations === 'object') ? appState.migrations : {}
     };
   }

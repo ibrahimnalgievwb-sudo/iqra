@@ -41,7 +41,8 @@ const jsFiles = walkFiles('js', '.js');
 const LAZY_JS = new Set([
   path.join('js', 'components', 'ui-kit.js'),
   path.join('js', 'components', 'authenticity.js'),
-  path.join('js', 'components', 'diagnostics.js')
+  path.join('js', 'components', 'diagnostics.js'),
+  path.join('js', 'components', 'advanced-tools.js')
 ]);
 const eagerJsFiles = jsFiles.filter((f) => !LAZY_JS.has(f));
 
@@ -64,10 +65,10 @@ const manifestSizeKb = +(fs.statSync(path.join(ROOT, 'manifest.json')).size / 10
 const BUDGETS = {
   htmlGzMaxKb: 28,
   cssGzMaxKb: 78,
-  eagerJsGzMaxKb: 325,
-  eagerShellGzMaxKb: 410,
-  jsGzMaxKb: 340,
-  shellGzMaxKb: 425,
+  eagerJsGzMaxKb: 332,
+  eagerShellGzMaxKb: 416,
+  jsGzMaxKb: 365,
+  shellGzMaxKb: 455,
   manifestRawMaxKb: 6,
   precacheMaxCount: 78
 };

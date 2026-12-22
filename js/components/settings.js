@@ -706,6 +706,9 @@ function applyTheme() {
   if (t === 'mono') {
     document.documentElement.setAttribute('data-theme', 'mono');
     setMetaTheme('#0B0B0B', 'dark');
+  } else if (t === 'eink') {
+    document.documentElement.setAttribute('data-theme', 'eink');
+    setMetaTheme('#FFFFFF', 'light');
   } else if (t === 'light') {
     document.documentElement.setAttribute('data-theme', 'light');
     setMetaTheme('#F7F5EF', 'light');
@@ -881,7 +884,7 @@ function sanitizeSettings(raw) {
   const num = function (v, min, max, d) { return (typeof v === 'number' && isFinite(v)) ? Math.min(max, Math.max(min, v)) : d; };
   const bool = function (v, d) { return typeof v === 'boolean' ? v : d; };
   const out = {};
-  out.theme = ['auto', 'light', 'sepia', 'dark', 'mono'].indexOf(src.theme) >= 0 ? src.theme : base.theme;
+  out.theme = ['auto', 'light', 'sepia', 'dark', 'mono', 'eink'].indexOf(src.theme) >= 0 ? src.theme : base.theme;
   out.quranTranslator = src.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev';
   out.audioReciter = ['ar.alafasy', 'ar.husary', 'ar.minshawi'].indexOf(src.audioReciter) >= 0 ? src.audioReciter : 'ar.alafasy';
   out.audioPauseSec = [0, 3, 5].indexOf(Number(src.audioPauseSec)) >= 0 ? Number(src.audioPauseSec) : 0;
@@ -941,6 +944,22 @@ function sanitizeSettings(raw) {
   const wp = (src.widgetPrefs && typeof src.widgetPrefs === 'object' && !Array.isArray(src.widgetPrefs)) ? src.widgetPrefs : {};
   out.widgetPrefs = {
     enabled: Array.isArray(wp.enabled) ? wp.enabled.filter(function (w) { return allowedWidgets.indexOf(w) !== -1; }).slice(0, 8) : allowedWidgets.slice()
+  };
+  const kp = (src.khatmPlan && typeof src.khatmPlan === 'object' && !Array.isArray(src.khatmPlan)) ? src.khatmPlan : {};
+  out.khatmPlan = {
+    targetDays: Math.floor(num(kp.targetDays, 7, 365, 30)),
+    currentPage: Math.floor(num(kp.currentPage, 1, 604, 1)),
+    paused: bool(kp.paused, false),
+    pausedReason: typeof kp.pausedReason === 'string' ? kp.pausedReason.slice(0, 60) : '',
+    pausedAt: Math.floor(num(kp.pausedAt, 0, 9999999999999, 0)),
+    completedPages: Array.isArray(kp.completedPages)
+      ? Array.from(new Set(kp.completedPages.filter(function (p) { return typeof p === 'number' && isFinite(p) && p >= 1 && p <= 604; }).map(Math.floor))).sort(function (a, b) { return a - b; })
+      : []
+  };
+  const ap = (src.adabPrefs && typeof src.adabPrefs === 'object' && !Array.isArray(src.adabPrefs)) ? src.adabPrefs : {};
+  out.adabPrefs = {
+    silenceMode: bool(ap.silenceMode, false),
+    preEinkTheme: ['auto', 'light', 'sepia', 'dark', 'mono'].indexOf(ap.preEinkTheme) >= 0 ? ap.preEinkTheme : 'light'
   };
   return out;
 }
@@ -1101,6 +1120,21 @@ function validateImport(rawInput) {
     d.quran.forEach(function (x) {
       if (x && typeof x === 'object' && safeId(x.id) && x.learned === true) {
         safe.quranLearned[x.id] = /^\d{4}-\d{2}-\d{2}$/.test(String(x.learnedAt || '')) ? x.learnedAt : '';
+      }
+    });
+  }
+  safe.hifzWeakSpots = {};
+  if (d.hifzWeakSpots && typeof d.hifzWeakSpots === 'object' && !Array.isArray(d.hifzWeakSpots)) {
+    Object.keys(d.hifzWeakSpots).slice(0, 2000).forEach(function (k) {
+      if (!/^[a-zA-Z0-9_:-]{1,64}$/.test(k)) return;
+      var val = d.hifzWeakSpots[k];
+      if (!val || typeof val !== 'object' || !Array.isArray(val.words)) return;
+      var words = Array.from(new Set(val.words.filter(function (w) { return typeof w === 'number' && isFinite(w) && w >= 0 && w < 300; }).map(Math.floor))).sort(function (a, b) { return a - b; });
+      if (words.length) {
+        safe.hifzWeakSpots[k] = {
+          words: words,
+          updatedAt: (typeof val.updatedAt === 'number' && isFinite(val.updatedAt) && val.updatedAt >= 0) ? Math.floor(val.updatedAt) : Date.now()
+        };
       }
     });
   }

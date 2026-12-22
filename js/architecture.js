@@ -253,6 +253,7 @@
         errorReports: Array.isArray(st.errorReports) ? st.errorReports.slice(0, 20).map(function (r) { return Object.assign({}, r); }) : [],
         srsCards: (st.srsCards && typeof st.srsCards === 'object' && !Array.isArray(st.srsCards)) ? Object.assign({}, st.srsCards) : {},
         tadabburNotes: (st.tadabburNotes && typeof st.tadabburNotes === 'object' && !Array.isArray(st.tadabburNotes)) ? Object.assign({}, st.tadabburNotes) : {},
+        hifzWeakSpots: (st.hifzWeakSpots && typeof st.hifzWeakSpots === 'object' && !Array.isArray(st.hifzWeakSpots)) ? JSON.parse(JSON.stringify(st.hifzWeakSpots)) : {},
         customTasbihs: customTasbihs,
         settings: {
           theme: s.theme || 'auto',
@@ -273,6 +274,8 @@
           prayerPrefs: Object.assign({}, s.prayerPrefs || {}),
           readerPrefs: Object.assign({}, s.readerPrefs || {}),
           syncPrefs: Object.assign({}, s.syncPrefs || {}),
+          khatmPlan: (s.khatmPlan && typeof s.khatmPlan === 'object') ? JSON.parse(JSON.stringify(s.khatmPlan)) : null,
+          adabPrefs: (s.adabPrefs && typeof s.adabPrefs === 'object') ? Object.assign({}, s.adabPrefs) : null,
           smartReminders: s.smartReminders && typeof s.smartReminders === 'object' ? Object.assign({}, s.smartReminders) : null,
           retentionPrefs: s.retentionPrefs && typeof s.retentionPrefs === 'object' ? Object.assign({}, s.retentionPrefs) : null,
           updatedAt: Number(s.updatedAt || st.updatedAt || 0)
@@ -396,6 +399,27 @@
         ? Object.assign({}, a.tadabburNotes || {}, b.tadabburNotes || {})
         : Object.assign({}, b.tadabburNotes || {}, a.tadabburNotes || {});
 
+      // 10. hifzWeakSpots: latest updatedAt per ayah key
+      var hifzWeakSpots = {};
+      Object.keys(a.hifzWeakSpots || {}).concat(Object.keys(b.hifzWeakSpots || {})).forEach(function (k) {
+        var wa = a.hifzWeakSpots && a.hifzWeakSpots[k];
+        var wb = b.hifzWeakSpots && b.hifzWeakSpots[k];
+        if (!wa && !wb) return;
+        if (!wa) { hifzWeakSpots[k] = Object.assign({}, wb); return; }
+        if (!wb) { hifzWeakSpots[k] = Object.assign({}, wa); return; }
+        var win = Number(wb.updatedAt || 0) > Number(wa.updatedAt || 0) ? wb : wa;
+        hifzWeakSpots[k] = {
+          words: Array.isArray(win.words) ? win.words.slice() : [],
+          updatedAt: Math.max(Number(wa.updatedAt || 0), Number(wb.updatedAt || 0))
+        };
+      });
+
+      var ka = sa.khatmPlan && typeof sa.khatmPlan === 'object' ? sa.khatmPlan : {};
+      var kb = sb.khatmPlan && typeof sb.khatmPlan === 'object' ? sb.khatmPlan : {};
+      var khatmPages = Array.from(new Set((Array.isArray(ka.completedPages) ? ka.completedPages : []).concat(Array.isArray(kb.completedPages) ? kb.completedPages : [])))
+        .filter(function (p) { return typeof p === 'number' && p >= 1 && p <= 604; })
+        .sort(function (x, y) { return x - y; });
+
       return {
         schema: IqraSync.SNAPSHOT_SCHEMA,
         updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0, Date.now()),
@@ -406,6 +430,7 @@
         errorReports: errorReports,
         srsCards: srsCards,
         tadabburNotes: tadabburNotes,
+        hifzWeakSpots: hifzWeakSpots,
         customTasbihs: Array.from(customMap.values()),
         settings: Object.assign({}, newer, {
           lastRead: _pickLatestTimestamped(sa.lastRead, sb.lastRead),
@@ -416,6 +441,8 @@
           prayerPrefs: Object.assign({}, sa.prayerPrefs || {}, sb.prayerPrefs || {}),
           readerPrefs: Object.assign({}, sa.readerPrefs || {}, sb.readerPrefs || {}),
           syncPrefs: Object.assign({}, sa.syncPrefs || {}, sb.syncPrefs || {}),
+          khatmPlan: (sa.khatmPlan || sb.khatmPlan) ? Object.assign({}, Number(sb.updatedAt || 0) > Number(sa.updatedAt || 0) ? ka : kb, Number(sb.updatedAt || 0) > Number(sa.updatedAt || 0) ? kb : ka, { currentPage: Math.max(Number(ka.currentPage || 1), Number(kb.currentPage || 1)), completedPages: khatmPages }) : null,
+          adabPrefs: (sa.adabPrefs || sb.adabPrefs) ? Object.assign({}, sa.adabPrefs || {}, sb.adabPrefs || {}) : null,
           smartReminders: (newer && newer.smartReminders) ? Object.assign({}, newer.smartReminders) : (sa.smartReminders || sb.smartReminders || null),
           retentionPrefs: (newer && newer.retentionPrefs) ? Object.assign({}, newer.retentionPrefs) : (sa.retentionPrefs || sb.retentionPrefs || null)
         })

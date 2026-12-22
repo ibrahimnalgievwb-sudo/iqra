@@ -79,6 +79,7 @@ function renderDuaList() {
         <div class="adhkar-status-head"><svg class="ico ico-sm"><use href="#i-misbaha"/></svg><strong>Утренние и вечерние азкары</strong></div>
         <div class="adhkar-status-desc">Проверенные зикры для ежедневного поминания со счётчиком и источниками доступны в разделе «Тасбих».</div>
         <div class="adhkar-status-actions">
+          <button type="button" class="btn primary btn-inline" data-click='[["openGuidedAdhkarModal","morning"]]'>Пошаговые азкары</button>
           <button type="button" class="btn secondary btn-inline" data-click='[["switchTab","tasbih"]]'>Открыть тасбих</button>
         </div>
       </div>`
