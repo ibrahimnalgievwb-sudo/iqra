@@ -1,6 +1,0 @@
-node_modules/
-dist/
-.playwright-cli/
-.aistudio/
-.DS_Store
-public/assets/aistudio/
