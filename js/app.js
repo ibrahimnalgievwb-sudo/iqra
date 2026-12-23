@@ -2018,8 +2018,7 @@ function _lazyAdvCall(fnName) {
 }
 [
   'openMushafNavModal', 'switchMushafNavTab', 'jumpToMushafSpot', 'updateKhatmTargetDays',
-  'markKhatmPageDone', 'toggleKhatmUdhr', 'openMutashabihatModal', 'toggleReaderWbwMode',
-  'openWbwWordInspector', 'addWbwRootToSrs', 'toggleSabaqWeakWord', 'shareSabaqToTeacher',
+  'markKhatmPageDone', 'toggleKhatmUdhr', 'openMutashabihatModal', 'toggleSabaqWeakWord', 'shareSabaqToTeacher',
   'openGuidedAdhkarModal', 'switchHisnCategory', 'tapHisnStep', 'prevHisnStep', 'nextHisnStep',
   'toggleAdabSilence', 'toggleAdabCurtain', 'toggleAdabEink', 'openAdabInfoModal',
   'hydrateAdvancedReaderFeatures', 'loadAsbabForTafsir', 'jumpTafsirAsbabTab'

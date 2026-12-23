@@ -9673,7 +9673,6 @@ body.has-sidebar-nav .header.dash-header {
 }
 .khatm-card,
 .mut-compare-card,
-.wbw-card,
 .asbab-card {
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -9747,47 +9746,6 @@ body.has-sidebar-nav .header.dash-header {
   border-bottom: 2px solid var(--diff-border);
   border-radius: 4px;
   padding: 0 4px;
-}
-.wbw-word-btn {
-  display: inline-block;
-  margin: 0 4px;
-  padding: 4px 8px;
-  min-height: 44px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-2);
-  color: var(--text-1);
-  font-family: inherit;
-  font-size: inherit;
-  line-height: 1.5;
-  cursor: pointer;
-  vertical-align: middle;
-}
-.wbw-word-btn:hover,
-.wbw-word-btn:focus-visible {
-  border-color: var(--gold-standard);
-  background: var(--gold-weak);
-}
-.wbw-root-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.wbw-kv {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: 8px 12px;
-}
-.wbw-kv-lbl {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
-.wbw-kv-val {
-  font-size: var(--fs-body);
-  font-weight: 600;
-  color: var(--text-1);
-  margin-top: 4px;
 }
 .mem-weak-words {
   display: flex;

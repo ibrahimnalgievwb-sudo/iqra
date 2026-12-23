@@ -842,7 +842,6 @@ async function openRead(id, targetAyahIdx, dir) {
           '<button type="button" data-translator-opt="kuliev" class="' + (activeTr === 'kuliev' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","kuliev"]]\'>Э. Кулиев</button>' +
           '<button type="button" data-translator-opt="abuadel" class="' + (activeTr === 'abuadel' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","abuadel"]]\'>Абу Адель</button>' +
         '</div>' +
-        '<button type="button" class="rt-btn" id="read-wbw-btn" data-click=\'[["toggleReaderWbwMode"]]\' aria-pressed="false">По словам</button>' +
         adabBtnsHtml +
         '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-pressed="false" aria-label="Скрыть панели для спокойного чтения"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Фокус</button>' +
       '</div>'

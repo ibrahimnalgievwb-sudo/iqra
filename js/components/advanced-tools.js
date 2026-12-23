@@ -4,7 +4,6 @@
    ADVANCED-TOOLS.JS — Lazy UMD module for X01-X07 features (v523)
    X01: 30 Juz / 60 Hizb / 604 Mushaf Pages & Adaptive Khatm + Udhr
    X02: Deterministic Mutashabihat (Side-by-Side Diff)
-   X03: Word-by-Word Root & Lemma Inspector + SRS
    X04: Hifz Sabaq Mistake Heatmap & Teacher Audio Export
    X05: Guided Sunnah Adhkar Stepper (Sahih/Hasan only)
    X06: Authenticated Asbab al-Nuzul Tafsir Tab (FSEM Surahs 3-8 excluded)
@@ -22,14 +21,12 @@
   var _caches = {
     mushaf: null,
     mutashabihat: null,
-    wbw: null,
     hisn: null,
     asbab: null
   };
   var _promises = {};
   var _uiState = {
     mushafTab: 'juz',
-    wbwActive: false,
     hisnCat: 'morning',
     hisnStepIdx: 0,
     hisnCounts: {}
@@ -179,30 +176,6 @@
       tokensB: toksB.map(function (text, i) {
         return { text: text, diff: !setA.has(normB[i]) };
       })
-    };
-  }
-
-  function alignWbwWordAt(wbwData, verseKey, wordIdx) {
-    if (!wbwData || !wbwData.verses || !wbwData.verses[verseKey]) return null;
-    var row = wbwData.verses[verseKey];
-    var idx = parseInt(wordIdx, 10);
-    if (!Array.isArray(row) || isNaN(idx) || idx < 0 || idx >= row.length) return null;
-    var tup = row[idx];
-    if (!Array.isArray(tup) || tup.length < 3) return null;
-    var lemId = Number(tup[0]) || 0;
-    var rootId = Number(tup[1]) || 0;
-    var posIdx = Number(tup[2]) || 0;
-    var lemma = (lemId > 0 && Array.isArray(wbwData.lemmas)) ? (wbwData.lemmas[lemId - 1] || '') : '';
-    var rootArr = (rootId > 0 && Array.isArray(wbwData.roots)) ? wbwData.roots[rootId - 1] : null;
-    var posLabel = (Array.isArray(wbwData.posLabels) && wbwData.posLabels[posIdx]) ? wbwData.posLabels[posIdx] : 'Слово';
-    return {
-      wordIdx: idx,
-      lemma: lemma,
-      root: rootArr ? rootArr[0] : '',
-      freq: rootArr ? Number(rootArr[1] || 0) : 0,
-      gloss: rootArr ? String(rootArr[2] || '') : '',
-      samples: (rootArr && Array.isArray(rootArr[3])) ? rootArr[3].slice() : [],
-      posLabel: posLabel
     };
   }
 
@@ -507,107 +480,6 @@
     });
   }
 
-  /* ---------- X03: WORD-BY-WORD ROOT & LEMMA INSPECTOR ---------- */
-
-  function _applyWbwToContainer(container, enable) {
-    if (!container) return;
-    var nodes = container.querySelectorAll('.read-ayah[data-verse-key]');
-    Array.prototype.forEach.call(nodes, function (blk) {
-      var vk = blk.getAttribute('data-verse-key') || '';
-      var arEl = blk.querySelector('.read-ayah-ar');
-      if (!arEl) return;
-      if (enable) {
-        var raw = arEl.getAttribute('data-raw') || arEl.textContent || '';
-        if (!arEl.getAttribute('data-raw')) arEl.setAttribute('data-raw', raw);
-        var words = tokenizeArabicWords(raw);
-        arEl.innerHTML = words.map(function (w, idx) {
-          return '<button type="button" class="wbw-word-btn" data-click=\'[["openWbwWordInspector","' + _esc(vk) + '",' + idx + ',"' + _esc(w) + '"]]\'>' + _esc(w) + '</button>';
-        }).join(' ');
-        blk.classList.add('is-wbw-active');
-      } else {
-        var origRaw = arEl.getAttribute('data-raw');
-        if (origRaw) {
-          arEl.textContent = origRaw;
-        }
-        blk.classList.remove('is-wbw-active');
-      }
-    });
-    if (!enable && typeof IqraTajweed !== 'undefined' && typeof IqraTajweed.applyTajweedToContainer === 'function') {
-      IqraTajweed.applyTajweedToContainer(container);
-    }
-  }
-
-  function toggleReaderWbwMode() {
-    var next = !_uiState.wbwActive;
-    _uiState.wbwActive = next;
-    var btn = document.getElementById('read-wbw-btn');
-    if (btn) {
-      btn.classList.toggle('active', next);
-      btn.setAttribute('aria-pressed', next ? 'true' : 'false');
-    }
-    var rb = document.getElementById('read-body');
-    if (next) {
-      return _fetchJsonCached('wbw', './data/wbw_roots.json').then(function (data) {
-        if (!data) {
-          _uiState.wbwActive = false;
-          if (btn) btn.classList.remove('active');
-          _toast('Не удалось загрузить словарь корней', { essential: true });
-          return false;
-        }
-        _applyWbwToContainer(rb, true);
-        _toast('Режим разбора слов включён — нажмите на любое слово', { essential: true });
-        return true;
-      });
-    }
-    _applyWbwToContainer(rb, false);
-    _toast('Режим разбора слов выключен', { essential: true });
-    return Promise.resolve(false);
-  }
-
-  function openWbwWordInspector(verseKey, wordIdx, arabicWord) {
-    return _fetchJsonCached('wbw', './data/wbw_roots.json').then(function (data) {
-      var info = alignWbwWordAt(data, verseKey, wordIdx);
-      if (!info) {
-        _toast('Разбор слова для ' + verseKey + ' недоступен', { essential: true });
-        return false;
-      }
-      var samplesHtml = (info.samples || []).map(function (ref) {
-        var parts = String(ref).split(':');
-        if (parts.length !== 2) return '';
-        return '<button type="button" class="x-chip-btn" data-click=\'[["jumpToMushafSpot",' + Number(parts[0]) + ',' + Number(parts[1]) + ',0]]\'>' + _esc(ref) + '</button>';
-      }).join('');
-      var html = '<div class="x-modal-stack">' +
-        '<h2>Разбор слова · ' + _esc(verseKey) + '</h2>' +
-        '<div class="hisn-ar-box ar-font">' + _esc(arabicWord || info.lemma || '') + '</div>' +
-        '<div class="wbw-card">' +
-          '<div class="wbw-root-grid">' +
-            '<div class="wbw-kv"><div class="wbw-kv-lbl">Корень (3 буквы)</div><div class="wbw-kv-val ar-font">' + _esc(info.root || 'Служебное слово') + '</div></div>' +
-            '<div class="wbw-kv"><div class="wbw-kv-lbl">Лемма</div><div class="wbw-kv-val ar-font">' + _esc(info.lemma || '—') + '</div></div>' +
-            '<div class="wbw-kv"><div class="wbw-kv-lbl">Часть речи</div><div class="wbw-kv-val">' + _esc(info.posLabel) + '</div></div>' +
-            '<div class="wbw-kv"><div class="wbw-kv-lbl">Частотность в Коране</div><div class="wbw-kv-val">' + (info.freq ? (info.freq + ' раз') : '—') + '</div></div>' +
-          '</div>' +
-          (info.gloss ? '<div><strong>Значение корня (муфрадат):</strong> ' + _esc(info.gloss) + '</div>' : '') +
-          (samplesHtml ? '<div><div class="x-note-muted">Встречается в аятах:</div><div class="x-action-row">' + samplesHtml + '</div></div>' : '') +
-          (info.root ? '<button type="button" class="btn" data-click=\'[["addWbwRootToSrs","' + _esc(info.root) + '"]]\'>+ В повторение (SRS)</button>' : '') +
-        '</div>' +
-        '<div class="x-note-muted">' + _esc((data && data.disclaimer) || 'Словарный разбор корня не заменяет тафсир учёных.') + '</div>' +
-        '<button type="button" class="btn secondary" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
-      '</div>';
-      if (typeof showModal === 'function') showModal(html);
-      return true;
-    });
-  }
-
-  function addWbwRootToSrs(rootStr) {
-    var r = String(rootStr || '').trim();
-    if (!r) return;
-    if (typeof IqraSRS !== 'undefined' && typeof IqraSRS.recordReview === 'function') {
-      IqraSRS.recordReview('word:' + r, 3);
-      _vibrate(15);
-      _toast('Корень «' + r + '» добавлен в повторение SRS', { essential: true });
-    }
-  }
-
   /* ---------- X04: HIFZ SABAQ WEAK SPOTS & TEACHER EXPORT ---------- */
 
   function toggleSabaqWeakWord(cardKey, wordIdx) {
@@ -892,7 +764,7 @@
     if (typeof showModal === 'function') showModal(html);
   }
 
-  /* ---------- READER ASYNC HYDRATION (X02 BADGES + X03 WBW) ---------- */
+  /* ---------- READER ASYNC HYDRATION (X02 BADGES) ---------- */
 
   function hydrateAdvancedReaderFeatures(container, item) {
     _syncAdabToolbarButtons();
@@ -917,11 +789,6 @@
       });
       return true;
     });
-    if (_uiState.wbwActive) {
-      _fetchJsonCached('wbw', './data/wbw_roots.json').then(function (w) {
-        if (w && _uiState.wbwActive) _applyWbwToContainer(container, true);
-      });
-    }
     return pMut;
   }
 
@@ -934,9 +801,6 @@
       markKhatmPageDone: markKhatmPageDone,
       toggleKhatmUdhr: toggleKhatmUdhr,
       openMutashabihatModal: openMutashabihatModal,
-      toggleReaderWbwMode: toggleReaderWbwMode,
-      openWbwWordInspector: openWbwWordInspector,
-      addWbwRootToSrs: addWbwRootToSrs,
       toggleSabaqWeakWord: toggleSabaqWeakWord,
       shareSabaqToTeacher: shareSabaqToTeacher,
       openGuidedAdhkarModal: openGuidedAdhkarModal,
@@ -972,7 +836,6 @@
     calcKhatmDailyPlan: calcKhatmDailyPlan,
     toggleUdhrState: toggleUdhrState,
     computeMutashabihatDiff: computeMutashabihatDiff,
-    alignWbwWordAt: alignWbwWordAt,
     toggleWeakWordInMap: toggleWeakWordInMap,
     stepHisnCounter: stepHisnCounter,
     buildSabaqSharePayload: buildSabaqSharePayload,
