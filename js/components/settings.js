@@ -23,7 +23,7 @@ function openSettings() {
   var optAn = document.getElementById('opt-analytics');
   if (optAn) optAn.checked = state.settings.analytics !== false;
   document.querySelectorAll('#theme-seg button').forEach(b=>b.classList.toggle('active', b.dataset.themeOpt===state.settings.theme));
-  var curFont = (state.settings.arFont === 'uthmanic' || state.settings.arFont === 'amiri') ? state.settings.arFont : 'noto';
+  var curFont = (state.settings.arFont === 'noto' || state.settings.arFont === 'amiri') ? state.settings.arFont : 'uthmanic';
   document.querySelectorAll('#font-seg button').forEach(b=>b.classList.toggle('active', b.dataset.fontOpt===curFont));
   document.querySelectorAll('#size-seg button').forEach(b=>b.classList.toggle('active', parseFloat(b.dataset.size)===state.settings.arSize));
   var curTr = state.settings.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev';
@@ -364,10 +364,42 @@ function renderRetentionSettings() {
     var env = (typeof getInstallEnvironment === 'function') ? getInstallEnvironment() : { platform: 'desktop' };
     platEl.textContent = IqraRetention.getPlatformDeliveryInfo(env).note;
   }
+  var learnCb = document.getElementById('opt-ret-learning');
+  if (learnCb) learnCb.checked = rp.learningEnabled !== false;
+  var habitSumEl = document.getElementById('ret-habit-summary');
+  if (habitSumEl && typeof IqraRetention !== 'undefined' && typeof IqraRetention.getHabitSummary === 'function') {
+    habitSumEl.textContent = IqraRetention.getHabitSummary(rp);
+  }
   if (unmuteWrap) {
     var mutedCount = Object.keys(rp.mutedRules || {}).length;
     unmuteWrap.hidden = mutedCount === 0;
   }
+}
+
+function setHabitLearningEnabled(val) {
+  var rp = _ensureRetentionPrefs();
+  if (!rp) return;
+  rp.learningEnabled = !!val;
+  save();
+  renderRetentionSettings();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof showMarkToast === 'function') {
+    showMarkToast(rp.learningEnabled ? 'Локальная персонализация включена' : 'Обучение привычкам приостановлено');
+  }
+}
+
+async function resetLearnedHabits() {
+  var ok = (typeof confirmAsync === 'function')
+    ? await confirmAsync('Сбросить привычки?', 'Локально запомненные часы активности и популярные разделы будут очищены. Ваши напоминания сохранятся.', 'Сбросить', 'Отмена')
+    : true;
+  if (!ok) return;
+  var rp = _ensureRetentionPrefs();
+  if (!rp || typeof IqraRetention === 'undefined' || typeof IqraRetention.resetHabits !== 'function') return;
+  state.settings.retentionPrefs = IqraRetention.resetHabits(rp);
+  save();
+  renderRetentionSettings();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof showMarkToast === 'function') showMarkToast('Локальные привычки сброшены');
 }
 
 async function setRetentionPref(field, val) {
@@ -694,8 +726,8 @@ function applyTheme() {
 }
 function setTheme(t){ state.settings.theme=t; save(); applyTheme(); }
 function applyArFont(f) {
-  var raw = f || (typeof state !== 'undefined' && state && state.settings && state.settings.arFont) || 'noto';
-  var val = (raw === 'uthmanic' || raw === 'amiri') ? raw : 'noto';
+  var raw = f || (typeof state !== 'undefined' && state && state.settings && state.settings.arFont) || 'uthmanic';
+  var val = (raw === 'noto' || raw === 'amiri') ? raw : 'uthmanic';
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.setAttribute('data-ar-font', val);
   }
@@ -855,7 +887,7 @@ function sanitizeSettings(raw) {
   out.quranTranslator = src.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev';
   out.audioReciter = ['ar.alafasy', 'ar.husary', 'ar.minshawi'].indexOf(src.audioReciter) >= 0 ? src.audioReciter : 'ar.alafasy';
   out.audioPauseSec = [0, 3, 5].indexOf(Number(src.audioPauseSec)) >= 0 ? Number(src.audioPauseSec) : 0;
-  out.arFont = ['noto', 'uthmanic', 'amiri'].indexOf(src.arFont) >= 0 ? src.arFont : (base.arFont || 'noto');
+  out.arFont = ['uthmanic', 'noto', 'amiri'].indexOf(src.arFont) >= 0 ? src.arFont : (base.arFont || 'uthmanic');
   out.arSize = num(src.arSize, 0.8, 1.6, base.arSize);
   out.dailyGoal = Math.floor(num(src.dailyGoal, 0, 1000000, base.dailyGoal));
   ['autoNext', 'wakeLock', 'vibrate', 'goalNotify', 'badgeNotify'].forEach(function (k) { out[k] = bool(src[k], base[k]); });

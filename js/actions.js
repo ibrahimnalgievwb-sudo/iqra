@@ -87,7 +87,10 @@
     'acceptHabitSuggestion', 'dismissHabitSuggestion', 'openCounter',
     'copyToClipboard', 'openMemorizeById',
     'openTajweedGuide', 'scrollSurahTocSection', 'appendReadAyahBatch', 'toggleAyahMoreActions',
-    'setPathTag', 'togglePathChip', 'togglePathShowAll'
+    'setPathTag', 'togglePathChip', 'togglePathShowAll',
+    'setTasbihTab', 'openAdhkarTab', 'selectAdhkarStep', 'tapInlineHisnStep',
+    'resetInlineHisnStep', 'resetInlineHisnChapter', 'prevInlineHisnStep', 'nextInlineHisnStep',
+    'setHabitLearningEnabled', 'resetLearnedHabits', 'dismissContextualHint'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

@@ -367,7 +367,7 @@ function _buildReadAyahHtml(item, a, idx) {
         arHtml: '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (item.type === 'surah' ? ' data-marker="' + escAttr(ayahMarker(a.num)) + '"' : '') + '>' + esc(a.ar) + (item.type === 'surah' ? '\u00A0<span class="read-ayah-marker">' + ayahMarker(a.num) + '</span>' : '') + '</div>',
         trHtml: buildAyahTranscriptionDisclosureHtml(a.tr),
         trnHtml: '<div class="read-ayah-trn">' + esc(a.trn || '') + '</div>',
-        tafsirHtml: getSmartTafsirHtml(item, idx + 1),
+        tafsirHtml: getSmartTafsirHtml(item, idx + 1, { skipEco: true, ctxPrefix: 'rm' }),
         ecoHtml: typeof renderAyahEcosystemDetails === 'function' ? renderAyahEcosystemDetails('ayah:' + item.id + '#' + (idx + 1), { inReader: true }) : ''
       };
 
@@ -382,7 +382,7 @@ function _buildReadAyahHtml(item, a, idx) {
     }
     var waqfs = IqraMushafMeta.detectWaqfSigns(a.ar);
     if (waqfs.length) {
-      metaBadges += '<button type="button" class="waqf-pill" data-click=\'' + escAttr(JSON.stringify([['openWaqfInfo', item.number, idx + 1, 0]])) + '\' aria-label="Знаки остановки вакф">Вакф: ' + esc(waqfs.map(function (w) { return w.mark; }).join(' ')) + '</button>';
+      metaBadges += '<button type="button" class="waqf-pill" data-click=\'' + escAttr(JSON.stringify([['openWaqfInfo', item.number, idx + 1, 0]])) + '\' aria-label="Знаки остановки вакф">Вакф: <span class="ar-inline" dir="rtl" lang="ar">' + esc(waqfs.map(function (w) { return w.mark; }).join(' ')) + '</span></button>';
     }
   }
 

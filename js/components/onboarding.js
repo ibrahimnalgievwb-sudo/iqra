@@ -17,7 +17,7 @@ function startOnboarding() {
   if (typeof trackScreenView === 'function') trackScreenView('onboarding');
   renderOnboarding();
   const curTheme = (state && state.settings && state.settings.theme) ? state.settings.theme : 'auto';
-  const curArFont = (state && state.settings && state.settings.arFont) ? state.settings.arFont : 'noto';
+  const curArFont = (state && state.settings && state.settings.arFont) ? state.settings.arFont : 'uthmanic';
   const curArSize = (state && state.settings && state.settings.arSize) ? state.settings.arSize : 1;
   ob.querySelectorAll('[data-ob-theme]').forEach(function (b) {
     b.classList.toggle('active', b.dataset.obTheme === curTheme);

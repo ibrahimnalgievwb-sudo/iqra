@@ -5,7 +5,7 @@
   font-style: normal;
   font-weight: 400;
   src: url('../assets/fonts/uthmanic-hafs-v18.woff2') format('woff2');
-  unicode-range: U+0621-065F, U+0670-06DC, U+06DF-06ED;
+  unicode-range: U+0621-065F, U+0670-06DC, U+06E0-06E2, U+06E4-06EA, U+06EC-06ED;
 }
 /* amiri-quran-arabic - ayah markers, rub-el-hizb, punctuation & fallback */
 @font-face {

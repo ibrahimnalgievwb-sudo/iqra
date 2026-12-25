@@ -267,7 +267,7 @@ function buildSharedAyahCoreParts(item, a, idx, opts) {
     arHtml: '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (markerTxt ? ' data-marker="' + escAttr(markerTxt) + '"' : '') + '>' + esc(a.ar) + (markerTxt ? '\u00A0<span class="read-ayah-marker">' + markerTxt + '</span>' : '') + '</div>',
     trHtml: trHtml,
     trnHtml: '<div class="read-ayah-trn">' + trn.trnMeta + esc(trn.trnText) + '</div>',
-    tafsirHtml: (typeof getSmartTafsirHtml === 'function') ? getSmartTafsirHtml(item, idx + 1) : '',
+    tafsirHtml: (typeof getSmartTafsirHtml === 'function') ? getSmartTafsirHtml(item, idx + 1, { skipEco: true, ctxPrefix: opts.inReader ? 'rm' : 'qd' }) : '',
     ecoHtml: ecoHtml
   };
 }

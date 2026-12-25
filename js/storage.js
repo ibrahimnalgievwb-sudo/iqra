@@ -53,7 +53,7 @@ function cloneData(obj) {
 function defaultSettings() {
   return {
     theme: 'auto',
-    arFont: 'noto',
+    arFont: 'uthmanic',
     arSize: 1,
     dailyGoal: 100,
     autoNext: true,

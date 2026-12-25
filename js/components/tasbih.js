@@ -77,12 +77,24 @@ function renderTasbih() {
       }
       contSlot.appendChild(card);
     }
-    const adhkarBtn = document.createElement('button');
-    adhkarBtn.type = 'button';
-    adhkarBtn.className = 'btn secondary adhkar-quick-cta';
-    adhkarBtn.setAttribute('data-click', '[["openGuidedAdhkarModal","morning"]]');
-    adhkarBtn.textContent = 'Азкары (Утро · Вечер · Намаз)';
-    contSlot.appendChild(adhkarBtn);
+    if (typeof IqraRetention !== 'undefined' && typeof IqraRetention.getRecommendedAdhkarCat === 'function') {
+      const recCat = IqraRetention.getRecommendedAdhkarCat(new Date(), state.settings && state.settings.retentionPrefs);
+      const recLabels = {
+        morning: 'Утренние азкары · по Сунне',
+        evening: 'Вечерние азкары · по Сунне',
+        after_salah: 'Азкары после намаза',
+        sleep: 'Азкары перед сном'
+      };
+      const adhkarBtn = document.createElement('button');
+      adhkarBtn.type = 'button';
+      adhkarBtn.className = 'continue-card continue-card-btn adhkar-rec-card';
+      adhkarBtn.setAttribute('data-click', JSON.stringify([['setTasbihTab', recCat]]));
+      adhkarBtn.innerHTML =
+        '<div class="cc-top-row"><span class="cc-label">Рекомендуется сейчас</span></div>' +
+        '<div class="cc-title">' + esc(recLabels[recCat] || 'Азкары по Сунне') + '</div>' +
+        '<div class="cc-sub">Открыть удобную вкладку с пошаговым счётчиком</div>';
+      contSlot.appendChild(adhkarBtn);
+    }
   }
 
   const q = (document.getElementById('search').value||'').toLowerCase().trim();
@@ -187,6 +199,345 @@ function renderTasbih() {
   });
 
   container.appendChild(fragment);
+  _syncTasbihTabUi();
+}
+
+/* ---------- INLINE ADHKAR TABS WORKSPACE (v527) ---------- */
+var _hisnInlineCache = null;
+var _hisnInlinePromise = null;
+var _activeTasbihTab = 'zikr';
+
+function _getHisnTodayKey() {
+  if (typeof todayKey === 'function') return todayKey();
+  var d = new Date();
+  var p = function (n) { return n < 10 ? '0' + n : String(n); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function _getOrInitHisnState() {
+  var today = _getHisnTodayKey();
+  if (!state || !state.settings) return { date: today, cat: 'morning', idx: 0, counts: {} };
+  if (typeof IqraRetention !== 'undefined') {
+    state.settings.retentionPrefs = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+  }
+  var rp = state.settings.retentionPrefs;
+  if (!rp) return { date: today, cat: 'morning', idx: 0, counts: {} };
+  if (!rp.hisnState || typeof rp.hisnState !== 'object') {
+    rp.hisnState = { date: today, cat: 'morning', idx: 0, counts: {} };
+  }
+  if (rp.hisnState.date !== today) {
+    rp.hisnState = { date: today, cat: rp.hisnState.cat || 'morning', idx: 0, counts: {} };
+  }
+  if (!rp.hisnState.counts || typeof rp.hisnState.counts !== 'object') rp.hisnState.counts = {};
+  return rp.hisnState;
+}
+
+function _loadHisnInlineData() {
+  if (_hisnInlineCache) return Promise.resolve(_hisnInlineCache);
+  if (_hisnInlinePromise) return _hisnInlinePromise;
+  _hisnInlinePromise = fetch('./data/hisn_adhkar.json')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (data) { _hisnInlineCache = data; return data; })
+    .catch(function () { _hisnInlinePromise = null; return null; });
+  return _hisnInlinePromise;
+}
+
+function _syncTasbihTabUi() {
+  var hs = _getOrInitHisnState();
+  var activeTab = _activeTasbihTab || 'zikr';
+  document.querySelectorAll('.tasbih-mode-tab').forEach(function (btn) {
+    var tabId = btn.dataset.tasbihTab;
+    var isAct = tabId === activeTab;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    if (isAct && typeof btn.scrollIntoView === 'function') {
+      try { btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (e) {}
+    }
+    var badgeEl = btn.querySelector('.tmt-progress');
+    if (tabId !== 'zikr' && _hisnInlineCache && Array.isArray(_hisnInlineCache.chapters)) {
+      var ch = _hisnInlineCache.chapters.find(function (c) { return c.id === tabId; });
+      if (ch && Array.isArray(ch.items) && ch.items.length) {
+        var doneCnt = ch.items.filter(function (it) { return (hs.counts[it.id] || 0) >= Math.max(1, Number(it.repeat) || 1); }).length;
+        if (doneCnt > 0) {
+          if (!badgeEl) {
+            badgeEl = document.createElement('span');
+            badgeEl.className = 'tmt-progress';
+            btn.appendChild(badgeEl);
+          }
+          badgeEl.textContent = doneCnt + '/' + ch.items.length;
+        } else if (badgeEl) {
+          badgeEl.remove();
+        }
+      }
+    }
+  });
+  var zikrPanel = document.getElementById('tasbih-panel-zikr');
+  var adhkarPanel = document.getElementById('tasbih-panel-adhkar');
+  var fab = document.getElementById('tasbih-add-fab');
+  var scr = document.getElementById('screen-tasbih');
+  var isAdhkar = activeTab !== 'zikr';
+  if (zikrPanel) zikrPanel.hidden = isAdhkar;
+  if (adhkarPanel) adhkarPanel.hidden = !isAdhkar;
+  if (fab) fab.hidden = isAdhkar;
+  if (scr) scr.classList.toggle('is-adhkar-active', isAdhkar);
+}
+
+function renderInlineAdhkarWorkspace(catId) {
+  var panel = document.getElementById('tasbih-panel-adhkar');
+  if (!panel) return Promise.resolve(false);
+  var hs = _getOrInitHisnState();
+  var targetCat = catId || hs.cat || 'morning';
+  hs.cat = targetCat;
+
+  if (!_hisnInlineCache) {
+    panel.innerHTML = '<div class="adhkar-loading iqra-skeleton" aria-busy="true">Загрузка азкаров…</div>';
+  }
+  return _loadHisnInlineData().then(function (data) {
+    if (!data || !Array.isArray(data.chapters) || !data.chapters.length) {
+      panel.innerHTML = '<div class="empty">Не удалось загрузить азкары. Проверьте подключение или обновите страницу.</div>';
+      return false;
+    }
+    var chap = data.chapters.find(function (c) { return c.id === targetCat; }) || data.chapters[0];
+    if (!chap || !Array.isArray(chap.items) || !chap.items.length) return false;
+    hs.cat = chap.id;
+    var idx = Math.max(0, Math.min(chap.items.length - 1, Number(hs.idx) || 0));
+    hs.idx = idx;
+    var item = chap.items[idx];
+    var target = Math.max(1, Number(item.repeat) || 1);
+    var done = Math.max(0, Number(hs.counts[item.id] || 0));
+    var pct = Math.min(100, Math.round((done / target) * 100));
+    var isStepDone = done >= target;
+
+    var doneItems = chap.items.filter(function (it) {
+      return (hs.counts[it.id] || 0) >= Math.max(1, Number(it.repeat) || 1);
+    }).length;
+    var chapPct = Math.round((doneItems / chap.items.length) * 100);
+    var showTr = !(state && state.settings && state.settings.readerPrefs && state.settings.readerPrefs.showTranscription === false);
+
+    var stepsHtml = chap.items.map(function (it, i) {
+      var rep = Math.max(1, Number(it.repeat) || 1);
+      var cnt = Number(hs.counts[it.id] || 0);
+      var finished = cnt >= rep;
+      var activeCls = i === idx ? ' is-active' : '';
+      var doneCls = finished ? ' is-done' : '';
+      return '<button type="button" class="adhkar-rail-item' + activeCls + doneCls + '" data-click=\'[["selectAdhkarStep",' + i + ']]\'>' +
+        '<span class="ari-num">' + (finished ? '✓' : (i + 1)) + '</span>' +
+        '<span class="ari-title">' + esc(it.title) + '</span>' +
+        '<span class="ari-meta">' + (finished ? (rep + '/' + rep) : (cnt > 0 ? (cnt + '/' + rep) : (rep + '×'))) + '</span>' +
+      '</button>';
+    }).join('');
+
+    var chapterResetArmed = _adhkarResetArmCat === chap.id;
+    var chapterResetBtnHtml = doneItems > 0 || chap.items.some(function (it) { return Number(hs.counts[it.id] || 0) > 0; })
+      ? '<button type="button" class="adhkar-chapter-reset-btn' + (chapterResetArmed ? ' is-armed' : '') + '" data-click=\'[["resetInlineHisnChapter","' + escAttr(chap.id) + '"]]\'>' +
+          (chapterResetArmed ? 'Нажмите ещё раз для сброса раздела' : 'Сбросить весь раздел за сегодня') +
+        '</button>'
+      : '';
+
+    var mobileDrawerHtml =
+      '<details class="adhkar-steps-drawer">' +
+        '<summary class="adhkar-steps-summary">' +
+          '<span>' + esc(chap.title) + ' · Шаг ' + (idx + 1) + ' из ' + chap.items.length + '</span>' +
+          '<span class="adhkar-steps-pct">' + doneItems + '/' + chap.items.length + '</span>' +
+        '</summary>' +
+        '<div class="adhkar-drawer-list">' + stepsHtml + '</div>' +
+        (chapterResetBtnHtml ? '<div class="adhkar-drawer-foot">' + chapterResetBtnHtml + '</div>' : '') +
+      '</details>';
+
+    var virtueHtml = (item.virtue || item.source)
+      ? '<details class="adhkar-meta-details">' +
+          '<summary>Достоинство и источник</summary>' +
+          '<div class="adhkar-meta-body">' +
+            (item.virtue ? '<div class="adhkar-virtue">' + esc(item.virtue) + '</div>' : '') +
+            (item.source ? '<div class="adhkar-source">Источник: ' + esc(item.source) + '</div>' : '') +
+          '</div>' +
+        '</details>'
+      : '';
+
+    var sunnahNote = data.sunnahCountingNote
+      ? '<div class="adhkar-sunnah-note">' + esc(data.sunnahCountingNote) + '</div>'
+      : '';
+
+    panel.innerHTML =
+      '<div class="adhkar-workspace">' +
+        '<aside class="adhkar-rail" aria-label="Список азкаров">' +
+          '<div class="adhkar-rail-head">' +
+            '<div class="adhkar-rail-title">' + esc(chap.title) + '</div>' +
+            (chap.subtitle ? '<div class="adhkar-rail-sub">' + esc(chap.subtitle) + '</div>' : '') +
+            '<div class="adhkar-rail-prog-row"><span>Выполнено</span><strong>' + doneItems + ' из ' + chap.items.length + '</strong></div>' +
+            '<div class="adhkar-progress-track"><div class="adhkar-progress-fill" style="transform:scaleX(' + (chapPct / 100).toFixed(4) + ')"></div></div>' +
+          '</div>' +
+          '<div class="adhkar-rail-list">' + stepsHtml + '</div>' +
+          (chapterResetBtnHtml ? '<div class="adhkar-rail-foot">' + chapterResetBtnHtml + '</div>' : '') +
+        '</aside>' +
+        '<section class="adhkar-reader" aria-label="Чтение азкара">' +
+          mobileDrawerHtml +
+          '<div class="adhkar-reader-card">' +
+            '<div class="adhkar-reader-head">' +
+              '<div class="adhkar-step-kicker">Шаг ' + (idx + 1) + ' из ' + chap.items.length + '</div>' +
+              '<span class="hisn-grade-badge">' + esc(item.grade || 'Сахих') + '</span>' +
+            '</div>' +
+            '<h2 class="adhkar-reader-title">' + esc(item.title) + '</h2>' +
+            '<div class="adhkar-reader-ar ar-font" dir="rtl" lang="ar">' + esc(item.arabic) + '</div>' +
+            (showTr && item.transcription ? '<div class="adhkar-reader-tr">' + esc(item.transcription) + '</div>' : '') +
+            '<div class="adhkar-reader-trn">' + esc(item.translation) + '</div>' +
+            virtueHtml +
+            '<div class="adhkar-action-dock">' +
+              '<div class="adhkar-progress-track"><div class="adhkar-progress-fill" style="transform:scaleX(' + (pct / 100).toFixed(4) + ')"></div></div>' +
+              '<button type="button" class="adhkar-tap-btn' + (isStepDone ? ' is-done' : '') + '" id="adhkar-tap-btn" data-click=\'[["tapInlineHisnStep"]]\'>' +
+                '<span class="atb-label">' + (isStepDone ? 'Выполнено — повторить' : 'Нажать') + '</span>' +
+                '<span class="atb-count">' + done + ' / ' + target + '</span>' +
+              '</button>' +
+              '<div class="adhkar-nav-bar">' +
+                '<button type="button" class="btn secondary btn-inline" ' + (idx <= 0 ? 'disabled ' : '') + 'data-click=\'[["prevInlineHisnStep"]]\'>← Назад</button>' +
+                (done > 0 ? '<button type="button" class="btn secondary btn-inline adhkar-reset-btn" data-click=\'[["resetInlineHisnStep"]]\'>Сбросить</button>' : '<span class="adhkar-space-hint">Пробел — +1</span>') +
+                '<button type="button" class="btn secondary btn-inline" ' + (idx >= chap.items.length - 1 ? 'disabled ' : '') + 'data-click=\'[["nextInlineHisnStep"]]\'>Далее →</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          sunnahNote +
+        '</section>' +
+      '</div>';
+
+    _syncTasbihTabUi();
+    return true;
+  });
+}
+
+function setTasbihTab(tabId) {
+  var allowed = ['zikr', 'morning', 'evening', 'after_salah', 'sleep', 'hisn_daily'];
+  var nextTab = allowed.indexOf(String(tabId || '')) !== -1 ? String(tabId) : 'zikr';
+  _activeTasbihTab = nextTab;
+  if (state && state.settings && typeof IqraRetention !== 'undefined') {
+    var rp = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+    rp.lastTasbihTab = nextTab;
+    if (nextTab !== 'zikr') {
+      rp = IqraRetention.recordUserAction(rp, 'adhkar:' + nextTab, new Date());
+    }
+    state.settings.retentionPrefs = rp;
+    save();
+  }
+  if (nextTab !== 'zikr') {
+    var hs = _getOrInitHisnState();
+    if (hs.cat !== nextTab) {
+      hs.cat = nextTab;
+      hs.idx = 0;
+    }
+    renderInlineAdhkarWorkspace(nextTab);
+  } else {
+    renderTasbih();
+  }
+  _syncTasbihTabUi();
+  var scroller = document.getElementById('home-list');
+  if (scroller) scroller.scrollTop = 0;
+}
+
+function openAdhkarTab(catId) {
+  var targetCat = ['morning', 'evening', 'after_salah', 'sleep', 'hisn_daily'].indexOf(String(catId || '')) !== -1
+    ? String(catId)
+    : 'morning';
+  if (typeof closeModal === 'function') closeModal();
+  if (typeof switchTab === 'function') switchTab('tasbih');
+  setTasbihTab(targetCat);
+}
+
+function selectAdhkarStep(i) {
+  var hs = _getOrInitHisnState();
+  hs.idx = Math.max(0, parseInt(i, 10) || 0);
+  save();
+  renderInlineAdhkarWorkspace(hs.cat);
+  var scroller = document.getElementById('home-list');
+  if (scroller && window.innerWidth < 900) scroller.scrollTop = 0;
+}
+
+function tapInlineHisnStep() {
+  if (!_hisnInlineCache || !Array.isArray(_hisnInlineCache.chapters)) return;
+  var hs = _getOrInitHisnState();
+  var chap = _hisnInlineCache.chapters.find(function (c) { return c.id === hs.cat; }) || _hisnInlineCache.chapters[0];
+  if (!chap || !chap.items || !chap.items.length) return;
+  var idx = Math.max(0, Math.min(chap.items.length - 1, Number(hs.idx) || 0));
+  var item = chap.items[idx];
+  var target = Math.max(1, Number(item.repeat) || 1);
+  var prev = Number(hs.counts[item.id] || 0);
+  var next = prev + 1;
+  hs.counts[item.id] = next;
+  var completedNow = prev < target && next >= target;
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
+    IqraPlatform.safeVibrate(completedNow ? [25, 45, 25] : 15);
+  }
+  if (typeof addToHistory === 'function') addToHistory('hisn_' + item.id, 1);
+  if (completedNow && idx < chap.items.length - 1) {
+    hs.idx = idx + 1;
+    if (typeof showMarkToast === 'function') showMarkToast('Готово! Переход к следующему азкару', 1600);
+  }
+  save();
+  renderInlineAdhkarWorkspace(chap.id);
+}
+
+function resetInlineHisnStep() {
+  if (!_hisnInlineCache || !Array.isArray(_hisnInlineCache.chapters)) return;
+  var hs = _getOrInitHisnState();
+  var chap = _hisnInlineCache.chapters.find(function (c) { return c.id === hs.cat; }) || _hisnInlineCache.chapters[0];
+  if (!chap || !chap.items) return;
+  var item = chap.items[Math.max(0, Math.min(chap.items.length - 1, Number(hs.idx) || 0))];
+  if (!item) return;
+  hs.counts[item.id] = 0;
+  save();
+  renderInlineAdhkarWorkspace(chap.id);
+}
+
+var _adhkarResetArmCat = '';
+var _adhkarResetArmTimer = null;
+
+function resetInlineHisnChapter(catId) {
+  if (!_hisnInlineCache || !Array.isArray(_hisnInlineCache.chapters)) return;
+  var hs = _getOrInitHisnState();
+  var targetCat = catId ? String(catId) : hs.cat;
+  var chap = _hisnInlineCache.chapters.find(function (c) { return c.id === targetCat; });
+  if (!chap || !chap.items) return;
+
+  if (_adhkarResetArmCat !== targetCat) {
+    _adhkarResetArmCat = targetCat;
+    if (_adhkarResetArmTimer) clearTimeout(_adhkarResetArmTimer);
+    _adhkarResetArmTimer = setTimeout(function () {
+      _adhkarResetArmCat = '';
+      _adhkarResetArmTimer = null;
+      if (_activeTasbihTab !== 'zikr') renderInlineAdhkarWorkspace(hs.cat);
+    }, 4000);
+    renderInlineAdhkarWorkspace(chap.id);
+    return;
+  }
+
+  _adhkarResetArmCat = '';
+  if (_adhkarResetArmTimer) { clearTimeout(_adhkarResetArmTimer); _adhkarResetArmTimer = null; }
+  chap.items.forEach(function (it) {
+    if (it && it.id) hs.counts[it.id] = 0;
+  });
+  hs.idx = 0;
+  save();
+  if (typeof showMarkToast === 'function') showMarkToast('Раздел «' + chap.title + '» сброшен за сегодня', 1800);
+  renderInlineAdhkarWorkspace(chap.id);
+}
+
+function prevInlineHisnStep() {
+  var hs = _getOrInitHisnState();
+  if (hs.idx > 0) {
+    hs.idx -= 1;
+    save();
+    renderInlineAdhkarWorkspace(hs.cat);
+  }
+}
+
+function nextInlineHisnStep() {
+  if (!_hisnInlineCache || !Array.isArray(_hisnInlineCache.chapters)) return;
+  var hs = _getOrInitHisnState();
+  var chap = _hisnInlineCache.chapters.find(function (c) { return c.id === hs.cat; }) || _hisnInlineCache.chapters[0];
+  var maxIdx = (chap && chap.items) ? (chap.items.length - 1) : 0;
+  if (hs.idx < maxIdx) {
+    hs.idx += 1;
+    save();
+    renderInlineAdhkarWorkspace(hs.cat);
+  }
 }
 
 function cardPointerDown(e) {
@@ -520,8 +871,6 @@ async function deleteCurrent() {   if (!editingId) return;   if (!await confirmA
   if (typeof document === 'undefined' || !document.addEventListener) return;
   document.addEventListener('keydown', function (e) {
     if (e.code !== 'Space' && e.key !== ' ') return;
-    var scr = document.getElementById('screen-counter');
-    if (!scr || !scr.classList.contains('active')) return;
     var modalBg = document.getElementById('modal-bg');
     var searchOv = document.getElementById('search-overlay');
     if ((modalBg && modalBg.classList.contains('active')) || (searchOv && searchOv.classList.contains('active'))) return;
@@ -531,6 +880,14 @@ async function deleteCurrent() {   if (!editingId) return;   if (!await confirmA
       if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'SUMMARY' || tag === 'DETAILS') return;
       if (target.closest && target.closest('button, a, summary, details, [data-click="@stop"]')) return;
     }
+    var tasbihScr = document.getElementById('screen-tasbih');
+    if (tasbihScr && tasbihScr.classList.contains('active') && _activeTasbihTab !== 'zikr') {
+      e.preventDefault();
+      tapInlineHisnStep();
+      return;
+    }
+    var scr = document.getElementById('screen-counter');
+    if (!scr || !scr.classList.contains('active')) return;
     var area = document.getElementById('counter-area');
     if (!area || !activeId) return;
     e.preventDefault();
@@ -545,3 +902,11 @@ window.openCounterTargetSheet = openCounterTargetSheet;
 window.applyCounterTarget = applyCounterTarget;
 window.toggleCounterVibrate = toggleCounterVibrate;
 window.syncCounterVibrateBtn = syncCounterVibrateBtn;
+window.setTasbihTab = setTasbihTab;
+window.openAdhkarTab = openAdhkarTab;
+window.selectAdhkarStep = selectAdhkarStep;
+window.tapInlineHisnStep = tapInlineHisnStep;
+window.resetInlineHisnStep = resetInlineHisnStep;
+window.resetInlineHisnChapter = resetInlineHisnChapter;
+window.prevInlineHisnStep = prevInlineHisnStep;
+window.nextInlineHisnStep = nextInlineHisnStep;

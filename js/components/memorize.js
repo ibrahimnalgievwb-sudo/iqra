@@ -307,7 +307,7 @@ function renderMemorize() {
 
   let body = '';
   if (memorizePhase === 'learn') {
-    var tafsirHtml = (typeof getSmartTafsirHtml === 'function') ? getSmartTafsirHtml(memorizeItem, memorizeStep + 1) : '';
+    var tafsirHtml = (typeof getSmartTafsirHtml === 'function') ? getSmartTafsirHtml(memorizeItem, memorizeStep + 1, { ctxPrefix: 'mem' }) : '';
     body = phaseSegHtml + stepInfo + stepNavHtml +
       '<div class="mem-block"><div class="mb-label">Арабский</div><div class="mb-ar ar-font" dir="rtl" lang="ar">' + esc(a.ar) + '</div></div>' +
       (a.tr ? '<div class="mem-block"><div class="mb-label">Транскрипция</div><div class="mb-text">' + esc(a.tr) + '</div></div>' : '') +

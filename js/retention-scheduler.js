@@ -78,6 +78,11 @@
       returnBannerDismissedDate: '',
       habitSuggestionDismissed: false,
       habitSuggestionAccepted: false,
+      learningEnabled: true,
+      lastTasbihTab: 'zikr',
+      preferredCounts: {},
+      dismissedHints: {},
+      hisnState: { date: '', cat: 'morning', idx: 0, counts: {} },
       activityHours: {},
       snoozed: {},
       mutedRules: {},
@@ -132,6 +137,21 @@
       });
     }
 
+    var allowedTasbihTabs = ['zikr', 'morning', 'evening', 'after_salah', 'sleep', 'hisn_daily'];
+    var rawTasbihTab = String(src.lastTasbihTab || 'zikr');
+    var lastTasbihTab = allowedTasbihTabs.indexOf(rawTasbihTab) !== -1 ? rawTasbihTab : 'zikr';
+
+    var rawHisn = (src.hisnState && typeof src.hisnState === 'object' && !Array.isArray(src.hisnState)) ? src.hisnState : {};
+    var hisnCat = ['morning', 'evening', 'after_salah', 'sleep', 'hisn_daily'].indexOf(String(rawHisn.cat || '')) !== -1 ? String(rawHisn.cat) : 'morning';
+    var hisnIdx = Number(rawHisn.idx);
+    if (!Number.isFinite(hisnIdx) || hisnIdx < 0) hisnIdx = 0;
+    hisnIdx = Math.min(100, Math.floor(hisnIdx));
+    var hisnDate = /^\d{4}-\d{2}-\d{2}$/.test(String(rawHisn.date || '')) ? String(rawHisn.date) : '';
+    var hisnCounts = _sanitizeStringMap(rawHisn.counts, 120, function (v) { return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 10000; });
+
+    var prefCounts = _sanitizeStringMap(src.preferredCounts, 48, function (v) { return typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 100000; });
+    var dismissedHints = _sanitizeStringMap(src.dismissedHints, 24, function (v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v); });
+
     return {
       quietStart: _validTime(src.quietStart, base.quietStart),
       quietEnd: _validTime(src.quietEnd, base.quietEnd),
@@ -145,6 +165,11 @@
       returnBannerDismissedDate: /^\d{4}-\d{2}-\d{2}$/.test(String(src.returnBannerDismissedDate || '')) ? String(src.returnBannerDismissedDate) : '',
       habitSuggestionDismissed: !!src.habitSuggestionDismissed,
       habitSuggestionAccepted: !!src.habitSuggestionAccepted,
+      learningEnabled: typeof src.learningEnabled === 'boolean' ? src.learningEnabled : true,
+      lastTasbihTab: lastTasbihTab,
+      preferredCounts: prefCounts,
+      dismissedHints: dismissedHints,
+      hisnState: { date: hisnDate, cat: hisnCat, idx: hisnIdx, counts: hisnCounts },
       activityHours: actHours,
       snoozed: _sanitizeStringMap(src.snoozed, 32, function (v) { return typeof v === 'number' && Number.isFinite(v) && v > 0; }),
       mutedRules: _sanitizeStringMap(src.mutedRules, 64, function (v) { return v === true; }),
@@ -438,17 +463,96 @@
     return clean;
   }
 
-  /* ---------- ON-DEVICE SMART TIME SUGGESTION ---------- */
+  /* ---------- ON-DEVICE SMART TIME SUGGESTION & HABIT PERSONALIZATION ---------- */
   function recordActivityHour(prefs, nowDate) {
     var clean = sanitizePrefs(prefs);
+    if (clean.learningEnabled === false) return clean;
     var d = nowDate instanceof Date ? nowDate : new Date();
     var hKey = String(d.getHours());
     clean.activityHours[hKey] = Math.min(10000, Number(clean.activityHours[hKey] || 0) + 1);
     return clean;
   }
 
+  function recordUserAction(prefs, actionKey, nowDate) {
+    var clean = sanitizePrefs(prefs);
+    if (clean.learningEnabled === false) return clean;
+    var key = String(actionKey || '').replace(/[^a-zA-Z0-9_:|.-]/g, '').slice(0, 64);
+    if (key) {
+      clean.preferredCounts[key] = Math.min(100000, Number(clean.preferredCounts[key] || 0) + 1);
+    }
+    var d = nowDate instanceof Date ? nowDate : new Date();
+    var hKey = String(d.getHours());
+    clean.activityHours[hKey] = Math.min(10000, Number(clean.activityHours[hKey] || 0) + 1);
+    return clean;
+  }
+
+  function getRecommendedAdhkarCat(nowDate, prefs) {
+    var d = nowDate instanceof Date ? nowDate : new Date();
+    var h = d.getHours();
+    if (h >= 4 && h < 11) return 'morning';
+    if (h >= 11 && h < 16) return 'after_salah';
+    if (h >= 16 && h < 21) return 'evening';
+    return 'sleep';
+  }
+
+  var _HABIT_ACTION_LABELS = {
+    'adhkar:morning': 'Утренние азкары',
+    'adhkar:evening': 'Вечерние азкары',
+    'adhkar:after_salah': 'Азкары после намаза',
+    'adhkar:sleep': 'Азкары перед сном',
+    'adhkar:hisn_daily': 'Повседневные азкары',
+    'tab:quran': 'Коран',
+    'tab:tasbih': 'Тасбих',
+    'tab:path': 'Путь',
+    'tab:library': 'Библиотека'
+  };
+
+  function getHabitSummary(prefs) {
+    var clean = sanitizePrefs(prefs);
+    if (clean.learningEnabled === false) {
+      return 'Обучение привычкам приостановлено · новые данные не собираются.';
+    }
+    var totalHours = 0;
+    var bestHour = -1;
+    var bestCount = 0;
+    for (var h = 0; h < 24; h++) {
+      var c = Number(clean.activityHours[String(h)] || 0);
+      totalHours += c;
+      if (c > bestCount) { bestCount = c; bestHour = h; }
+    }
+    var topKey = '';
+    var topVal = 0;
+    Object.keys(clean.preferredCounts || {}).forEach(function (k) {
+      if (!_HABIT_ACTION_LABELS[k]) return;
+      var v = Number(clean.preferredCounts[k] || 0);
+      if (v > topVal) { topVal = v; topKey = k; }
+    });
+    var parts = [];
+    if (bestHour >= 0 && totalHours >= 2) {
+      parts.push('чаще всего открываете около ' + _pad2(bestHour) + ':00');
+    }
+    if (topKey && topVal >= 2) {
+      parts.push('любимый раздел: ' + _HABIT_ACTION_LABELS[topKey]);
+    }
+    if (!parts.length) {
+      return 'Пока недостаточно наблюдений · всё хранится локально на этом устройстве.';
+    }
+    return 'Локально запомнено: ' + parts.join(' · ') + '. Без передачи третьим лицам.';
+  }
+
+  function resetHabits(prefs) {
+    var clean = sanitizePrefs(prefs);
+    clean.activityHours = {};
+    clean.preferredCounts = {};
+    clean.dismissedHints = {};
+    clean.habitSuggestionDismissed = false;
+    clean.habitSuggestionAccepted = false;
+    return clean;
+  }
+
   function computeHabitSuggestion(prefs, reminders, nowDate) {
     var clean = sanitizePrefs(prefs);
+    if (clean.learningEnabled === false) return null;
     if (clean.habitSuggestionDismissed || clean.habitSuggestionAccepted) return null;
     var total = 0;
     var bestHour = -1;
@@ -480,9 +584,38 @@
     var hhmm = _pad2(bestHour) + ':00';
     var partOfDay = bestHour < 12 ? 'утром' : (bestHour < 17 ? 'днём' : 'вечером');
     return {
+      kind: 'reminder',
       hour: bestHour,
       hhmm: hhmm,
       text: 'Вы обычно открываете приложение ' + partOfDay + ' около ' + hhmm + '. Напомнить в ' + hhmm + '?'
+    };
+  }
+
+  function computeContextualHint(prefs, reminders, nowDate) {
+    var clean = sanitizePrefs(prefs);
+    if (clean.learningEnabled === false) return null;
+    var d = nowDate instanceof Date ? nowDate : new Date();
+    var today = formatDateKey(d);
+    var reminderSug = computeHabitSuggestion(clean, reminders, d);
+    if (reminderSug) return reminderSug;
+
+    var recCat = getRecommendedAdhkarCat(d, clean);
+    var hintKey = 'adhkar_' + recCat;
+    if (clean.dismissedHints && clean.dismissedHints[hintKey] === today) return null;
+    var labels = {
+      morning: { title: 'Утренние азкары', text: 'Подходящее время для утренних поминаний и защиты на весь день.' },
+      after_salah: { title: 'Азкары после намаза', text: 'Удобная пошаговая вкладка с тасбихом 33× и Аятом аль-Курси.' },
+      evening: { title: 'Вечерние азкары', text: 'Подходящее время для вечерних поминаний и защитных сур.' },
+      sleep: { title: 'Азкары перед сном', text: 'Спокойное чтение последних аятов «Аль-Бакары» и тасбиха Фатимы.' }
+    };
+    var meta = labels[recCat] || labels.morning;
+    return {
+      kind: 'adhkar',
+      hintKey: hintKey,
+      catId: recCat,
+      title: meta.title,
+      text: meta.text,
+      actionLabel: 'Открыть'
     };
   }
 
@@ -774,7 +907,12 @@
     evaluateDueReminders: evaluateDueReminders,
     markReminderDelivered: markReminderDelivered,
     recordActivityHour: recordActivityHour,
+    recordUserAction: recordUserAction,
+    getRecommendedAdhkarCat: getRecommendedAdhkarCat,
+    getHabitSummary: getHabitSummary,
+    resetHabits: resetHabits,
     computeHabitSuggestion: computeHabitSuggestion,
+    computeContextualHint: computeContextualHint,
     computeReturnPrompt: computeReturnPrompt,
     computeWeeklySummary: computeWeeklySummary,
     buildTodaySummaryRows: buildTodaySummaryRows,

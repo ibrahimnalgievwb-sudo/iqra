@@ -5,6 +5,20 @@
    Проект «Икра» · v479
    ============================================================ */
 
+function _getCanvasArFont() {
+  var f = 'uthmanic';
+  try {
+    if (typeof state !== 'undefined' && state && state.settings && state.settings.arFont) {
+      f = state.settings.arFont;
+    } else if (typeof document !== 'undefined' && document.documentElement) {
+      f = document.documentElement.getAttribute('data-ar-font') || 'uthmanic';
+    }
+  } catch (e) {}
+  if (f === 'noto') return '"Noto Naskh Arabic", "Amiri Quran", serif';
+  if (f === 'amiri') return '"Amiri Quran", "UthmanicHafs", "Noto Naskh Arabic", serif';
+  return '"UthmanicHafs", "Amiri Quran", "Noto Naskh Arabic", serif';
+}
+
 function _pulseStarEl(el) {
   if (!el || !el.classList) return;
   el.classList.remove('is-popping');
@@ -373,7 +387,7 @@ function _generateSharePosterBlob(url) {
     // 4. Arabic calligraphy header
     ctx.textAlign = 'center';
     ctx.fillStyle = '#F2D06B';
-    ctx.font = '400 94px "Amiri Quran", "Noto Naskh Arabic", serif';
+    ctx.font = '400 94px ' + _getCanvasArFont();
     ctx.fillText('اقْرَأْ بِاسْمِ رَبِّكَ', W / 2, 260);
 
     // 5. Brand title
@@ -865,13 +879,13 @@ function _generateAyahPosterBlob(itemId, ayahIdx, ratioKey) {
 
     // Правило: для отдельного/серединного аята приводим Истиазу (16:98), не Басмалу
     ctx.fillStyle = '#D4AF37';
-    ctx.font = '400 ' + Math.round(Math.min(W, H) * 0.036) + 'px "Amiri Quran", serif';
+    ctx.font = '400 ' + Math.round(Math.min(W, H) * 0.036) + 'px ' + _getCanvasArFont();
     ctx.fillText('أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ', W / 2, y);
     y += Math.round(H * 0.09);
 
     ctx.fillStyle = '#F7F4EC';
     var arFs = Math.round(Math.min(W, H) * (ratioKey === '16:9' ? 0.056 : 0.054));
-    ctx.font = '400 ' + arFs + 'px "Amiri Quran", serif';
+    ctx.font = '400 ' + arFs + 'px ' + _getCanvasArFont();
     var arLines = _wrapCanvasText(ctx, d.ayah.ar, maxW, ratioKey === '16:9' ? 3 : 6);
     arLines.forEach(function (ln) { ctx.fillText(ln, W / 2, y); y += Math.round(arFs * 1.65); });
 

@@ -266,7 +266,7 @@ function openNight(idx, showOpts) {
     var ayahs = parseAyahs(item);
     bodyMainHtml = ayahs.map(function (a, aIdx) {
       var tafsirHtml = (typeof getSmartTafsirHtml === 'function' && n.quranId)
-        ? getSmartTafsirHtml(item, aIdx + 1)
+        ? getSmartTafsirHtml(item, aIdx + 1, { ctxPrefix: 'nt' })
         : '';
       var trPlaqueHtml = a.tr
         ? ((typeof buildAyahTranscriptionDisclosureHtml === 'function')

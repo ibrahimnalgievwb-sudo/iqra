@@ -257,6 +257,7 @@
         customTasbihs: customTasbihs,
         settings: {
           theme: s.theme || 'auto',
+          arFont: (s.arFont === 'noto' || s.arFont === 'amiri' || s.arFont === 'uthmanic') ? s.arFont : 'uthmanic',
           quranTranslator: s.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev',
           arSize: typeof s.arSize === 'number' ? s.arSize : 1,
           dailyGoal: typeof s.dailyGoal === 'number' ? s.dailyGoal : 100,

@@ -35,11 +35,11 @@
 <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
 <link rel="preconnect" href="https://cloud.umami.is" crossorigin>
-<link rel="preload" href="./assets/fonts/noto-naskh-arabic-v44-arabic_latin-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/uthmanic-hafs-v18.woff2" as="font" type="font/woff2" crossorigin>
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '30c9bd68404d';
+  window.IQRA_BUILD_HASH = '6b5809c144ca';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -65,7 +65,7 @@
     document.documentElement.style.colorScheme = (theme === 'dark' || theme === 'mono') ? 'dark' : 'light';
     var mTc = document.querySelector('meta[name="theme-color"]');
     if (mTc) mTc.setAttribute('content', tc);
-    var arFont = 'noto';
+    var arFont = 'uthmanic';
     if (raw) {
       try {
         var d2 = JSON.parse(raw);
@@ -77,7 +77,7 @@
     document.documentElement.setAttribute('data-ar-font', arFont);
   } catch(e) {
     document.documentElement.setAttribute('data-theme', 'light');
-    document.documentElement.setAttribute('data-ar-font', 'noto');
+    document.documentElement.setAttribute('data-ar-font', 'uthmanic');
     document.documentElement.style.backgroundColor = '#F7F5EF';
     document.documentElement.style.colorScheme = 'light';
   }
@@ -296,22 +296,33 @@
 </div>
 
 <div class="screen" id="screen-tasbih">
-  <div class="header"><h1>Тасбих</h1><div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","tasbih"]]' aria-label="Справка по тасбиху"><svg class="ico"><use href="#i-help"/></svg></button><button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button><button type="button" class="icon-btn" data-click='[["openSettings"]]' aria-label="Настройки"><svg class="ico"><use href="#i-settings"/></svg></button></div></div>
+  <div class="header"><h1>Тасбих и азкары</h1><div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","tasbih"]]' aria-label="Справка по тасбиху"><svg class="ico"><use href="#i-help"/></svg></button><button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button><button type="button" class="icon-btn" data-click='[["openSettings"]]' aria-label="Настройки"><svg class="ico"><use href="#i-settings"/></svg></button></div></div>
+  <div class="tasbih-mode-bar" role="tablist" aria-label="Разделы тасбиха и азкаров">
+    <button type="button" role="tab" class="tasbih-mode-tab active" aria-selected="true" data-tasbih-tab="zikr" data-click='[["setTasbihTab","zikr"]]'>Зикры</button>
+    <button type="button" role="tab" class="tasbih-mode-tab" aria-selected="false" data-tasbih-tab="morning" data-click='[["setTasbihTab","morning"]]'>Утренние</button>
+    <button type="button" role="tab" class="tasbih-mode-tab" aria-selected="false" data-tasbih-tab="evening" data-click='[["setTasbihTab","evening"]]'>Вечерние</button>
+    <button type="button" role="tab" class="tasbih-mode-tab" aria-selected="false" data-tasbih-tab="after_salah" data-click='[["setTasbihTab","after_salah"]]'>После намаза</button>
+    <button type="button" role="tab" class="tasbih-mode-tab" aria-selected="false" data-tasbih-tab="sleep" data-click='[["setTasbihTab","sleep"]]'>Перед сном</button>
+    <button type="button" role="tab" class="tasbih-mode-tab" aria-selected="false" data-tasbih-tab="hisn_daily" data-click='[["setTasbihTab","hisn_daily"]]'>Повседневные</button>
+  </div>
   <div class="list" id="home-list">
     <div id="guide-slot-tasbih"></div>
-    <div class="home-controls">
-      <div class="search-wrap"><input id="search" placeholder="Поиск…" data-input='[["debouncedRenderTasbih"]]'></div>
-      <select class="sort-select" id="sort" data-change='[["renderTasbih"]]'>
-        <option value="manual">Порядок</option>
-        <option value="alpha">А-Я</option>
-        <option value="freq">Частота</option>
-      </select>
+    <div id="tasbih-panel-zikr" role="tabpanel">
+      <div class="home-controls">
+        <div class="search-wrap"><input id="search" placeholder="Поиск…" data-input='[["debouncedRenderTasbih"]]'></div>
+        <select class="sort-select" id="sort" data-change='[["renderTasbih"]]'>
+          <option value="manual">Порядок</option>
+          <option value="alpha">А-Я</option>
+          <option value="freq">Частота</option>
+        </select>
+      </div>
+      <div id="daily-goal-slot"></div>
+      <div id="continue-slot"></div>
+      <div id="cards-container"></div>
     </div>
-    <div id="daily-goal-slot"></div>
-    <div id="continue-slot"></div>
-    <div id="cards-container"></div>
+    <div id="tasbih-panel-adhkar" role="tabpanel" hidden></div>
   </div>
-  <button class="fab" data-click='[["openForm"]]' aria-label="Новый тасбих"><svg class="ico ico-lg"><use href="#i-plus"/></svg></button>
+  <button class="fab" id="tasbih-add-fab" data-click='[["openForm"]]' aria-label="Новый тасбих"><svg class="ico ico-lg"><use href="#i-plus"/></svg></button>
 </div>
 
 <div class="screen" id="screen-counter">
@@ -596,11 +607,11 @@
       <div class="setting-row setting-col">
         <div>
           <div class="lbl">Арабский шрифт</div>
-          <div class="sub">По умолчанию — легко читаемый простой насх; доступны мусхаф (Усмани) и классика (Амири)</div>
+          <div class="sub">По умолчанию — шрифт мусхафа (Усмани); доступны простой насх (Noto) и классика (Амири). Применяется во всём приложении.</div>
         </div>
         <div class="seg" id="font-seg" role="group" aria-label="Выбор арабского шрифта">
-          <button type="button" data-font-opt="noto" data-click='[["setArFont","noto"]]'>Простой (Noto)</button>
           <button type="button" data-font-opt="uthmanic" data-click='[["setArFont","uthmanic"]]'>Мусхаф (Усмани)</button>
+          <button type="button" data-font-opt="noto" data-click='[["setArFont","noto"]]'>Простой (Noto)</button>
           <button type="button" data-font-opt="amiri" data-click='[["setArFont","amiri"]]'>Классика (Амири)</button>
         </div>
       </div>
@@ -817,12 +828,20 @@
         <div><div class="lbl">Есть скрытые правила</div><div class="sub">Часть напоминаний скрыта кнопкой «Не напоминать»</div></div>
         <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["unmuteAllRetentionRules"]]'>Вернуть</button>
       </div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Локальная персонализация и привычки</div>
+          <div class="sub" id="ret-habit-summary">Подстраивает подсказки под удобное вам время и разделы. Хранится только на устройстве.</div>
+        </div>
+        <label class="toggle"><input type="checkbox" role="switch" aria-label="Локальная персонализация и привычки" id="opt-ret-learning" checked data-change='[["setHabitLearningEnabled",{"$":"checked"}]]'><span class="slider"></span></label>
+      </div>
       <div class="setting-row setting-col">
         <div id="ret-platform-note" class="sub"></div>
         <div class="settings-sub-actions">
           <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["toggleAllReminders",false]]'>Отключить все</button>
           <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["toggleAllReminders",true]]'>Включить все</button>
           <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["openReminderLogModal"]]'>Журнал доставки</button>
+          <button type="button" class="btn secondary btn-inline settings-inline-btn" data-click='[["resetLearnedHabits"]]'>Сбросить привычки</button>
         </div>
       </div>
     </div>
@@ -1074,11 +1093,11 @@
         <div class="ob-font-lbl">Арабский шрифт для чтения</div>
         <div class="ob-ar-preview ob-font-sample ar-font" id="ob-font-preview" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div class="ob-options ob-options--compact">
-          <button type="button" class="ob-option active" data-ob-font="noto" data-click='[["setOnboardingFont","noto"]]'>Простой (Noto)</button>
-          <button type="button" class="ob-option" data-ob-font="uthmanic" data-click='[["setOnboardingFont","uthmanic"]]'>Мусхаф (Усмани)</button>
+          <button type="button" class="ob-option active" data-ob-font="uthmanic" data-click='[["setOnboardingFont","uthmanic"]]'>Мусхаф (Усмани)</button>
+          <button type="button" class="ob-option" data-ob-font="noto" data-click='[["setOnboardingFont","noto"]]'>Простой (Noto)</button>
           <button type="button" class="ob-option" data-ob-font="amiri" data-click='[["setOnboardingFont","amiri"]]'>Классика (Амири)</button>
         </div>
-        <div class="ob-font-hint">По умолчанию выбран легко читаемый шрифт · можно менять в настройках</div>
+        <div class="ob-font-hint">По умолчанию выбран шрифт мусхафа (Усмани) · можно менять в настройках</div>
       </div>
     </div>
     <div class="ob-slide" data-slide="1">

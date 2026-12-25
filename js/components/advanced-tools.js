@@ -574,8 +574,13 @@
   }
 
   function openGuidedAdhkarModal(catId) {
+    var targetCat = String(catId || _uiState.hisnCat || 'morning');
+    if (typeof document !== 'undefined' && document.getElementById('tasbih-panel-adhkar') && typeof window.openAdhkarTab === 'function') {
+      window.openAdhkarTab(targetCat);
+      return Promise.resolve(true);
+    }
     if (catId) {
-      _uiState.hisnCat = String(catId);
+      _uiState.hisnCat = targetCat;
       _uiState.hisnStepIdx = 0;
     }
     return _fetchJsonCached('hisn', './data/hisn_adhkar.json').then(function (data) {

@@ -458,6 +458,16 @@ function dismissHabitSuggestion() {
   renderDashHabitSuggestion();
 }
 
+function dismissContextualHint(hintKey) {
+  if (!state || !state.settings || typeof IqraRetention === 'undefined') return;
+  var rp = IqraRetention.sanitizePrefs(state.settings.retentionPrefs);
+  if (!rp.dismissedHints) rp.dismissedHints = {};
+  if (hintKey) rp.dismissedHints[String(hintKey)] = IqraRetention.formatDateKey(new Date());
+  state.settings.retentionPrefs = rp;
+  save();
+  renderDashHabitSuggestion();
+}
+
 function renderDashHabitSuggestion() {
   var slot = document.getElementById('dash-habit-suggest-slot');
   if (!slot) return;
@@ -466,13 +476,29 @@ function renderDashHabitSuggestion() {
     slot.hidden = true;
     return;
   }
-  var sug = IqraRetention.computeHabitSuggestion(state.settings.retentionPrefs, state.reminders, new Date());
+  var sug = (typeof IqraRetention.computeContextualHint === 'function')
+    ? IqraRetention.computeContextualHint(state.settings.retentionPrefs, state.reminders, new Date())
+    : IqraRetention.computeHabitSuggestion(state.settings.retentionPrefs, state.reminders, new Date());
   if (!sug) {
     slot.innerHTML = '';
     slot.hidden = true;
     return;
   }
   slot.hidden = false;
+  if (sug.kind === 'adhkar') {
+    slot.innerHTML =
+      '<aside class="dash-soft-banner is-habit" aria-label="Умная подсказка">' +
+        '<div class="dsb-body">' +
+          '<div class="dsb-title">' + esc(sug.title) + '</div>' +
+          '<div class="dsb-sub">' + esc(sug.text) + '</div>' +
+        '</div>' +
+        '<div class="dsb-actions">' +
+          '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['openAdhkarTab', String(sug.catId)]])) + '">' + esc(sug.actionLabel || 'Открыть') + '</button>' +
+          '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['dismissContextualHint', String(sug.hintKey)]])) + '">Скрыть</button>' +
+        '</div>' +
+      '</aside>';
+    return;
+  }
   slot.innerHTML =
     '<aside class="dash-soft-banner is-habit" aria-label="Предложение времени напоминания">' +
       '<div class="dsb-body">' +
@@ -492,4 +518,5 @@ window.dismissReturnBanner = dismissReturnBanner;
 window.renderDashHabitSuggestion = renderDashHabitSuggestion;
 window.acceptHabitSuggestion = acceptHabitSuggestion;
 window.dismissHabitSuggestion = dismissHabitSuggestion;
+window.dismissContextualHint = dismissContextualHint;
 
