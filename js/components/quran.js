@@ -220,19 +220,35 @@ function _quranFormatSacred(safeHtml) {
   return safeHtml;
 }
 
-function _buildQuranDetailAyahHtml(item, a, idx) {
-  var verseKey = '';
-  if (item.type === 'surah') verseKey = item.number + ':' + (idx + 1);
-  else if (/^\d+:\d+$/.test(String(a.num || ''))) verseKey = String(a.num);
-  else if (item.number && String(item.number).indexOf('-') === -1) verseKey = String(item.number);
+function _resolveAyahVerseKey(item, a, idx) {
+  if (item && item.type === 'surah') return item.number + ':' + (idx + 1);
+  if (a && /^\d+:\d+$/.test(String(a.num || ''))) return String(a.num);
+  if (item && item.number && String(item.number).indexOf('-') === -1) return String(item.number);
+  return '';
+}
 
-  var playBtnHtml = item.type === 'surah'
-    ? '<button type="button" class="ayah-play-btn" onclick="openRead(\'' + escAttr(item.id) + '\',' + idx + ');if(typeof playAyahAudio===\'function\')playAyahAudio(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Слушать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-play"/></svg>Слушать</button>'
-    : '';
-  var trPlaqueHtml = a.tr
-    ? ((typeof buildAyahTranscriptionDisclosureHtml === 'function')
-        ? buildAyahTranscriptionDisclosureHtml(a.tr)
-        : ('<details class="ayah-tr-disclosure">' +
+function _resolveAyahTranslation(item, a, idx) {
+  var trnText = (a && a.trn) || '';
+  var trnMeta = '';
+  if (item && item.type === 'surah' && typeof IqraTranslations !== 'undefined' && IqraTranslations.getActiveTranslator() === 'abuadel') {
+    var aa = IqraTranslations.getAbuAdelAyah(item.number, idx + 1);
+    if (aa) {
+      trnText = aa;
+      trnMeta = '<div class="ayah-trn-attrib">Абу Адель · перевод и краткое толкование</div>';
+    }
+  }
+  return { trnText: trnText, trnMeta: trnMeta };
+}
+
+function buildSharedAyahCoreParts(item, a, idx, opts) {
+  opts = opts || {};
+  var verseKey = _resolveAyahVerseKey(item, a, idx);
+  var markerTxt = item.type === 'surah' ? ayahMarker(a.num) : '';
+  var trn = _resolveAyahTranslation(item, a, idx);
+  var trHtml = (typeof buildAyahTranscriptionDisclosureHtml === 'function')
+    ? buildAyahTranscriptionDisclosureHtml(a.tr)
+    : (a.tr
+        ? ('<details class="ayah-tr-disclosure">' +
             '<summary class="ayah-tr-summary" onclick="return (typeof toggleAyahTrDisclosure===\'function\')?toggleAyahTrDisclosure(this,event):true" aria-expanded="false">' +
               '<span class="ayah-tr-arrow" aria-hidden="true"></span>' +
               '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-eye"/></svg>' +
@@ -240,28 +256,39 @@ function _buildQuranDetailAyahHtml(item, a, idx) {
               '<span class="ayah-tr-hint"></span>' +
             '</summary>' +
             '<div class="ayah-tr-body"><div class="read-ayah-tr">' + esc(a.tr) + '</div></div>' +
-          '</details>'))
+          '</details>')
+        : '');
+  var ecoHtml = (typeof renderAyahEcosystemDetails === 'function')
+    ? renderAyahEcosystemDetails('ayah:' + item.id + '#' + (idx + 1), { inReader: !!opts.inReader })
     : '';
-  var trnText = a.trn || '';
-  var trnMeta = '';
-  if (item.type === 'surah' && typeof IqraTranslations !== 'undefined' && IqraTranslations.getActiveTranslator() === 'abuadel') {
-    var aa = IqraTranslations.getAbuAdelAyah(item.number, idx + 1);
-    if (aa) {
-      trnText = aa;
-      trnMeta = '<div class="ayah-trn-attrib">Абу Адель · перевод и краткое толкование</div>';
-    }
-  }
-  return '<div class="read-ayah ' + (item.type === 'ayat' ? 'ayat-mode' : '') + '" id="q-detail-ayah-' + idx + '" data-verse-key="' + escAttr(verseKey) + '" data-anchor="qdetail-ayah-' + escAttr(verseKey || ('idx-' + idx)) + '">' +
+  return {
+    verseKey: verseKey,
+    markerTxt: markerTxt,
+    arHtml: '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (markerTxt ? ' data-marker="' + escAttr(markerTxt) + '"' : '') + '>' + esc(a.ar) + (markerTxt ? '\u00A0<span class="read-ayah-marker">' + markerTxt + '</span>' : '') + '</div>',
+    trHtml: trHtml,
+    trnHtml: '<div class="read-ayah-trn">' + trn.trnMeta + esc(trn.trnText) + '</div>',
+    tafsirHtml: (typeof getSmartTafsirHtml === 'function') ? getSmartTafsirHtml(item, idx + 1) : '',
+    ecoHtml: ecoHtml
+  };
+}
+if (typeof window !== 'undefined') window.buildSharedAyahCoreParts = buildSharedAyahCoreParts;
+
+function _buildQuranDetailAyahHtml(item, a, idx) {
+  var core = buildSharedAyahCoreParts(item, a, idx, { inReader: false });
+  var playBtnHtml = item.type === 'surah'
+    ? '<button type="button" class="ayah-play-btn" onclick="openRead(\'' + escAttr(item.id) + '\',' + idx + ');if(typeof playAyahAudio===\'function\')playAyahAudio(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Слушать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-play"/></svg>Слушать</button>'
+    : '';
+  return '<div class="read-ayah ' + (item.type === 'ayat' ? 'ayat-mode' : '') + '" id="q-detail-ayah-' + idx + '" data-verse-key="' + escAttr(core.verseKey) + '" data-anchor="qdetail-ayah-' + escAttr(core.verseKey || ('idx-' + idx)) + '">' +
     '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
-    '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '">' + esc(a.ar) + (item.type === 'surah' ? '\u00A0<span class="read-ayah-marker">' + ayahMarker(a.num) + '</span>' : '') + '</div>' +
-    trPlaqueHtml +
-    '<div class="read-ayah-trn">' + trnMeta + esc(trnText) + '</div>' +
-    getSmartTafsirHtml(item, idx + 1) +
-    (typeof renderAyahEcosystemDetails === 'function' ? renderAyahEcosystemDetails('ayah:' + item.id + '#' + (idx + 1), { inReader: false }) : '') +
+    core.arHtml +
+    core.trHtml +
+    core.trnHtml +
+    core.tafsirHtml +
+    core.ecoHtml +
     '<div class="ayah-actions-row">' +
       playBtnHtml +
-      '<button type="button" class="ayah-copy-btn" onclick="copyAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Скопировать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-copy"/></svg>Скопировать</button>' +
-      '<button type="button" class="ayah-share-btn" onclick="shareAyah(\'' + escAttr(item.id) + '\',' + idx + ')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться аятом</button>' +
+      '<button type="button" class="ayah-copy-btn" onclick="copyAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Скопировать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-copy"/></svg>Копия</button>' +
+      '<button type="button" class="ayah-share-btn" onclick="shareAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Поделиться аятом ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
     '</div>' +
   '</div>';
 }
@@ -312,9 +339,33 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
   document.getElementById('quran-detail-title').textContent = item.type === 'surah' ? ('Сура ' + item.number + ' · ' + item.title) : item.title;
 
   var ayahs = parseAyahs(item);
-  var visibleCount = Math.min(ayahs.length, _quranDetailLimit);
-  var visibleAyahs = ayahs.slice(0, visibleCount);
-  var hasMore = ayahs.length > visibleCount;
+  var isSurah = item.type === 'surah';
+  var hasTargetAyah = (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0 && targetAyahIdx < ayahs.length);
+  var PREVIEW_COUNT = 3;
+  var visibleEntries = [];
+  var previewBannerHtml = '';
+
+  if (!isSurah || keepLimit) {
+    var visibleCountAll = Math.min(ayahs.length, _quranDetailLimit);
+    visibleEntries = ayahs.slice(0, visibleCountAll).map(function (a, i) { return { a: a, idx: i }; });
+  } else if (hasTargetAyah && targetAyahIdx >= PREVIEW_COUNT) {
+    visibleEntries = [{ a: ayahs[targetAyahIdx], idx: targetAyahIdx }];
+    previewBannerHtml =
+      '<div class="qd-preview-bar">' +
+        '<span>Показан выбранный аят ' + item.number + ':' + (targetAyahIdx + 1) + ' из ' + ayahs.length + '</span>' +
+        '<button type="button" class="btn secondary btn-inline" onclick="openRead(\'' + escAttr(item.id) + '\',' + targetAyahIdx + ')">Всю суру в Читателе</button>' +
+      '</div>';
+  } else {
+    var prevSlice = ayahs.slice(0, Math.min(ayahs.length, PREVIEW_COUNT));
+    visibleEntries = prevSlice.map(function (a, i) { return { a: a, idx: i }; });
+    if (ayahs.length > PREVIEW_COUNT) {
+      previewBannerHtml =
+        '<div class="qd-preview-bar">' +
+          '<span>Первые ' + PREVIEW_COUNT + ' аята для ознакомления · всего ' + ayahs.length + '</span>' +
+        '</div>';
+    }
+  }
+  var hasMore = (!isSurah || keepLimit) && ayahs.length > visibleEntries.length;
 
   var st = document.getElementById('quran-detail-star');
   if (st) {
@@ -331,9 +382,9 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
   }
 
   var jumpHtml = '';
-  if (ayahs.length >= 15) {
+  if (ayahs.length >= 15 && keepLimit) {
     jumpHtml = '<div class="ayah-jumper">' +
-      '<label for="qd-ayah-jump" class="aj-label">Перейти к аяту (1–' + ayahs.length + '):</label>' +
+      '<label for="qd-ayah-jump" class="aj-label">К аяту (1–' + ayahs.length + ')</label>' +
       '<input id="qd-ayah-jump" class="aj-input" type="number" min="1" max="' + ayahs.length + '" inputmode="numeric" placeholder="№" onkeydown="if(event.key===\'Enter\'){event.preventDefault();jumpQuranDetailAyah(this.value);}">' +
       '<button type="button" class="btn secondary btn-inline aj-btn" onclick="jumpQuranDetailAyah(document.getElementById(\'qd-ayah-jump\').value)">Перейти</button>' +
     '</div>';
@@ -374,6 +425,10 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
         '</div>' +
       '</div>'
     : '';
+  var readCtaLabel = isSurah ? ('Читать суру полностью (' + ayahs.length + ')') : 'Читать';
+  var footerReaderCtaHtml = (isSurah && !keepLimit && ayahs.length > visibleEntries.length)
+    ? '<button type="button" class="btn qd-continue-reader-btn" onclick="openRead(\'' + escAttr(item.id) + '\'' + (hasTargetAyah ? (',' + targetAyahIdx) : '') + ')"><svg class="ico ico-sm"><use href="#i-book"/></svg>Читать всю суру в Читателе (' + ayahs.length + ' аятов)</button>'
+    : '';
   el.innerHTML =
     '<div class="detail-hero">' +
       heroTopHtml +
@@ -382,7 +437,7 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     '</div>' +
     (item.note ? '<div class="note-box"><svg class="ico ico-sm note-box-ico"><use href="#i-lightbulb"/></svg><div class="note-box-body">' + _qNoteHtml + '</div></div>' : '') +
     '<div class="detail-actions">' +
-      '<button type="button" class="btn qd-primary-btn" onclick="openRead(\'' + escAttr(item.id) + '\'' + ((typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) ? (',' + targetAyahIdx) : '') + ')"><svg class="ico ico-sm"><use href="#i-book"/></svg>Читать</button>' +
+      '<button type="button" class="btn qd-primary-btn" onclick="openRead(\'' + escAttr(item.id) + '\'' + ((typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) ? (',' + targetAyahIdx) : '') + ')"><svg class="ico ico-sm"><use href="#i-book"/></svg>' + esc(readCtaLabel) + '</button>' +
       '<button type="button" class="btn secondary" onclick="openMemorize(\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>' +
       '<button type="button" class="btn secondary" onclick="openTajweedGuide()"><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
       '<button type="button" class="btn secondary" onclick="shareItem(\'quran\',\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
@@ -398,9 +453,11 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     '</button>' +
     bismillahHtml +
     jumpHtml +
+    previewBannerHtml +
     '<div class="spacer-sm"></div>' +
-    visibleAyahs.map(function (a, idx) { return _buildQuranDetailAyahHtml(item, a, idx); }).join('') +
-    (hasMore ? '<button type="button" class="show-all-btn" onclick="showMoreQuranDetailAyahs()">Показать ещё аяты (' + visibleCount + ' из ' + ayahs.length + ')</button>' : '') +
+    visibleEntries.map(function (entry) { return _buildQuranDetailAyahHtml(item, entry.a, entry.idx); }).join('') +
+    footerReaderCtaHtml +
+    (hasMore ? '<button type="button" class="show-all-btn" onclick="showMoreQuranDetailAyahs()">Показать ещё аяты (' + visibleEntries.length + ' из ' + ayahs.length + ')</button>' : '') +
     (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + _qLinkify(esc(item.source), true) + '</div></div>' : '') +
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection('quran:' + item.id, { title: 'Связи в Умной книге', inReader: false }) : '') +
     transcriptionNote();
@@ -413,7 +470,7 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     var splitAyah = (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) ? (targetAyahIdx + 1) : 1;
     if (!openQuranSplitTafsir(item.number, splitAyah)) {
       var foundSplit = false;
-      for (var sn = 1; sn <= Math.min(visibleCount, 20); sn++) {
+      for (var sn = 1; sn <= Math.min(ayahs.length, 20); sn++) {
         if (openQuranSplitTafsir(item.number, sn)) { foundSplit = true; break; }
       }
       if (!foundSplit && typeof closeQuranSplitTafsir === 'function') closeQuranSplitTafsir();

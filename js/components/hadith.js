@@ -108,21 +108,21 @@ function renderHadithList() {
           icon: '#i-scroll',
           title: 'Ничего не найдено',
           subtitle: 'Измените поисковый запрос или сбросьте выбранный фильтр.',
-          actionHtml: '<button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button>'
+          actionHtml: '<button type="button" class="btn secondary btn-inline" data-click=\'[["clearLibrarySearch"]]\'>Сбросить фильтр</button>'
         })
-      : '<div class="empty">Ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button></div>';
+      : '<div class="empty">Ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" data-click=\'[["clearLibrarySearch"]]\'>Сбросить фильтр</button></div>';
     return;
   }
 
   el.innerHTML = items.map(h => {
     const fav = isFavorite(h.id);
-    const star = `<button type="button" class="star-btn ${fav?'active':''}" aria-label="${fav?'Убрать из избранного':'Добавить в избранное'}: ${escAttr(h.title)}" onclick="starClick(event,'${escAttr(h.id)}','hadith')">${fav?'<svg class="ico"><use href="#i-star-filled"/></svg>':'<svg class="ico"><use href="#i-star"/></svg>'}</button>`;
+    const star = `<button type="button" class="star-btn ${fav?'active':''}" aria-label="${fav?'Убрать из избранного':'Добавить в избранное'}: ${escAttr(h.title)}" data-click="${escAttr(JSON.stringify(['@stop', ['starClick', { $: 'event' }, String(h.id), 'hadith']]))}">${fav?'<svg class="ico"><use href="#i-star-filled"/></svg>':'<svg class="ico"><use href="#i-star"/></svg>'}</button>`;
     const learnedMark = h.learned ? `<span class="c-learned-mark" title="Изучено" aria-label="Изучено"><svg class="ico ico-sm"><use href="#i-check"/></svg></span>` : '';
     const subHtml = h.subtitle ? `<div class="c-sub">${esc(h.subtitle)}</div>` : '';
     const arPrev = _hadithPreview(h.arabic, true);
     const trnPrev = _hadithPreview(h.translation, false);
     const arHtml = arPrev ? `<div class="c-ar ar-font" dir="rtl" lang="ar">${esc(arPrev)}</div>` : '';
-    return `<div class="content-card" data-anchor="hadith-card-${escAttr(h.id)}" role="button" tabindex="0" onclick="openHadith('${escAttr(h.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHadith('${escAttr(h.id)}')}">${star}${learnedMark}<div class="c-title">${esc(h.title)}</div>${subHtml}${arHtml}<div class="c-tr">${esc(trnPrev)}</div></div>`;
+    return `<div class="content-card" data-anchor="hadith-card-${escAttr(h.id)}" role="button" tabindex="0" data-click="${escAttr(JSON.stringify([['openHadith', String(h.id)]]))}">${star}${learnedMark}<div class="c-title">${esc(h.title)}</div>${subHtml}${arHtml}<div class="c-tr">${esc(trnPrev)}</div></div>`;
   }).join('');
 }
 
@@ -163,8 +163,8 @@ function openHadith(id, showOpts) {
       </div>
     </div>
     ${h.note ? `<div class="note-box"><svg class="ico ico-sm note-box-ico"><use href="#i-lightbulb"/></svg><div class="note-box-body">${noteContent}</div></div>` : ''}
-    <div class="detail-actions"><button type="button" class="btn" onclick="openMemorizeFor(getHadithById('${escAttr(h.id)}'))"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button><button type="button" class="btn secondary" onclick="copyLibraryItem('hadith','${escAttr(h.id)}')"><svg class="ico ico-sm"><use href="#i-copy"/></svg>Копировать</button><button type="button" class="btn secondary" onclick="shareItem('hadith','${escAttr(h.id)}')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button></div>
-    <button type="button" class="learned-toggle ${h.learned?'done':''}" onclick="toggleHadithLearned('${escAttr(h.id)}')">
+    <div class="detail-actions"><button type="button" class="btn" data-click="${escAttr(JSON.stringify([['openMemorizeById', 'hadith', String(h.id)]]))}"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button><button type="button" class="btn secondary" data-click="${escAttr(JSON.stringify([['copyLibraryItem', 'hadith', String(h.id)]]))}"><svg class="ico ico-sm"><use href="#i-copy"/></svg>Копировать</button><button type="button" class="btn secondary" data-click="${escAttr(JSON.stringify([['shareItem', 'hadith', String(h.id)]]))}"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button></div>
+    <button type="button" class="learned-toggle ${h.learned?'done':''}" data-click="${escAttr(JSON.stringify([['toggleHadithLearned', String(h.id)]]))}">
       <span class="lt-icon">${h.learned?'<svg class="ico ico-sm"><use href="#i-check"/></svg>':'<svg class="ico ico-sm"><use href="#i-book"/></svg>'}</span>
       <span class="lt-body"><span class="lt-title">${h.learned?'Изучено':'Отметить как изученный'}</span><span class="lt-sub">${h.learned?'Нажми, чтобы снять отметку':'Изучи хадис и отметь'}</span></span>
     </button>

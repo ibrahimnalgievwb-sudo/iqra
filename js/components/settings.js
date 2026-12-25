@@ -23,6 +23,8 @@ function openSettings() {
   var optAn = document.getElementById('opt-analytics');
   if (optAn) optAn.checked = state.settings.analytics !== false;
   document.querySelectorAll('#theme-seg button').forEach(b=>b.classList.toggle('active', b.dataset.themeOpt===state.settings.theme));
+  var curFont = (state.settings.arFont === 'uthmanic' || state.settings.arFont === 'amiri') ? state.settings.arFont : 'noto';
+  document.querySelectorAll('#font-seg button').forEach(b=>b.classList.toggle('active', b.dataset.fontOpt===curFont));
   document.querySelectorAll('#size-seg button').forEach(b=>b.classList.toggle('active', parseFloat(b.dataset.size)===state.settings.arSize));
   var curTr = state.settings.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev';
   document.querySelectorAll('#translator-seg button').forEach(b=>b.classList.toggle('active', b.dataset.translatorOpt===curTr));
@@ -68,71 +70,19 @@ function renderSettingsArchitecture() {
     citySel.value = matchedCity ? matchedCity.id : '';
   }
   if (typeof renderRetentionSettings === 'function') renderRetentionSettings();
+  var isDevMode = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
+  var uikitRow = document.getElementById('settings-uikit-row');
+  if (uikitRow) uikitRow.hidden = !isDevMode;
+
   var plansSlot = document.getElementById('plans-overview-slot');
   if (plansSlot && typeof IqraArchitecture !== 'undefined') {
     var freeCaps = IqraArchitecture.listCapabilities(IqraArchitecture.TIERS.FREE);
-    var plusCaps = IqraArchitecture.listCapabilities(IqraArchitecture.TIERS.IQRA_PLUS);
     var renderCapList = function (list) {
       return '<ul class="plan-cap-list">' + list.map(function (c) {
         return '<li class="plan-cap-item"><div class="pci-title">' + esc(c.title) + '</div><div class="pci-sub">' + esc(c.summary) + '</div></li>';
       }).join('') + '</ul>';
     };
-    var modules = (typeof IqraAccess !== 'undefined' && typeof IqraAccess.listModules === 'function')
-      ? IqraAccess.listModules()
-      : [
-          {
-            id: 'ACADEMY',
-            title: 'Академия Икра',
-            status: 'В разработке',
-            summary: 'Пошаговый курс арабского алфавита, махраджа букв и практики чтения с нуля.',
-            capabilityIds: ['arabic_tajweed_course']
-          },
-          {
-            id: 'HIFZ_PLANNER',
-            title: 'Тренажёр Хифза и Планировщик',
-            status: 'В разработке',
-            summary: 'Интервальное повторение аятов, личный ритм чтения и памятные даты Сунны.',
-            capabilityIds: ['hifz', 'planner', 'sunnah_fasts']
-          },
-          {
-            id: 'TAFSIR_JOURNAL',
-            title: 'Справочник аятов и Дневник',
-            status: 'В разработке',
-            summary: 'Тематический обзор историй пророков, личный дневник размышлений и расширенная аналитика.',
-            capabilityIds: ['prophets_encyclopedia', 'diary', 'extended_progress']
-          },
-          {
-            id: 'QADA_CLOUD',
-            title: 'Трекер Када и Облачный бэкап',
-            status: 'В разработке',
-            summary: 'Бережный календарь восполнения пропусков и резервное копирование между устройствами.',
-            capabilityIds: ['qada_tracker', 'cloud_sync']
-          }
-        ];
-    var capById = {};
-    plusCaps.forEach(function (c) { capById[c.id] = c; });
-    var renderedCapIds = {};
-    var moduleCardsHtml = modules.map(function (mod) {
-      var modCaps = (mod.capabilityIds || []).map(function (id) {
-        if (capById[id]) renderedCapIds[id] = true;
-        return capById[id];
-      }).filter(Boolean);
-      return '<div class="ipm-card" data-module="' + escAttr(mod.id) + '">' +
-        '<div class="ipm-head">' +
-          '<div class="ipm-title">' + esc(mod.title) + '</div>' +
-          '<span class="ipm-badge">' + esc(mod.status || 'В разработке') + '</span>' +
-        '</div>' +
-        '<div class="ipm-desc">' + esc(mod.summary) + '</div>' +
-        (modCaps.length
-          ? '<ul class="ipm-caps">' + modCaps.map(function (c) {
-              return '<li class="ipm-cap"><div class="ipm-cap-title">' + esc(c.title) + '</div><div class="ipm-cap-sub">' + esc(c.summary) + '</div></li>';
-            }).join('') + '</ul>'
-          : '') +
-      '</div>';
-    }).join('');
-    var extraPlusCaps = plusCaps.filter(function (c) { return !renderedCapIds[c.id]; });
 
-    var isDevMode = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
     var devStatusHtml = isDevMode
       ? '<div class="dev-status-bar" role="status">' +
           '<div><strong>Режим разработчика активен</strong><div class="sub">Счётчики аналитики исключены</div></div>' +
@@ -143,18 +93,11 @@ function renderSettingsArchitecture() {
     plansSlot.innerHTML =
       '<div class="plan-block">' +
         '<div class="plan-head"><div class="plan-name">Бесплатно навсегда</div><span class="plan-status plan-status--active">Активно</span></div>' +
-        '<div class="plan-desc">Священный Коран, таджвид, тафсиры, хадисы, дуа, тасбих и Умная книга остаются полностью бесплатными и работают офлайн.</div>' +
+        '<div class="plan-desc">Священный Коран, таджвид, тафсиры, хадисы, дуа, тасбих и Умная книга полностью бесплатны, без рекламы и работают офлайн.</div>' +
         renderCapList(freeCaps) +
-      '</div>' +
-      '<div class="plan-block plan-block--future">' +
-        '<div class="plan-head"><div class="plan-name">Икра+ (готовится)</div><span class="plan-status">В разработке</span></div>' +
-        '<div class="plan-desc">4 опциональных модуля обучения, хифза, дневника, трекера Када и облачного бэкапа. Базовое ядро и чтение Корана с таджвидом навсегда остаются бесплатными.</div>' +
-        '<div class="ipm-grid">' + moduleCardsHtml + '</div>' +
-        (extraPlusCaps.length ? renderCapList(extraPlusCaps) : '') +
         '<div class="plan-access-bar">' +
-          '<button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-iqra-plus-btn" data-click=\'[["openIqraPlusModal"]]\'>Подробнее об Икра+ и тарифах</button>' +
-          '<button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-access-code-btn" data-click=\'[["openAccessCodeSheet"]]\'>У меня есть код</button>' +
           '<button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-terms-btn" data-click=\'[["openTermsDraftModal"]]\'>Условия и данные</button>' +
+          '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["openSourcesTransparencyModal"]]\'>Источники и проверки</button>' +
         '</div>' +
         devStatusHtml +
       '</div>';
@@ -750,6 +693,30 @@ function applyTheme() {
   }
 }
 function setTheme(t){ state.settings.theme=t; save(); applyTheme(); }
+function applyArFont(f) {
+  var raw = f || (typeof state !== 'undefined' && state && state.settings && state.settings.arFont) || 'noto';
+  var val = (raw === 'uthmanic' || raw === 'amiri') ? raw : 'noto';
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.setAttribute('data-ar-font', val);
+  }
+  if (typeof document !== 'undefined') {
+    document.querySelectorAll('#font-seg button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.fontOpt === val);
+    });
+    document.querySelectorAll('#onboarding [data-ob-font]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.obFont === val);
+    });
+  }
+  return val;
+}
+function setArFont(f) {
+  var val = applyArFont(f);
+  if (typeof state !== 'undefined' && state && state.settings) {
+    state.settings.arFont = val;
+    save();
+  }
+  return val;
+}
 function setArSize(s) { state.settings.arSize=parseFloat(s); save(); document.documentElement.style.setProperty('--ar-scale',s); document.querySelectorAll('#size-seg button').forEach(b=>b.classList.toggle('active',parseFloat(b.dataset.size)===parseFloat(s))); }
 var _autoThemeMediaBound = false;
 function _bindAutoThemeMediaListener() {
@@ -888,6 +855,7 @@ function sanitizeSettings(raw) {
   out.quranTranslator = src.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev';
   out.audioReciter = ['ar.alafasy', 'ar.husary', 'ar.minshawi'].indexOf(src.audioReciter) >= 0 ? src.audioReciter : 'ar.alafasy';
   out.audioPauseSec = [0, 3, 5].indexOf(Number(src.audioPauseSec)) >= 0 ? Number(src.audioPauseSec) : 0;
+  out.arFont = ['noto', 'uthmanic', 'amiri'].indexOf(src.arFont) >= 0 ? src.arFont : (base.arFont || 'noto');
   out.arSize = num(src.arSize, 0.8, 1.6, base.arSize);
   out.dailyGoal = Math.floor(num(src.dailyGoal, 0, 1000000, base.dailyGoal));
   ['autoNext', 'wakeLock', 'vibrate', 'goalNotify', 'badgeNotify'].forEach(function (k) { out[k] = bool(src[k], base[k]); });
@@ -1180,6 +1148,7 @@ function _applyValidatedBackup(validated, opts) {
   saveNow();
   if (typeof load === 'function') state = load();
   if (typeof applyTheme === 'function') applyTheme();
+  if (typeof applyArFont === 'function' && state && state.settings) applyArFont(state.settings.arFont);
   if (typeof setArSize === 'function' && state && state.settings) setArSize(state.settings.arSize);
   if (typeof renderDashboard === 'function') renderDashboard();
   if (typeof renderTasbih === 'function') renderTasbih();
@@ -1244,7 +1213,7 @@ async function resetAll() {
       'iqra_last_tasbih',
       'iqra_install_dismissed',
       'iqra_tajweed_cache',
-      'iqra_sync_remote_stub'
+      'iqra_local_sync_snapshot'
     ];
     knownKeys.forEach(function (k) { try { store.removeItem(k); } catch (e) {} });
     var allKeys = (typeof store.keys === 'function') ? store.keys() : [];
@@ -1649,6 +1618,13 @@ function filterSettingsRows(q) {
           return;
         }
       }
+      if (item.id === 'settings-uikit-row') {
+        var devOn = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
+        if (!devOn) {
+          item.hidden = true;
+          return;
+        }
+      }
       if (titleMatch) {
         item.hidden = false;
         anyItemMatch = true;
@@ -1798,199 +1774,6 @@ function openPlatformCapabilitiesModal() {
   );
 }
 
-function openQiblaDraftModal() {
-  if (typeof showModal !== 'function') return;
-  var qiblaDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('qibla');
-  if (!qiblaDraftOn) {
-    showModal(
-      '<div class="modal-head">' +
-        '<div>' +
-          '<div class="modal-kicker">Черновик · ожидает фикх-аудит</div>' +
-          '<h2 class="modal-title">Направление Киблы</h2>' +
-        '</div>' +
-        '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
-      '</div>' +
-      '<div class="modal-body-pad">' +
-        '<div class="qibla-draft-box">' +
-          '<p>Функция расчёта направления Киблы скрыта в черновиках до завершения фикх-аудита и проверки точности датчиков по местности.</p>' +
-          '<p class="hc-note">Для точного определения направления ориентируйтесь по местным ориентирам и мечети.</p>' +
-        '</div>' +
-        '<button type="button" class="btn" data-click=\'[["closeModal"]]\'>Понятно</button>' +
-      '</div>',
-      { variant: 'sheet' }
-    );
-    return;
-  }
-  var prefs = (state && state.settings && state.settings.prayerPrefs) || {};
-  var res = (typeof IqraQibla !== 'undefined' && IqraQibla.isValidCoords(prefs.lat, prefs.lng))
-    ? {
-        bearing: IqraQibla.computeQiblaBearing(prefs.lat, prefs.lng),
-        distanceKm: IqraQibla.computeDistanceKm(prefs.lat, prefs.lng),
-        guide: IqraQibla.getCalibrationGuide()
-      }
-    : null;
-  showModal(
-    '<div class="modal-head">' +
-      '<div>' +
-        '<div class="modal-kicker">Предварительный расчёт</div>' +
-        '<h2 class="modal-title">Азимут Киблы</h2>' +
-      '</div>' +
-      '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
-    '</div>' +
-    '<div class="modal-body-pad">' +
-      (res && res.bearing != null
-        ? '<p class="qibla-azimuth-val">' + res.bearing + '° (' + esc(IqraQibla.getCardinalRu(res.bearing)) + ') · ' + res.distanceKm + ' км до Мекки</p>'
-        : '<p class="hc-note">Выберите город в настройках для расчёта азимута.</p>') +
-      '<button type="button" class="btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
-    '</div>',
-    { variant: 'sheet' }
-  );
-}
-
-function openAccessCodeSheet() {
-  if (typeof showModal !== 'function') return;
-  var installId = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.getInstallId === 'function')
-    ? IqraDevAccess.getInstallId()
-    : '';
-  showModal(
-    '<div class="modal-head">' +
-      '<div>' +
-        '<div class="modal-kicker">Дополнительный доступ</div>' +
-        '<h2 class="modal-title">У меня есть код</h2>' +
-      '</div>' +
-      '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
-    '</div>' +
-    '<div class="modal-body-pad access-code-form">' +
-      '<p class="hc-note">Введите 24-символьный код формата 6 групп по 4 знака, выданный владельцем проекта. Регулярное чтение Корана и базовый функционал навсегда бесплатны и не требуют кода.</p>' +
-      '<div class="field">' +
-        '<label for="iqra-access-code-input">Служебный код доступа</label>' +
-        '<input id="iqra-access-code-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">' +
-      '</div>' +
-      (installId
-        ? '<div class="hc-note">Локальный код установки (случайный идентификатор без привязки к устройству): <span>' + esc(installId) + '</span></div>'
-        : '') +
-      '<div id="iqra-access-code-status" class="cloud-vault-status" role="status" aria-live="polite"></div>' +
-      '<div class="shs-actions">' +
-        '<button type="button" class="btn" id="iqra-access-code-submit" data-click=\'[["submitAccessCode"]]\'>Проверить формат кода</button>' +
-        '<button type="button" class="btn secondary" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
-      '</div>' +
-    '</div>',
-    { variant: 'sheet' }
-  );
-}
-
-function submitAccessCode() {
-  var inp = document.getElementById('iqra-access-code-input');
-  var statusEl = document.getElementById('iqra-access-code-status');
-  var raw = inp ? inp.value : '';
-  var check = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.validateAccessCodeSyntax === 'function')
-    ? IqraDevAccess.validateAccessCodeSyntax(raw)
-    : { valid: false, reason: 'unavailable' };
-  if (inp && check.formatted) {
-    inp.value = check.formatted;
-  }
-  if (!check.valid) {
-    var errMsg = check.reason === 'empty'
-      ? 'Введите код доступа из 24 символов.'
-      : (check.reason === 'format'
-        ? 'Ожидается 24 символа в формате 6 групп по 4 знака (без 0, O, I, l, 1).'
-        : 'Модуль проверки недоступен.');
-    if (statusEl) {
-      statusEl.textContent = errMsg;
-      statusEl.classList.remove('is-success');
-      statusEl.classList.add('is-error');
-    }
-    return;
-  }
-  if (statusEl) {
-    statusEl.textContent = 'Формат кода верный. Серверная проверка кодов готовится; локальный доступ без подтверждения сервера не выдаётся.';
-    statusEl.classList.remove('is-error');
-    statusEl.classList.add('is-success');
-  }
-}
-
-function openIqraPlusModal() {
-  var ent = typeof IqraEntitlements !== 'undefined' ? IqraEntitlements : null;
-  var copy = ent ? ent.COPY : {
-    title: 'Икра+ — инструменты для вашего личного пути',
-    subtitle: 'Коран, тафсир, хадисы и дуа остаются бесплатными навсегда. «Икра+» — это инструменты, которые помогают учить, планировать и записывать',
-    trialNote: '14 дней бесплатно. Без карты. Само не продлится',
-    grantOffer: 'Если сейчас тяжело оплатить, напишите — мы откроем доступ на 3 месяца без вопросов',
-    salesPendingNotice: 'Продажи и оплата на данном этапе ещё не запущены: модуль проходит фикх-аудит и серверную подготовку.'
-  };
-  var tools = ent ? ent.TOOL_ITEMS : [];
-  var tiers = ent ? ent.PLAN_TIERS : [];
-  var faqs = ent ? ent.FAQ_ITEMS : [];
-
-  if (ent && typeof ent.trackMonetizationEvent === 'function') {
-    ent.trackMonetizationEvent('premium_view');
-  }
-
-  var toolsHtml = tools.map(function (t) {
-    return '<div class="ip-tool-card">' +
-      '<div class="ip-tool-head">' +
-        '<strong>' + esc(t.title) + '</strong>' +
-        '<span class="ipm-badge">' + esc(t.status) + '</span>' +
-      '</div>' +
-      '<div class="ip-tool-desc">' + esc(t.description) + '</div>' +
-    '</div>';
-  }).join('');
-
-  var tiersHtml = tiers.map(function (p) {
-    return '<div class="ip-tier-card' + (p.recommended ? ' is-recommended' : '') + '">' +
-      '<div class="ip-tier-head">' +
-        '<span class="ip-tier-title">' + esc(p.title) + '</span>' +
-        (p.recommended ? '<span class="ip-tier-tag">рекомендуем</span>' : '') +
-      '</div>' +
-      '<div class="ip-tier-price">' + esc(p.priceLabel) + '</div>' +
-      '<div class="ip-tier-period">' + esc(p.periodLabel) + '</div>' +
-    '</div>';
-  }).join('');
-
-  var faqHtml = faqs.map(function (item) {
-    return '<details class="ip-faq-item">' +
-      '<summary class="ip-faq-q">' + esc(item.q) + '</summary>' +
-      '<div class="ip-faq-a">' + esc(item.a) + '</div>' +
-    '</details>';
-  }).join('');
-
-  var html =
-    '<div class="sm-top">' +
-      '<div class="sm-drag" aria-hidden="true"></div>' +
-      '<button type="button" class="sm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
-    '</div>' +
-    '<div class="er-scroll iqra-plus-scroll">' +
-      '<div class="ip-banner-badge">В разработке · Продажи не открыты</div>' +
-      '<h2 class="er-title" id="iqra-plus-title">' + esc(copy.title) + '</h2>' +
-      '<p class="er-sub">' + esc(copy.subtitle) + '</p>' +
-      '<div class="ip-notice-box" role="note">' + esc(copy.salesPendingNotice) + '</div>' +
-      '<h3 class="ip-sec-heading">Инструменты «Икра+»</h3>' +
-      '<div class="ip-tools-list">' + toolsHtml + '</div>' +
-      '<h3 class="ip-sec-heading">Планируемые тарифы (информационно)</h3>' +
-      '<div class="ip-tiers-grid">' + tiersHtml + '</div>' +
-      '<label class="ip-autorenew-preview">' +
-        '<input type="checkbox" disabled aria-disabled="true">' +
-        '<span>Продлевать автоматически (по умолчанию выключено; отключается в один тап)</span>' +
-      '</label>' +
-      '<div class="ip-trial-note">' + esc(copy.trialNote) + '</div>' +
-      '<div class="ip-grant-box">' +
-        '<strong>Помощь с оплатой</strong>' +
-        '<div>' + esc(copy.grantOffer) + '</div>' +
-      '</div>' +
-      '<h3 class="ip-sec-heading">Частые вопросы</h3>' +
-      '<div class="ip-faq-list">' + faqHtml + '</div>' +
-    '</div>' +
-    '<div class="sm-actions">' +
-      '<button type="button" class="btn secondary sm-action-btn" id="ip-open-code-btn" data-click=\'[["closeModal"],["openAccessCodeSheet"]]\'>У меня есть код</button>' +
-      '<button type="button" class="btn secondary sm-action-btn" id="ip-open-terms-btn" data-click=\'[["closeModal"],["openTermsDraftModal"]]\'>Условия и данные</button>' +
-      '<button type="button" class="btn sm-close-btn" id="ip-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
-    '</div>';
-
-  if (typeof showModal === 'function') {
-    showModal(html, { className: 'modal sources-modal iqra-plus-modal', labelId: 'iqra-plus-title' });
-  }
-}
-
 function openTermsDraftModal() {
   var html =
     '<div class="sm-top">' +
@@ -1998,22 +1781,19 @@ function openTermsDraftModal() {
       '<button type="button" class="sm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
     '</div>' +
     '<div class="er-scroll">' +
-      '<div class="ip-banner-badge">Подготовка к запуску · Оферта до первой продажи</div>' +
-      '<h2 class="er-title" id="terms-draft-title">Условия, возврат и защита данных</h2>' +
-      '<p class="er-sub">До открытия приёма платежей публичная оферта, порядок возвратов и реквизиты владельца находятся в юридической подготовке. Ниже зафиксированы технические гарантии приложения:</p>' +
+      '<h2 class="er-title" id="terms-draft-title">Условия использования и защита данных</h2>' +
+      '<p class="er-sub">Приложение работает как полностью бесплатный и автономный инструмент для чтения и изучения Корана, зикра, дуа и хадисов.</p>' +
       '<div class="sources-modal-list">' +
         '<div class="sources-modal-item"><b>Религиозное содержание — бесплатно навсегда</b><span>Текст Корана, переводы смыслов, тафсир Ибн Касира, хадисы, дуа и базовый тасбих не ограничиваются и не требуют оплаты.</span></div>' +
-        '<div class="sources-modal-item"><b>Ваши данные принадлежат вам</b><span>Закладки, дневник и история практики после окончания любого тарифа не удаляются и не блокируются; экспорт JSON/CSV открыт всегда.</span></div>' +
-        '<div class="sources-modal-item"><b>Прозрачное продление (376-ФЗ)</b><span>Автопродление никогда не предвыбирается по умолчанию; цена и дата продления показываются до оплаты, отмена выполняется в один тап.</span></div>' +
-        '<div class="sources-modal-item"><b>Приватность без ПДн</b><span>Текущая версия приложения работает без обязательной регистрации, карт и рекламных трекеров.</span></div>' +
+        '<div class="sources-modal-item"><b>Ваши данные принадлежат вам</b><span>Закладки, личные заметки и история практики хранятся локально на устройстве; экспорт JSON/CSV и зашифрованная резервная копия (E2EE) открыты всегда.</span></div>' +
+        '<div class="sources-modal-item"><b>Приватность без ПДн и рекламы</b><span>Приложение работает без обязательной регистрации, банковских карт и рекламных трекеров.</span></div>' +
       '</div>' +
-      '<div class="settings-sub-actions ip-terms-links">' +
+      '<div class="settings-sub-actions">' +
         '<a class="btn secondary btn-inline" href="./privacy.html">Политика конфиденциальности</a>' +
         '<button type="button" class="btn secondary btn-inline" data-click=\'[["closeModal"],["openSourcesTransparencyModal"]]\'>Источники и проверки</button>' +
       '</div>' +
     '</div>' +
     '<div class="sm-actions">' +
-      '<button type="button" class="btn secondary sm-action-btn" data-click=\'[["closeModal"],["openIqraPlusModal"]]\'>К «Икра+»</button>' +
       '<button type="button" class="btn sm-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
     '</div>';
 
@@ -2262,10 +2042,6 @@ window.requestPermissionWithExplainer = requestPermissionWithExplainer;
 window.syncAppBadge = syncAppBadge;
 window.setBadgeNotifyPref = setBadgeNotifyPref;
 window.openPlatformCapabilitiesModal = openPlatformCapabilitiesModal;
-window.openQiblaDraftModal = openQiblaDraftModal;
-window.openAccessCodeSheet = openAccessCodeSheet;
-window.submitAccessCode = submitAccessCode;
-window.openIqraPlusModal = openIqraPlusModal;
 window.openTermsDraftModal = openTermsDraftModal;
 function toggleE2eeSecretVisibility() {
   var inp = document.getElementById('e2ee-secret-input');

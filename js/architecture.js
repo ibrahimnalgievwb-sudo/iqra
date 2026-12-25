@@ -449,7 +449,7 @@
       };
     },
     createLocalAdapter: function (storageApi, storageKey) {
-      var key = storageKey || 'iqra_sync_remote_stub';
+      var key = storageKey || 'iqra_local_sync_snapshot';
       return {
         id: 'local_snapshot',
         available: true,

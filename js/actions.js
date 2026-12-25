@@ -16,7 +16,7 @@
     'updatePreview', 'stepTarget', 'saveForm', 'deleteCurrent',
     'debouncedRenderQuranList', 'detailStarClick', 'setProgTab', 'setPathMode',
     'debouncedRenderPath', 'clearPathSearch', 'setPathTypeFilter', 'setLibraryTab',
-    'setTheme', 'setArSize', 'setDailyGoal',
+    'setTheme', 'setArFont', 'setArSize', 'setDailyGoal',
     'setSmartReminderEnabled', 'setSmartReminderNotify', 'setSmartReminderCategory',
     'setSmartReminderQuiet', 'unmuteSmartRemindersToday',
     'addReminder', 'setReminderPreset', 'testReminderNotification',
@@ -25,7 +25,7 @@
     'scrollToTopRead', 'readPrevSurah', 'readNextSurah', 'closeMemorize',
     'memPrev', 'memNext', 'debouncedRenderGlobalSearch', 'closeSearch',
     'setSearchFilter', 'closeModal', 'finishOnboarding', 'setOnboardingTheme',
-    'setOnboardingSize', 'prevOnboarding', 'nextOnboarding', 'installPWA',
+    'setOnboardingFont', 'setOnboardingSize', 'prevOnboarding', 'nextOnboarding', 'installPWA',
     'dismissInstall', 'runTajweedDiagnostics', 'copyDebugOutput',
     'testScreenTajweed', 'dashQuoteTap', 'openWidgetsModal',
     'cycleSmartReminder', 'dismissSmartReminderToday', 'openTafsirReader', 'setTafsirReaderScale',
@@ -56,9 +56,8 @@
     'selectHelpCategory', 'filterHelpCenter', 'openHelpArticle', 'startOnboarding',
     'setPrayerCityPreset', 'setRetentionPref', 'toggleAllReminders',
     'unmuteAllRetentionRules', 'exportRemindersIcs', 'openPrayerTimesModal', 'openReminderLogModal',
-    'setBadgeNotifyPref', 'openPlatformCapabilitiesModal', 'openQiblaDraftModal',
-    'openAccessCodeSheet', 'submitAccessCode', 'disableDeveloperMode',
-    'openIqraPlusModal', 'openTermsDraftModal', 'openInstallGuideModal',
+    'setBadgeNotifyPref', 'openPlatformCapabilitiesModal',
+    'disableDeveloperMode', 'openTermsDraftModal', 'openInstallGuideModal',
     'openEncryptedBackupModal', 'generateVaultRecoveryKeyUI', 'copyVaultRecoveryKeyUI',
     'exportEncryptedBackup', 'importEncryptedBackupFile', 'toggleE2eeSecretVisibility',
     'applyPreset', 'applyCustomCounterTarget', 'revealMemorize', 'deleteReminder',
@@ -80,7 +79,15 @@
     'markKhatmPageDone', 'toggleKhatmUdhr', 'openMutashabihatModal', 'toggleSabaqWeakWord', 'shareSabaqToTeacher',
     'openGuidedAdhkarModal', 'switchHisnCategory', 'tapHisnStep', 'prevHisnStep', 'nextHisnStep',
     'toggleAdabSilence', 'toggleAdabCurtain', 'toggleAdabEink', 'openAdabInfoModal',
-    'jumpTafsirAsbabTab', 'toggleReaderToolsPanel', 'jumpToSettingsGroup'
+    'jumpTafsirAsbabTab', 'toggleReaderToolsPanel', 'jumpToSettingsGroup',
+    'openPathFilter', 'starClick', 'openDua', 'openHadith', 'shareItem',
+    'toggleDuaLearned', 'toggleHadithLearned', 'openNight', 'toggleNightChecklist',
+    'tapFatimaNightTasbih', 'resetFatimaNightTasbih', 'memorizeFromNight', 'openRead',
+    'executeSmartAction', 'refreshQuote', 'dismissReturnBanner',
+    'acceptHabitSuggestion', 'dismissHabitSuggestion', 'openCounter',
+    'copyToClipboard', 'openMemorizeById',
+    'openTajweedGuide', 'scrollSurahTocSection', 'appendReadAyahBatch', 'toggleAyahMoreActions',
+    'setPathTag', 'togglePathChip', 'togglePathShowAll'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

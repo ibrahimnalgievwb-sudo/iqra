@@ -68,31 +68,31 @@ function renderDuaList() {
           icon: '#i-dua',
           title: 'Ничего не найдено',
           subtitle: 'Измените поисковый запрос или сбросьте выбранный фильтр.',
-          actionHtml: '<button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button>'
+          actionHtml: '<button type="button" class="btn secondary btn-inline" data-click=\'[["clearLibrarySearch"]]\'>Сбросить фильтр</button>'
         })
-      : '<div class="empty">Ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" onclick="clearLibrarySearch()">Сбросить фильтр</button></div>';
+      : '<div class="empty">Ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" data-click=\'[["clearLibrarySearch"]]\'>Сбросить фильтр</button></div>';
     return;
   }
 
   const adhkarNotice = (!q && (_duaFilter === 'all' || _duaFilter === 'protection'))
     ? `<div class="adhkar-status-card">
         <div class="adhkar-status-head"><svg class="ico ico-sm"><use href="#i-misbaha"/></svg><strong>Утренние и вечерние азкары</strong></div>
-        <div class="adhkar-status-desc">Проверенные зикры для ежедневного поминания со счётчиком и источниками доступны в разделе «Тасбих».</div>
+        <div class="adhkar-status-desc">Утро, вечер и после намаза — со счётчиком и источниками.</div>
         <div class="adhkar-status-actions">
           <button type="button" class="btn primary btn-inline" data-click='[["openGuidedAdhkarModal","morning"]]'>Пошаговые азкары</button>
-          <button type="button" class="btn secondary btn-inline" data-click='[["switchTab","tasbih"]]'>Открыть тасбих</button>
+          <button type="button" class="btn secondary btn-inline" data-click='[["switchTab","tasbih"]]'>Тасбих</button>
         </div>
       </div>`
     : '';
   el.innerHTML = adhkarNotice + items.map(d => {
     const fav = isFavorite(d.id);
-    const star = `<button type="button" class="star-btn ${fav?'active':''}" aria-label="${fav?'Убрать из избранного':'Добавить в избранное'}: ${escAttr(d.title)}" onclick="starClick(event,'${escAttr(d.id)}','dua')">${fav?'<svg class="ico"><use href="#i-star-filled"/></svg>':'<svg class="ico"><use href="#i-star"/></svg>'}</button>`;
+    const star = `<button type="button" class="star-btn ${fav?'active':''}" aria-label="${fav?'Убрать из избранного':'Добавить в избранное'}: ${escAttr(d.title)}" data-click="${escAttr(JSON.stringify(['@stop', ['starClick', { $: 'event' }, String(d.id), 'dua']]))}">${fav?'<svg class="ico"><use href="#i-star-filled"/></svg>':'<svg class="ico"><use href="#i-star"/></svg>'}</button>`;
     const learnedMark = d.learned ? `<span class="c-learned-mark" title="Выучено" aria-label="Выучено"><svg class="ico ico-sm"><use href="#i-check"/></svg></span>` : '';
     const subHtml = d.subtitle ? `<div class="c-sub">${esc(d.subtitle)}</div>` : '';
     const arPrev = _duaPreview(d.arabic, true);
     const trnPrev = _duaPreview(d.translation, false);
     const arHtml = arPrev ? `<div class="c-ar ar-font" dir="rtl" lang="ar">${esc(arPrev)}</div>` : '';
-    return `<div class="content-card" data-anchor="dua-card-${escAttr(d.id)}" role="button" tabindex="0" onclick="openDua('${escAttr(d.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDua('${escAttr(d.id)}')}">${star}${learnedMark}<div class="c-title">${esc(d.title)}</div>${subHtml}${arHtml}<div class="c-tr">${esc(trnPrev)}</div></div>`;
+    return `<div class="content-card" data-anchor="dua-card-${escAttr(d.id)}" role="button" tabindex="0" data-click="${escAttr(JSON.stringify([['openDua', String(d.id)]]))}">${star}${learnedMark}<div class="c-title">${esc(d.title)}</div>${subHtml}${arHtml}<div class="c-tr">${esc(trnPrev)}</div></div>`;
   }).join('');
 }
 
@@ -134,8 +134,8 @@ function openDua(id, showOpts) {
       </div>
     </div>
     ${d.note ? `<div class="note-box"><svg class="ico ico-sm note-box-ico"><use href="#i-lightbulb"/></svg><div class="note-box-body">${noteContent}</div></div>` : ''}
-    <div class="detail-actions">${isGuide || (d.title && d.title.toLowerCase().includes('рукья')) ? '' : `<button type="button" class="btn" onclick="openMemorizeFor(getDuaById('${escAttr(d.id)}'))"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>`}<button type="button" class="btn secondary" onclick="copyLibraryItem('dua','${escAttr(d.id)}')"><svg class="ico ico-sm"><use href="#i-copy"/></svg>Копировать</button><button type="button" class="btn secondary" onclick="shareItem('dua','${escAttr(d.id)}')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button></div>
-    <button type="button" class="learned-toggle ${d.learned?'done':''}" onclick="toggleDuaLearned('${escAttr(d.id)}')">
+    <div class="detail-actions">${isGuide || (d.title && d.title.toLowerCase().includes('рукья')) ? '' : `<button type="button" class="btn" data-click="${escAttr(JSON.stringify([['openMemorizeById', 'dua', String(d.id)]]))}"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>`}<button type="button" class="btn secondary" data-click="${escAttr(JSON.stringify([['copyLibraryItem', 'dua', String(d.id)]]))}"><svg class="ico ico-sm"><use href="#i-copy"/></svg>Копировать</button><button type="button" class="btn secondary" data-click="${escAttr(JSON.stringify([['shareItem', 'dua', String(d.id)]]))}"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button></div>
+    <button type="button" class="learned-toggle ${d.learned?'done':''}" data-click="${escAttr(JSON.stringify([['toggleDuaLearned', String(d.id)]]))}">
       <span class="lt-icon">${d.learned?'<svg class="ico ico-sm"><use href="#i-check"/></svg>':'<svg class="ico ico-sm"><use href="#i-book"/></svg>'}</span>
       <span class="lt-body"><span class="lt-title">${d.learned?'Выучено':'Отметить как выучено'}</span><span class="lt-sub">${d.learned?'Нажми, чтобы снять отметку':'Изучи дуа и отметь'}</span></span>
     </button>

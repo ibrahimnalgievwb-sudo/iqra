@@ -988,7 +988,7 @@ function openDay(key) {
         '<div class="modal-kicker">' + escapeHtml(formatHijri(new Date(+y, +m - 1, +d))) + '</div>' +
         '<h2 class="modal-title">' + escapeHtml(d) + '.' + escapeHtml(m) + '.' + escapeHtml(y) + '</h2>' +
       '</div>' +
-      '<button type="button" class="modal-x" onclick="closeModal()" aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+      '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
     '</div>' +
     '<div class="modal-body-pad">';
   if (!entry || !entry.total) {
@@ -1001,7 +1001,7 @@ function openDay(key) {
     }
     html += '<div class="modal-total"><span>Всего</span><span class="num">' + escapeHtml(entry.total) + '</span></div>';
   }
-  html += '<button type="button" class="btn secondary" onclick="closeModal()">Закрыть</button></div>';
+  html += '<button type="button" class="btn secondary" data-click=\'[["closeModal"]]\'>Закрыть</button></div>';
   showModal(html, { variant: 'sheet' });
 }
 
@@ -1579,9 +1579,9 @@ function showDebugResult(text) {
     ov.appendChild(pre);
     var actions = document.createElement('div');
     actions.id = 'debug-actions';
-    actions.innerHTML = '<button class="btn secondary" onclick="copyDebugOutput()">Скопировать</button>' +
-      '<button class="btn" onclick="runTajweedDiagnostics()">Запустить</button>' +
-      '<button class="btn secondary" onclick="document.getElementById(\'debug-overlay\').classList.remove(\'active\')">Закрыть</button>';
+    actions.innerHTML = '<button class="btn secondary" data-click=\'[["copyDebugOutput"]]\'>Скопировать</button>' +
+      '<button class="btn" data-click=\'[["runTajweedDiagnostics"]]\'>Запустить</button>' +
+      '<button class="btn secondary" data-click=\'[["@removeClass","debug-overlay","active"]]\'>Закрыть</button>';
     ov.appendChild(actions);
     document.body.appendChild(ov);
   }
@@ -1825,6 +1825,7 @@ function initApp() {
       save();
     }
     applyTheme();
+    if (typeof applyArFont === 'function') applyArFont(state.settings.arFont);
     setArSize(state.settings.arSize);
     renderPresets();
     renderDashboard();
@@ -2086,6 +2087,97 @@ function openAppDiagnostics() {
   return _diagLoadPromise;
 }
 window.openAppDiagnostics = openAppDiagnostics;
+
+var _helpCenterLoadPromise = null;
+function _ensureHelpCenterLoaded() {
+  if (typeof window !== 'undefined' && window.IqraHelp && typeof window.IqraHelp.openHelpCenter === 'function') {
+    return Promise.resolve(true);
+  }
+  if (_helpCenterLoadPromise) return _helpCenterLoadPromise;
+  _helpCenterLoadPromise = _loadOptionalScript('./js/components/help-center.js')
+    .then(function () {
+      _helpCenterLoadPromise = null;
+      return !!(window.IqraHelp && typeof window.IqraHelp.openHelpCenter === 'function');
+    })
+    .catch(function (err) {
+      _helpCenterLoadPromise = null;
+      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить Экскурсию по Икра', 3000);
+      if (typeof console !== 'undefined' && console.warn) console.warn('[HelpCenter]', err && err.message);
+      return false;
+    });
+  return _helpCenterLoadPromise;
+}
+function openHelpCenter(opts) {
+  if (window.IqraHelp && typeof window.IqraHelp.openHelpCenter === 'function') {
+    return window.IqraHelp.openHelpCenter(opts);
+  }
+  return _ensureHelpCenterLoaded().then(function (ok) {
+    return ok && window.IqraHelp ? window.IqraHelp.openHelpCenter(opts) : false;
+  });
+}
+function openHelpArticle(articleId) {
+  if (window.IqraHelp && typeof window.IqraHelp.openHelpArticle === 'function') {
+    return window.IqraHelp.openHelpArticle(articleId);
+  }
+  return _ensureHelpCenterLoaded().then(function (ok) {
+    return ok && window.IqraHelp ? window.IqraHelp.openHelpArticle(articleId) : false;
+  });
+}
+function openScreenHelpSheet(screenKey) {
+  if (window.IqraHelp && typeof window.IqraHelp.openScreenHelpSheet === 'function') {
+    return window.IqraHelp.openScreenHelpSheet(screenKey);
+  }
+  return _ensureHelpCenterLoaded().then(function (ok) {
+    return ok && window.IqraHelp ? window.IqraHelp.openScreenHelpSheet(screenKey) : false;
+  });
+}
+function openWhatsNewModal(opts) {
+  if (window.IqraHelp && typeof window.IqraHelp.openWhatsNewModal === 'function') {
+    return window.IqraHelp.openWhatsNewModal(opts);
+  }
+  return _ensureHelpCenterLoaded().then(function (ok) {
+    return ok && window.IqraHelp ? window.IqraHelp.openWhatsNewModal(opts) : false;
+  });
+}
+function selectHelpCategory(cat) {
+  if (window.IqraHelp && typeof window.IqraHelp.selectHelpCategory === 'function') {
+    return window.IqraHelp.selectHelpCategory(cat);
+  }
+  return _ensureHelpCenterLoaded().then(function (ok) {
+    return ok && window.IqraHelp ? window.IqraHelp.selectHelpCategory(cat) : false;
+  });
+}
+function filterHelpCenter(q) {
+  if (window.IqraHelp && typeof window.IqraHelp.filterHelpCenter === 'function') {
+    return window.IqraHelp.filterHelpCenter(q);
+  }
+  return _ensureHelpCenterLoaded().then(function (ok) {
+    return ok && window.IqraHelp ? window.IqraHelp.filterHelpCenter(q) : false;
+  });
+}
+function maybeShowWhatsNewOnBoot() {
+  if (window.IqraHelp && typeof window.IqraHelp.maybeShowWhatsNewOnBoot === 'function') {
+    return window.IqraHelp.maybeShowWhatsNewOnBoot();
+  }
+  return _ensureHelpCenterLoaded().then(function (ok) {
+    return ok && window.IqraHelp ? window.IqraHelp.maybeShowWhatsNewOnBoot() : false;
+  });
+}
+window.openHelpCenter = openHelpCenter;
+window.openHelpArticle = openHelpArticle;
+window.openScreenHelpSheet = openScreenHelpSheet;
+window.openWhatsNewModal = openWhatsNewModal;
+window.selectHelpCategory = selectHelpCategory;
+window.filterHelpCenter = filterHelpCenter;
+window.maybeShowWhatsNewOnBoot = maybeShowWhatsNewOnBoot;
+
+function openMemorizeById(kind, id) {
+  var item = null;
+  if (kind === 'dua' && typeof getDuaById === 'function') item = getDuaById(id);
+  else if (kind === 'hadith' && typeof getHadithById === 'function') item = getHadithById(id);
+  if (item && typeof openMemorizeFor === 'function') openMemorizeFor(item);
+}
+window.openMemorizeById = openMemorizeById;
 
 function _promptCorruptedRecoveryIfNeeded() {
   if (!window.__iqraCorruptedRecovery) return;

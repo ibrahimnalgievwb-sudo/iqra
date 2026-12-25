@@ -778,6 +778,7 @@
         if (!matches || !matches.length) return;
         var row = blk.querySelector('.ayah-actions-row');
         if (!row || row.querySelector('.mut-badge-btn')) return;
+        var host = row.querySelector('.ayah-more-actions') || row;
         var parts = vk.split(':');
         if (parts.length !== 2) return;
         var btn = document.createElement('button');
@@ -785,7 +786,8 @@
         btn.className = 'ayah-copy-btn mut-badge-btn';
         btn.setAttribute('data-click', JSON.stringify([['openMutashabihatModal', Number(parts[0]), Number(parts[1])]]));
         btn.textContent = 'Схожие (' + matches.length + ')';
-        row.appendChild(btn);
+        host.appendChild(btn);
+        if (typeof window._syncAyahMoreBadge === 'function') window._syncAyahMoreBadge(blk);
       });
       return true;
     });

@@ -17,11 +17,17 @@ function startOnboarding() {
   if (typeof trackScreenView === 'function') trackScreenView('onboarding');
   renderOnboarding();
   const curTheme = (state && state.settings && state.settings.theme) ? state.settings.theme : 'auto';
+  const curArFont = (state && state.settings && state.settings.arFont) ? state.settings.arFont : 'noto';
   const curArSize = (state && state.settings && state.settings.arSize) ? state.settings.arSize : 1;
-  const themeBtn = ob.querySelector('[data-ob-theme="' + curTheme + '"]');
-  if (themeBtn) themeBtn.classList.add('active');
-  const sizeBtn = ob.querySelector('[data-ob-size="' + curArSize + '"]');
-  if (sizeBtn) sizeBtn.classList.add('active');
+  ob.querySelectorAll('[data-ob-theme]').forEach(function (b) {
+    b.classList.toggle('active', b.dataset.obTheme === curTheme);
+  });
+  ob.querySelectorAll('[data-ob-font]').forEach(function (b) {
+    b.classList.toggle('active', b.dataset.obFont === curArFont);
+  });
+  ob.querySelectorAll('[data-ob-size]').forEach(function (b) {
+    b.classList.toggle('active', parseFloat(b.dataset.obSize) === parseFloat(curArSize));
+  });
 }
 function renderOnboarding() {
   document.querySelectorAll('#onboarding .ob-slide').forEach(function(s) {
@@ -48,6 +54,12 @@ function setOnboardingTheme(t) {
     b.classList.toggle('active', b.dataset.obTheme === t);
   });
 }
+function setOnboardingFont(f) {
+  var next = (typeof setArFont === 'function') ? setArFont(f) : f;
+  document.querySelectorAll('#onboarding [data-ob-font]').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.obFont === next);
+  });
+}
 function setOnboardingSize(s) {
   setArSize(s);
   document.querySelectorAll('#onboarding [data-ob-size]').forEach(function(b) {
@@ -57,11 +69,14 @@ function setOnboardingSize(s) {
 function finishOnboarding() {
   const ob = document.getElementById('onboarding');
   if (ob) ob.classList.remove('active');
+  if (typeof window !== 'undefined') window.__iqraJustFinishedOnboarding = true;
   if (!state) return;
   if (!state.migrations) state.migrations = {};
   state.migrations.onboarded = true;
-  if (state.settings && typeof IqraHelp !== 'undefined' && IqraHelp.WHATS_NEW_VERSION) {
-    state.settings.seenWhatsNewVersion = IqraHelp.WHATS_NEW_VERSION;
+  if (state.settings) {
+    state.settings.seenWhatsNewVersion = (typeof IqraHelp !== 'undefined' && IqraHelp.WHATS_NEW_VERSION)
+      ? IqraHelp.WHATS_NEW_VERSION
+      : '__onboarded_current__';
   }
   saveNow();
   if (typeof renderScreenGuideSlot === 'function') renderScreenGuideSlot('dashboard');

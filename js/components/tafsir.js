@@ -253,7 +253,7 @@ function _buildTafsirTabbedHtml(tafsir, surah, ayah, mode) {
       'aria-controls="' + idPrefix + 'panel_' + t.key + '" ' +
       'data-tab-target="' + t.key + '" ' +
       'class="tafsir-tab' + (active ? ' is-active' : '') + '" ' +
-      'onclick="toggleTafsirTab(this,event)">' + esc(t.label) + '</button>';
+      'data-click=\'[["toggleTafsirTab",{"$":"el"},{"$":"event"}]]\'>' + esc(t.label) + '</button>';
   }).join('');
 
   var tabPanels = tabs.map(function (t, i) {
@@ -274,10 +274,10 @@ function _buildTafsirTabbedHtml(tafsir, surah, ayah, mode) {
 /* Сводка «Справка» + «Открыть крупно» + источник — нижняя строка карточки тафсира */
 function tafsirFootHtml(sourceLine, scholarId, surah, ayah) {
   var openReaderBtn = (surah && ayah)
-    ? '<button type="button" onclick="event.preventDefault();event.stopPropagation();openTafsirReader(' + Number(surah) + ',' + Number(ayah) + ')" class="btn secondary tafsir-read-btn">' +
+    ? '<button type="button" data-click=\'["@prevent","@stop",["openTafsirReader",' + Number(surah) + ',' + Number(ayah) + ']]\' class="btn secondary tafsir-read-btn">' +
         '<svg class="ico ico-sm"><use href="#i-eye"/></svg> На весь экран' +
       '</button>' +
-      '<button type="button" onclick="event.preventDefault();event.stopPropagation();openQuranSplitTafsir(' + Number(surah) + ',' + Number(ayah) + ')" class="btn secondary qd-split-toggle-btn">' +
+      '<button type="button" data-click=\'["@prevent","@stop",["openQuranSplitTafsir",' + Number(surah) + ',' + Number(ayah) + ']]\' class="btn secondary qd-split-toggle-btn">' +
         '<svg class="ico ico-sm"><use href="#i-book"/></svg> Тафсир' +
       '</button>'
     : '';
@@ -285,7 +285,7 @@ function tafsirFootHtml(sourceLine, scholarId, surah, ayah) {
     '<div class="tafsir-source">' + esc(sourceLine) + '</div>' +
     '<div class="tafsir-foot-actions">' +
       openReaderBtn +
-      '<button type="button" onclick="event.preventDefault();event.stopPropagation();openScholarInfo(\'' + escAttr(scholarId) + '\')" class="btn secondary tafsir-info-btn">' +
+      '<button type="button" data-click="' + escAttr(JSON.stringify(['@prevent', '@stop', ['openScholarInfo', String(scholarId)]])) + '" class="btn secondary tafsir-info-btn">' +
         '<svg class="ico ico-sm"><use href="#i-info"/></svg> Справка' +
       '</button>' +
     '</div>' +
@@ -521,10 +521,10 @@ function openTafsirReader(surah, ayah) {
     : '';
 
   var prevBtn = neighbors.prev
-    ? '<button type="button" class="btn secondary tr-nav-btn" onclick="openTafsirReader(' + neighbors.prev.surah + ',' + neighbors.prev.ayah + ')"><svg class="ico ico-sm"><use href="#i-arrow-left"/></svg>Аят ' + neighbors.prev.surah + ':' + neighbors.prev.ayah + '</button>'
+    ? '<button type="button" class="btn secondary tr-nav-btn" data-click=\'[["openTafsirReader",' + neighbors.prev.surah + ',' + neighbors.prev.ayah + ']]\'><svg class="ico ico-sm"><use href="#i-arrow-left"/></svg>Аят ' + neighbors.prev.surah + ':' + neighbors.prev.ayah + '</button>'
     : '<span></span>';
   var nextBtn = neighbors.next
-    ? '<button type="button" class="btn secondary tr-nav-btn" onclick="openTafsirReader(' + neighbors.next.surah + ',' + neighbors.next.ayah + ')">Аят ' + neighbors.next.surah + ':' + neighbors.next.ayah + '<svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>'
+    ? '<button type="button" class="btn secondary tr-nav-btn" data-click=\'[["openTafsirReader",' + neighbors.next.surah + ',' + neighbors.next.ayah + ']]\'>Аят ' + neighbors.next.surah + ':' + neighbors.next.ayah + '<svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>'
     : '<span></span>';
 
   var kickerText = 'Тафсир · ' + sNum + ':' + aNum + (surahTotalAyahs > 0 ? (' · аят ' + aNum + ' из ' + surahTotalAyahs) : '');
@@ -543,11 +543,11 @@ function openTafsirReader(surah, ayah) {
       '</div>' +
       '<div class="tr-head-controls">' +
         '<div class="tr-scale-seg" role="group" aria-label="Размер шрифта тафсира">' +
-          '<button type="button" class="tr-scale-btn" onclick="setTafsirReaderScale(-1,' + sNum + ',' + aNum + ')" aria-label="Уменьшить шрифт">A-</button>' +
+          '<button type="button" class="tr-scale-btn" data-click=\'[["setTafsirReaderScale",-1,' + sNum + ',' + aNum + ']]\' aria-label="Уменьшить шрифт">A-</button>' +
           '<span class="tr-scale-val">' + Math.round(_tafsirReaderScale * 100) + '%</span>' +
-          '<button type="button" class="tr-scale-btn" onclick="setTafsirReaderScale(1,' + sNum + ',' + aNum + ')" aria-label="Увеличить шрифт">A+</button>' +
+          '<button type="button" class="tr-scale-btn" data-click=\'[["setTafsirReaderScale",1,' + sNum + ',' + aNum + ']]\' aria-label="Увеличить шрифт">A+</button>' +
         '</div>' +
-        '<button type="button" class="sm-close" aria-label="Закрыть" onclick="closeModal()"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+        '<button type="button" class="sm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
       '</div>' +
     '</div>' +
     '<div class="tr-scroll" id="tr-scroll">' +
@@ -562,15 +562,15 @@ function openTafsirReader(surah, ayah) {
       '<div class="tr-source-box">' +
         '<div class="tr-source-line">' + esc(sourceLine) + '</div>' +
         '<div class="tr-source-actions">' +
-          '<button type="button" class="btn secondary btn-inline tr-scholar-btn" onclick="openScholarInfo(\'' + escAttr(scholarId) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка об издании</button>' +
-          '<button type="button" class="btn secondary btn-inline tr-copy-btn" onclick="copyTafsirReader(' + sNum + ',' + aNum + ')"><svg class="ico ico-sm"><use href="#i-copy"/></svg> Скопировать тафсир</button>' +
+          '<button type="button" class="btn secondary btn-inline tr-scholar-btn" data-click=\'[["openScholarInfo","' + escAttr(scholarId) + '"]]\'><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка об издании</button>' +
+          '<button type="button" class="btn secondary btn-inline tr-copy-btn" data-click=\'[["copyTafsirReader",' + sNum + ',' + aNum + ']]\'><svg class="ico ico-sm"><use href="#i-copy"/></svg> Скопировать тафсир</button>' +
           '<button type="button" class="btn secondary btn-inline tr-error-btn" data-click=\'[["openTextErrorReport",' + sNum + ',' + aNum + ',"tafsir"]]\'>Сообщить об ошибке</button>' +
         '</div>' +
       '</div>' +
     '</div>' +
     '<div class="tr-nav-row">' +
       prevBtn +
-      '<button type="button" class="btn secondary tr-close-btn" onclick="closeModal()">Закрыть</button>' +
+      '<button type="button" class="btn secondary tr-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
       nextBtn +
     '</div>';
 
@@ -716,8 +716,8 @@ function openQuranSplitTafsir(surah, ayah) {
       '<div class="tafsir-foot-actions">' +
         (isPlaceholderSplit
           ? '<button type="button" class="btn secondary" data-click=\'[["openSourcesTransparencyModal"]]\'><svg class="ico ico-sm"><use href="#i-info"/></svg> Источники</button>'
-          : '<button type="button" class="btn secondary" onclick="openTafsirReader(' + sNum + ',' + aNum + ')"><svg class="ico ico-sm"><use href="#i-eye"/></svg> На весь экран</button>' +
-            '<button type="button" class="btn secondary" onclick="openScholarInfo(\'' + escAttr(scholarId) + '\')"><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка</button>') +
+          : '<button type="button" class="btn secondary" data-click=\'[["openTafsirReader",' + sNum + ',' + aNum + ']]\'><svg class="ico ico-sm"><use href="#i-eye"/></svg> На весь экран</button>' +
+            '<button type="button" class="btn secondary" data-click="' + escAttr(JSON.stringify([['openScholarInfo', String(scholarId)]])) + '"><svg class="ico ico-sm"><use href="#i-info"/></svg> Справка</button>') +
       '</div>' +
     '</div>';
 

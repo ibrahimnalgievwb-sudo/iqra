@@ -73,7 +73,7 @@ function renderDashSmartReminder() {
   slot.style.display = 'block';
   var canCycle = eligible.length > 1;
   var secBtn = (scenario.secondaryLabel && scenario.secondaryAction)
-    ? '<button type="button" class="btn secondary btn-inline src-action-btn" onclick="executeSmartAction(\'' + escAttr(scenario.secondaryAction.type) + '\',\'' + escAttr(scenario.secondaryAction.id) + '\')">' + esc(scenario.secondaryLabel) + '</button>'
+    ? '<button type="button" class="btn secondary btn-inline src-action-btn" data-click="' + escAttr(JSON.stringify([['executeSmartAction', String(scenario.secondaryAction.type), String(scenario.secondaryAction.id)]])) + '">' + esc(scenario.secondaryLabel) + '</button>'
     : '';
   var _dashLinkify = (typeof IqraScholars !== 'undefined' && typeof IqraScholars.linkifyScholars === 'function')
     ? function (h) {
@@ -91,7 +91,7 @@ function renderDashSmartReminder() {
       '<div class="src-head">' +
         '<div class="src-meta">' + esc(scenario.kicker) + '</div>' +
         '<div class="src-head-actions">' +
-          (canCycle ? '<button type="button" class="icon-btn ghost src-icon-btn" onclick="cycleSmartReminder()" aria-label="Следующее напоминание"><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg></button>' : '') +
+          (canCycle ? '<button type="button" class="icon-btn ghost src-icon-btn" data-click=\'[["cycleSmartReminder"]]\' aria-label="Следующее напоминание"><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg></button>' : '') +
         '</div>' +
       '</div>' +
       '<div class="src-title">' + esc(scenario.title) + '</div>' +
@@ -99,9 +99,9 @@ function renderDashSmartReminder() {
       '<div class="src-hadith">' + _dashHadithHtml + '</div>' +
       '<div class="src-source">' + _dashLinkify(esc(scenario.source)) + '</div>' +
       '<div class="src-actions">' +
-        '<button type="button" class="btn secondary btn-inline src-action-btn src-action-primary" onclick="executeSmartAction(\'' + escAttr(scenario.action.type) + '\',\'' + escAttr(scenario.action.id) + '\')">' + esc(scenario.actionLabel) + '<svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>' +
+        '<button type="button" class="btn secondary btn-inline src-action-btn src-action-primary" data-click="' + escAttr(JSON.stringify([['executeSmartAction', String(scenario.action.type), String(scenario.action.id)]])) + '">' + esc(scenario.actionLabel) + '<svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>' +
         secBtn +
-        '<button type="button" class="src-dismiss-btn" onclick="dismissSmartReminderToday()">Скрыть на сегодня</button>' +
+        '<button type="button" class="src-dismiss-btn" data-click=\'[["dismissSmartReminderToday"]]\'>Скрыть на сегодня</button>' +
       '</div>' +
     '</aside>';
 }
@@ -174,7 +174,7 @@ function renderDashSpiritual() {
       <div class="sc-tr-alyaq">${esc(trText)}</div>
       <div class="sc-trn-alyaq">${esc(trnText)}</div>
       
-      <button class="btn secondary btn-inline" onclick="openRead('q96')">
+      <button class="btn secondary btn-inline" data-click='[["openRead","q96"]]'>
         <svg class="ico ico-sm"><use href="#i-book"/></svg>
         Читать суру полностью
       </button>
@@ -207,7 +207,7 @@ function renderDashboard() {
         contSub = typeof formatSurahSubtitle === 'function' ? formatSurahSubtitle(q) : (q.subtitle || '');
       }
     }
-    contEl.innerHTML = `<button type="button" class="continue-card continue-card-btn" onclick="openRead('${escAttr(contId)}')"><div class="cc-top-row"><span class="cc-label">${esc(contLabel)}</span>${contNameAr ? `<span class="cc-ar ar-font" dir="rtl" lang="ar">${esc(contNameAr)}</span>` : ''}</div><div class="cc-title">${esc(contTitle)}</div><div class="cc-cta-row"><span class="cc-cta-btn"><span>Продолжить</span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>${contSub ? `<span class="cc-sub">${esc(contSub)}</span>` : ''}</div></button>`;
+    contEl.innerHTML = `<button type="button" class="continue-card continue-card-btn" data-click="${escAttr(JSON.stringify([['openRead', String(contId)]]))}"><div class="cc-top-row"><span class="cc-label">${esc(contLabel)}</span>${contNameAr ? `<span class="cc-ar ar-font" dir="rtl" lang="ar">${esc(contNameAr)}</span>` : ''}</div><div class="cc-title">${esc(contTitle)}</div><div class="cc-cta-row"><span class="cc-cta-btn"><span>Продолжить</span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>${contSub ? `<span class="cc-sub">${esc(contSub)}</span>` : ''}</div></button>`;
   }
 
   renderDashReturnBanner();
@@ -224,7 +224,7 @@ function renderDashboard() {
       quoteTrHtml = IqraScholars.formatSacredTermsHtml(quoteTrHtml);
     }
     qEl.innerHTML =
-      '<div class="dq-head"><span class="dq-badge">' + esc(_dashQuote.badge) + '</span><div class="dq-actions"><button type="button" class="icon-btn ghost dq-refresh-btn" onclick="event.stopPropagation();refreshQuote()" aria-label="Другая цитата"><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg></button><span class="dq-arrow"><svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></span></div></div>' +
+      '<div class="dq-head"><span class="dq-badge">' + esc(_dashQuote.badge) + '</span><div class="dq-actions"><button type="button" class="icon-btn ghost dq-refresh-btn" data-click=\'["@stop",["refreshQuote"]]\' aria-label="Другая цитата"><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg></button><span class="dq-arrow"><svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></span></div></div>' +
       '<div class="dq-title">' + esc(_dashQuote.title) + '</div>' +
       (_dashQuote.ar ? '<div class="dq-ar ar-font" dir="rtl" lang="ar">' + esc(_dashQuote.ar) + '</div>' : '') +
       (_dashQuote.tr ? '<div class="dq-tr">' + quoteTrHtml + '</div>' : '');
@@ -338,6 +338,10 @@ function renderDashTodayCard() {
     plannerEnabled: false
   });
 
+  var hasHeroContinue = !!(document.getElementById('dash-continue-block') && document.getElementById('dash-continue-block').innerHTML.trim());
+  if (hasHeroContinue) {
+    rows = rows.filter(function (row) { return row.id !== 'continue'; });
+  }
   if (!rows.length) {
     slot.innerHTML = '';
     slot.hidden = true;
@@ -352,7 +356,7 @@ function renderDashTodayCard() {
       '</div>' +
       '<div class="dt-list">' +
         rows.map(function (row) {
-          return '<button type="button" class="dt-row' + (row.primary ? ' is-primary' : '') + '" onclick="executeSmartAction(\'' + escAttr(row.actionType) + '\',\'' + escAttr(row.actionId || '') + '\')">' +
+          return '<button type="button" class="dt-row' + (row.primary ? ' is-primary' : '') + '" data-click="' + escAttr(JSON.stringify([['executeSmartAction', String(row.actionType), String(row.actionId || '')]])) + '">' +
             '<span class="dt-ico" aria-hidden="true"><svg class="ico ico-sm"><use href="#' + escAttr(row.icon) + '"/></svg></span>' +
             '<span class="dt-body"><span class="dt-lbl">' + esc(row.label) + '</span><span class="dt-val">' + esc(row.value) + '</span></span>' +
             '<span class="dt-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="#i-chevron-right"/></svg></span>' +
@@ -417,8 +421,8 @@ function renderDashReturnBanner() {
         '<div class="dsb-sub">' + esc(prompt.subtitle) + '</div>' +
       '</div>' +
       '<div class="dsb-actions">' +
-        '<button type="button" class="btn secondary btn-inline" onclick="executeSmartAction(\'' + escAttr(prompt.actionType) + '\',\'' + escAttr(prompt.actionId) + '\')">Продолжить</button>' +
-        '<button type="button" class="icon-btn ghost" onclick="dismissReturnBanner()" aria-label="Скрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['executeSmartAction', String(prompt.actionType), String(prompt.actionId)]])) + '">Продолжить</button>' +
+        '<button type="button" class="icon-btn ghost" data-click=\'[["dismissReturnBanner"]]\' aria-label="Скрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
       '</div>' +
     '</aside>';
 }
@@ -476,8 +480,8 @@ function renderDashHabitSuggestion() {
         '<div class="dsb-sub">' + esc(sug.text) + '</div>' +
       '</div>' +
       '<div class="dsb-actions">' +
-        '<button type="button" class="btn secondary btn-inline" onclick="acceptHabitSuggestion(\'' + escAttr(sug.hhmm) + '\')">Напомнить</button>' +
-        '<button type="button" class="btn secondary btn-inline" onclick="dismissHabitSuggestion()">Не нужно</button>' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['acceptHabitSuggestion', String(sug.hhmm)]])) + '">Напомнить</button>' +
+        '<button type="button" class="btn secondary btn-inline" data-click=\'[["dismissHabitSuggestion"]]\'>Не нужно</button>' +
       '</div>' +
     '</aside>';
 }

@@ -43,7 +43,7 @@ function renderScreenGuideSlot(screenKey) {
       '</li>';
     }).join('');
     slot.innerHTML =
-      '<aside class="screen-guide-card path-intro-card" aria-label="Как пользоваться разделом Путь">' +
+      '<aside class="screen-guide-card path-intro-card' + (forced ? '' : ' is-compact') + '" aria-label="Как пользоваться разделом Путь">' +
         '<div class="sgc-head">' +
           '<div class="sgc-title-wrap">' +
             '<svg class="ico ico-sm sgc-ico"><use href="#i-compass"/></svg>' +
@@ -54,7 +54,10 @@ function renderScreenGuideSlot(screenKey) {
           '</button>' +
         '</div>' +
         '<div class="sgc-title">' + esc(cfg.title) + '</div>' +
-        '<ol class="path-intro-steps">' + steps + '</ol>' +
+        '<details class="path-intro-details"' + (forced ? ' open' : '') + '>' +
+          '<summary class="path-intro-summary">Показать 3 шага</summary>' +
+          '<ol class="path-intro-steps">' + steps + '</ol>' +
+        '</details>' +
         '<div class="sgc-foot">' +
           '<button type="button" class="btn secondary btn-inline" data-click=\'[["openPathIntroSheet"]]\'>Подробнее</button>' +
           '<button type="button" class="btn secondary btn-inline sgc-ok" data-click=\'[["dismissScreenGuide","path"]]\'>Понятно</button>' +

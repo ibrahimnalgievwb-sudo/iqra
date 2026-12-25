@@ -233,6 +233,7 @@ details.tajweed-legend .tl-title { margin-bottom: 0; }
 details.tajweed-legend[open] .tl-title { margin-bottom: 0; }
 details.tajweed-legend .tl-items { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
 .tajweed-legend .tl-item { align-items: flex-start; line-height: 1.4; }
+.tajweed-legend .tl-item-btn { min-height: var(--tap-min); padding: 10px 12px; align-items: center; border-radius: 10px; }
 .tajweed-legend .tl-item i { flex: none; margin-top: 4px; }
 .tajweed-legend .tl-item i[class*="tajweed-"] { background: currentColor; }
 .tajweed-legend .tl-note { margin-top: 12px; font-size: var(--fs-xs); line-height: 1.5; color: var(--muted); }

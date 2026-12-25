@@ -42,7 +42,7 @@ function _scholarNotice(text) {
     '<div class="sm-notice-avatar"><svg class="ico ico-lg"><use href="#i-info"/></svg></div>' +
     '<h2 class="sm-notice-title">Справка</h2>' +
     '<p class="sm-notice-text">' + esc(text) + '</p>' +
-    '<button type="button" class="btn secondary sm-close-btn" onclick="closeModal()">Закрыть</button>';
+    '<button type="button" class="btn secondary sm-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>';
   modalBg.setAttribute('aria-hidden', 'false');
   modalBg.classList.add('active');
 }
@@ -132,13 +132,13 @@ window.openScholarInfo = function(scholarId) {
     : '';
 
   var openInPathBtn = (!isProphet && typeof openPathFilter === 'function')
-    ? '<button type="button" class="btn secondary sm-action-btn" onclick="closeModal({skipHistoryBack:true});openPathFilter(\'scholar\',\'' + escAttr(person.id) + '\')"><svg class="ico ico-sm"><use href="#i-compass"/></svg>Материалы в Умной книге</button>'
+    ? '<button type="button" class="btn secondary sm-action-btn" data-click="' + escAttr(JSON.stringify([['closeModal', { skipHistoryBack: true }], ['openPathFilter', 'scholar', String(person.id)]])) + '"><svg class="ico ico-sm"><use href="#i-compass"/></svg>Материалы в Умной книге</button>'
     : '';
 
   modalContent.innerHTML =
     '<div class="sm-top">' +
       '<div class="sm-drag"></div>' +
-      '<button type="button" class="sm-close" aria-label="Закрыть" onclick="closeModal()"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+      '<button type="button" class="sm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
     '</div>' +
     '<div class="sm-hero">' +
       '<div class="sm-avatar"><svg class="ico ico-lg"><use href="' + iconUse + '"/></svg></div>' +
@@ -157,7 +157,7 @@ window.openScholarInfo = function(scholarId) {
     '</div>' +
     '<div class="sm-actions">' +
       openInPathBtn +
-      '<button type="button" class="btn secondary sm-close-btn" onclick="closeModal()">Закрыть</button>' +
+      '<button type="button" class="btn secondary sm-close-btn" data-click=\'[["closeModal"]]\'>Закрыть</button>' +
     '</div>';
 
   modalContent.setAttribute('role', 'dialog');

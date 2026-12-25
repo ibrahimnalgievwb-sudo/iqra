@@ -35,12 +35,11 @@
 <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
 <link rel="preconnect" href="https://cloud.umami.is" crossorigin>
-<link rel="preload" href="./assets/fonts/amiri-quran-full.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="./assets/fonts/amiri-quran-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/noto-naskh-arabic-v44-arabic_latin-regular.woff2" as="font" type="font/woff2" crossorigin>
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = 'a4379fcae116';
+  window.IQRA_BUILD_HASH = '30c9bd68404d';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -66,8 +65,19 @@
     document.documentElement.style.colorScheme = (theme === 'dark' || theme === 'mono') ? 'dark' : 'light';
     var mTc = document.querySelector('meta[name="theme-color"]');
     if (mTc) mTc.setAttribute('content', tc);
+    var arFont = 'noto';
+    if (raw) {
+      try {
+        var d2 = JSON.parse(raw);
+        if (d2 && d2.settings && (d2.settings.arFont === 'noto' || d2.settings.arFont === 'uthmanic' || d2.settings.arFont === 'amiri')) {
+          arFont = d2.settings.arFont;
+        }
+      } catch(e) {}
+    }
+    document.documentElement.setAttribute('data-ar-font', arFont);
   } catch(e) {
     document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('data-ar-font', 'noto');
     document.documentElement.style.backgroundColor = '#F7F5EF';
     document.documentElement.style.colorScheme = 'light';
   }
@@ -382,7 +392,7 @@
 </div>
 
 <div class="screen" id="screen-quran">
-  <div class="header"><h1>Коран</h1><div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","quran"]]' aria-label="Справка по разделу Коран"><svg class="ico"><use href="#i-help"/></svg></button><button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div></div>
+  <div class="header"><h1>Коран</h1><div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","quran"]]' aria-label="Справка по разделу Коран"><svg class="ico"><use href="#i-help"/></svg></button></div></div>
   <div style="padding:0 16px;">
     <div id="guide-slot-quran"></div>
   </div>
@@ -584,6 +594,17 @@
         </div>
       </div>
       <div class="setting-row setting-col">
+        <div>
+          <div class="lbl">Арабский шрифт</div>
+          <div class="sub">По умолчанию — легко читаемый простой насх; доступны мусхаф (Усмани) и классика (Амири)</div>
+        </div>
+        <div class="seg" id="font-seg" role="group" aria-label="Выбор арабского шрифта">
+          <button type="button" data-font-opt="noto" data-click='[["setArFont","noto"]]'>Простой (Noto)</button>
+          <button type="button" data-font-opt="uthmanic" data-click='[["setArFont","uthmanic"]]'>Мусхаф (Усмани)</button>
+          <button type="button" data-font-opt="amiri" data-click='[["setArFont","amiri"]]'>Классика (Амири)</button>
+        </div>
+      </div>
+      <div class="setting-row setting-col">
         <div class="lbl">Размер арабского текста</div>
         <div class="seg" id="size-seg" role="group" aria-label="Выбор размера арабского текста">
           <button type="button" data-size="0.85" data-click='[["setArSize",0.85]]'>Мелкий</button>
@@ -591,7 +612,7 @@
           <button type="button" data-size="1.2" data-click='[["setArSize",1.2]]'>Крупный</button>
           <button type="button" data-size="1.45" data-click='[["setArSize",1.45]]'>Очень крупный</button>
         </div>
-        <div class="ar-size-preview"><span class="ar ar-font" id="ar-preview" dir="rtl" lang="ar">سُبْحَانَ اللَّهِ</span></div>
+        <div class="ar-size-preview"><span class="ar ar-font" id="ar-preview" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span></div>
       </div>
       <div class="setting-row">
         <div>
@@ -660,14 +681,13 @@
           <button type="button" class="btn secondary btn-inline settings-inline-btn" id="open-prayer-times-btn" hidden data-click='[["openPrayerTimesModal"]]'>Расписание на сегодня</button>
         </div>
       </div>
-      <div class="setting-row setting-col">
+      <div class="setting-row setting-col" data-draft="prayer-times" hidden>
         <label class="lbl" for="prayer-method-select">Метод расчёта времени молитвы</label>
         <select id="prayer-method-select" class="prayer-select" data-change='[["setPrayerPref","method",{"$":"value"}]]'></select>
       </div>
-      <div class="setting-row setting-col">
+      <div class="setting-row setting-col" data-draft="prayer-times" hidden>
         <label class="lbl" for="prayer-madhhab-select">Мазхаб для времени Аср</label>
         <select id="prayer-madhhab-select" class="prayer-select" data-change='[["setPrayerPref","asrMadhhab",{"$":"value"}]]'></select>
-        <div class="sub">Предпочтения сохраняются заранее; расчёт времени намаза и уведомления находятся в черновиках до завершения фикх-аудита и уточнения по местности.</div>
       </div>
       <div class="setting-row" data-draft="prayer-times" hidden>
         <div>
@@ -902,7 +922,7 @@
       <details class="settings-tech-details" id="settings-tech-details">
         <summary class="settings-tech-summary">
           <span class="sts-title">Сервисные инструменты и диагностика</span>
-          <span class="sts-hint">PWA, устройство, отчёты, UI Kit</span>
+          <span class="sts-hint">PWA, устройство, диагностика</span>
         </summary>
         <div class="settings-tech-body">
           <div class="setting-row">
@@ -933,9 +953,9 @@
             </div>
             <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-app-diag-btn" data-click='[["openAppDiagnostics"]]'>Открыть</button>
           </div>
-          <div class="setting-row">
+          <div class="setting-row" id="settings-uikit-row" hidden>
             <div>
-              <div class="lbl">Дизайн-система (UI Kit · P1)</div>
+              <div class="lbl">Дизайн-система (UI Kit · для разработки)</div>
               <div class="sub">Витрина токенов, тем и компонентов (#/ui-kit)</div>
             </div>
             <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-uikit-btn" data-click='[["openUiKit"]]'>Открыть</button>
@@ -1047,9 +1067,19 @@
   <button class="ob-skip" data-click='[["finishOnboarding"]]'>Пропустить</button>
   <div class="ob-body">
     <div class="ob-slide active" data-slide="0">
-      <img src="./assets/icons/logo.svg" alt="Iqra" style="width:112px;height:112px;border-radius:24px;margin-bottom:24px;display:block;margin-left:auto;margin-right:auto;">
+      <img src="./assets/icons/logo.svg" alt="Iqra" class="ob-logo-hero">
       <h1 class="ob-title">Ас-саляму ‘алейкум!</h1>
       <p class="ob-text">Это <b>Iqra</b> — ваше приложение для Корана, зикра и заучивания.</p>
+      <div class="ob-font-picker" role="group" aria-label="Выбор арабского шрифта">
+        <div class="ob-font-lbl">Арабский шрифт для чтения</div>
+        <div class="ob-ar-preview ob-font-sample ar-font" id="ob-font-preview" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+        <div class="ob-options ob-options--compact">
+          <button type="button" class="ob-option active" data-ob-font="noto" data-click='[["setOnboardingFont","noto"]]'>Простой (Noto)</button>
+          <button type="button" class="ob-option" data-ob-font="uthmanic" data-click='[["setOnboardingFont","uthmanic"]]'>Мусхаф (Усмани)</button>
+          <button type="button" class="ob-option" data-ob-font="amiri" data-click='[["setOnboardingFont","amiri"]]'>Классика (Амири)</button>
+        </div>
+        <div class="ob-font-hint">По умолчанию выбран легко читаемый шрифт · можно менять в настройках</div>
+      </div>
     </div>
     <div class="ob-slide" data-slide="1">
       <div class="ob-icon"><svg class="ico ico-xl" style="color:var(--gold-standard)"><use href="#i-book"/></svg></div>
@@ -1117,9 +1147,7 @@
 <script>if(typeof IqraPlatform!=='undefined'&&IqraPlatform.applyViewportGeometry)IqraPlatform.applyViewportGeometry();</script>
 <script src="./js/core/idb-mirror.js"></script>
 <script src="./js/core/feature-flags.js"></script>
-<script src="./js/core/qibla.js"></script>
 <script src="./js/core/dev-access.js"></script>
-<script src="./js/core/entitlements.js"></script>
 <script src="./js/core/qr.js"></script>
 <script src="./js/core/storage-snapshot.js"></script>
 <script src="./js/core/crypto-vault.js"></script>
@@ -1135,7 +1163,6 @@
 <script src="./js/api.js"></script>
 <script src="./js/storage.js"></script>
 <script src="./js/components/guide.js"></script>
-<script src="./js/components/help-center.js"></script>
 <script src="./js/components/tafsir.js"></script>
 <script src="./js/components/audio.js"></script>
 <script src="./js/components/quran.js"></script>
@@ -1155,7 +1182,6 @@
 <script src="./js/components/share.js"></script>
 <script src="./js/components/widgets.js"></script>
 <script src="./js/components/onboarding.js"></script>
-<script src="./js/deprecated.js"></script>
 <script src="./js/actions.js"></script>
 <script src="./js/app.js"></script>
 </body>

@@ -123,7 +123,7 @@ function renderNightList() {
         '<span class="npc-label">Вечерний прогресс сегодня</span>' +
         '<span class="npc-actions">' +
           '<span class="npc-val">' + doneCount + ' из ' + totalCount + '</span>' +
-          (doneCount > 0 ? '<button type="button" class="npc-reset-btn" onclick="resetNightChecklistToday()" aria-label="Сбросить вечерний прогресс">Сбросить</button>' : '') +
+          (doneCount > 0 ? '<button type="button" class="npc-reset-btn" data-click=\'[["resetNightChecklistToday"]]\' aria-label="Сбросить вечерний прогресс">Сбросить</button>' : '') +
         '</span>' +
       '</div>' +
       '<div class="npc-bar"><div class="npc-bar-fill" style="transform:scaleX(' + ratio.toFixed(4) + ')"></div></div>' +
@@ -155,9 +155,9 @@ function renderNightList() {
     '</div>';
 
     html +=
-      '<div class="content-card has-num night-card ' + (done ? 'is-done' : '') + '" data-anchor="night-card-' + i + '" role="button" tabindex="0" onclick="openNight(' + i + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openNight(' + i + ')}">' +
+      '<div class="content-card has-num night-card ' + (done ? 'is-done' : '') + '" data-anchor="night-card-' + i + '" role="button" tabindex="0" data-click=\'[["openNight",' + i + ']]\'>' +
         '<div class="c-num">' + (i + 1) + '</div>' +
-        '<button type="button" class="night-check-btn ' + (done ? 'done' : '') + '" aria-label="' + (done ? 'Снять отметку выполнения' : 'Отметить выполненным сегодня') + ': ' + escAttr(it.title) + '" onclick="event.stopPropagation();toggleNightChecklist(' + i + ',false)">' +
+        '<button type="button" class="night-check-btn ' + (done ? 'done' : '') + '" aria-label="' + (done ? 'Снять отметку выполнения' : 'Отметить выполненным сегодня') + ': ' + escAttr(it.title) + '" data-click=\'["@stop",["toggleNightChecklist",' + i + ',false]]\'>' +
           '<svg class="ico ico-sm"><use href="#i-check"/></svg>' +
         '</button>' +
         titleHtml +
@@ -200,10 +200,10 @@ function _buildFatimaStepperHtml(idx) {
       '<div class="fs-active-trn">' + esc(isComplete ? 'Пусть Всевышний Аллах примет ваш ночной зикр.' : cur.trn) + '</div>' +
     '</div>' +
     '<div class="fs-controls">' +
-      '<button type="button" class="btn fs-tap-btn" onclick="tapFatimaNightTasbih(' + idx + ')">' +
+      '<button type="button" class="btn fs-tap-btn" data-click=\'[["tapFatimaNightTasbih",' + idx + ']]\'>' +
         (isComplete ? 'Повторить заново' : ('Произнести (+1) · ' + _fatimaStageCounts[activeStage] + ' / ' + cur.target)) +
       '</button>' +
-      '<button type="button" class="btn secondary fs-reset-btn" onclick="resetFatimaNightTasbih(' + idx + ')" aria-label="Сбросить тасбих Фатимы"><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg></button>' +
+      '<button type="button" class="btn secondary fs-reset-btn" data-click=\'[["resetFatimaNightTasbih",' + idx + ']]\' aria-label="Сбросить тасбих Фатимы"><svg class="ico ico-sm"><use href="#i-rotate-ccw"/></svg></button>' +
     '</div>' +
   '</div>';
 }
@@ -304,7 +304,7 @@ function openNight(idx, showOpts) {
       '<div class="dh-title">' + esc(item.title) + '</div>' +
       (subStr ? '<div class="dh-sub">' + esc(subStr) + '</div>' : '') +
     '</div>' +
-    '<button type="button" class="learned-toggle ' + (isDone ? 'done' : '') + '" onclick="toggleNightChecklist(' + idx + ',true)">' +
+    '<button type="button" class="learned-toggle ' + (isDone ? 'done' : '') + '" data-click=\'[["toggleNightChecklist",' + idx + ',true]]\'>' +
       '<span class="lt-icon"><svg class="ico ico-sm"><use href="' + (isDone ? '#i-check' : '#i-moon') + '"/></svg></span>' +
       '<span class="lt-body">' +
         '<span class="lt-title">' + (isDone ? 'Прочитано сегодня' : 'Отметить как выполненное сегодня') + '</span>' +
@@ -317,12 +317,12 @@ function openNight(idx, showOpts) {
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection(ecoNodeId, { title: 'Связи в Умной книге' }) : '') +
     (!n.nightTasbih ? transcriptionNote() : '') +
     '<div class="detail-actions">' +
-      (n.quranId ? '<button type="button" class="btn secondary" onclick="openRead(\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-book"/></svg>Читать</button>' : '') +
-      (!n.nightTasbih ? '<button type="button" class="btn secondary" onclick="memorizeFromNight(' + idx + ')"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>' : '') +
+      (n.quranId ? '<button type="button" class="btn secondary" data-click="' + escAttr(JSON.stringify([['openRead', String(item.id)]])) + '"><svg class="ico ico-sm"><use href="#i-book"/></svg>Читать</button>' : '') +
+      (!n.nightTasbih ? '<button type="button" class="btn secondary" data-click=\'[["memorizeFromNight",' + idx + ']]\'><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>' : '') +
     '</div>' +
     '<div class="night-detail-nav">' +
-      (hasPrev ? '<button type="button" class="btn secondary" onclick="openNight(' + (idx - 1) + ')"><svg class="ico ico-sm"><use href="#i-arrow-left"/></svg>Предыдущее</button>' : '<span></span>') +
-      (hasNext ? '<button type="button" class="btn secondary" onclick="openNight(' + (idx + 1) + ')">Следующее<svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>' : '<span></span>') +
+      (hasPrev ? '<button type="button" class="btn secondary" data-click=\'[["openNight",' + (idx - 1) + ']]\'><svg class="ico ico-sm"><use href="#i-arrow-left"/></svg>Предыдущее</button>' : '<span></span>') +
+      (hasNext ? '<button type="button" class="btn secondary" data-click=\'[["openNight",' + (idx + 1) + ']]\'>Следующее<svg class="ico ico-sm"><use href="#i-arrow-right"/></svg></button>' : '<span></span>') +
     '</div>';
 
   showScreen('screen-night-detail', showOpts);

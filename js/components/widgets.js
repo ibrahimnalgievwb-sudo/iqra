@@ -145,7 +145,7 @@ function _buildInstallCardHtml() {
   var ctaBtnHtml = '';
   if (!env.isStandalone && env.canNativePrompt) {
     ctaBtnHtml =
-      '<button type="button" class="btn wm-install-cta" id="wm-native-install-btn" onclick="installWidgetOrApp()">' +
+      '<button type="button" class="btn wm-install-cta" id="wm-native-install-btn" data-click=\'[["installWidgetOrApp"]]\'>' +
         '<svg class="ico ico-sm"><use href="#i-download"/></svg>Установить Iqra и ярлыки на экран «Домой»' +
       '</button>';
   } else if (!env.isStandalone) {
@@ -153,18 +153,18 @@ function _buildInstallCardHtml() {
       ? 'Установить на экран «Домой» (iOS)'
       : 'Установить приложение и ярлыки';
     ctaBtnHtml =
-      '<button type="button" class="btn wm-install-cta" id="wm-native-install-btn" onclick="installWidgetOrApp()">' +
+      '<button type="button" class="btn wm-install-cta" id="wm-native-install-btn" data-click=\'[["installWidgetOrApp"]]\'>' +
         '<svg class="ico ico-sm"><use href="#i-download"/></svg>' + guidedLabel +
       '</button>' +
       '<div class="wm-cta-row">' +
-        '<button type="button" class="btn secondary btn-inline wm-quick-pin-btn" onclick="openStandaloneWidgetForInstall(\'dhikr\',true)">Быстрый тасбих</button>' +
-        '<button type="button" class="btn secondary btn-inline wm-quick-pin-btn" onclick="openStandaloneWidgetForInstall(\'night\',true)">Ночное чтение</button>' +
+        '<button type="button" class="btn secondary btn-inline wm-quick-pin-btn" data-click=\'[["openStandaloneWidgetForInstall","dhikr",true]]\'>Быстрый тасбих</button>' +
+        '<button type="button" class="btn secondary btn-inline wm-quick-pin-btn" data-click=\'[["openStandaloneWidgetForInstall","night",true]]\'>Ночное чтение</button>' +
       '</div>';
   } else {
     ctaBtnHtml =
       '<div class="wm-installed-note">Приложение установлено. Чтобы вывести отдельный ярлык быстрого запуска на экран телефона, откройте его в браузере (Safari / Chrome) и выберите <b>«На экран Домой»</b>, либо удерживайте иконку <b>Iqra</b> на рабочем столе.</div>' +
       '<div class="wm-cta-row">' +
-        '<button type="button" class="btn wm-install-cta" id="wm-native-install-btn" onclick="shareWidgetForPin(\'dhikr\')">' +
+        '<button type="button" class="btn wm-install-cta" id="wm-native-install-btn" data-click=\'[["shareWidgetForPin","dhikr"]]\'>' +
           '<svg class="ico ico-sm"><use href="#i-share"/></svg>Вывести ярлык на экран' +
         '</button>' +
         '<a class="btn secondary sw-browser-btn" href="' + escAttr(_resolveWidgetFullUrl('./?widget=dhikr&autostart=1')) + '" target="_blank" rel="noopener noreferrer">Открыть в Safari / браузере</a>' +
@@ -188,9 +188,9 @@ function _buildInstallCardHtml() {
       '</div>' +
       ctaBtnHtml +
       '<div class="wm-os-tabs" role="tablist" aria-label="Выбор устройства">' +
-        '<button type="button" role="tab" aria-selected="' + (activeOs === 'android' ? 'true' : 'false') + '" class="wm-os-tab' + (activeOs === 'android' ? ' active' : '') + '" onclick="selectWidgetInstallOs(\'android\')">Android</button>' +
-        '<button type="button" role="tab" aria-selected="' + (activeOs === 'ios' ? 'true' : 'false') + '" class="wm-os-tab' + (activeOs === 'ios' ? ' active' : '') + '" onclick="selectWidgetInstallOs(\'ios\')">iPhone / iPad</button>' +
-        '<button type="button" role="tab" aria-selected="' + (activeOs === 'desktop' ? 'true' : 'false') + '" class="wm-os-tab' + (activeOs === 'desktop' ? ' active' : '') + '" onclick="selectWidgetInstallOs(\'desktop\')">ПК / Mac</button>' +
+        '<button type="button" role="tab" aria-selected="' + (activeOs === 'android' ? 'true' : 'false') + '" class="wm-os-tab' + (activeOs === 'android' ? ' active' : '') + '" data-click=\'[["selectWidgetInstallOs","android"]]\'>Android</button>' +
+        '<button type="button" role="tab" aria-selected="' + (activeOs === 'ios' ? 'true' : 'false') + '" class="wm-os-tab' + (activeOs === 'ios' ? ' active' : '') + '" data-click=\'[["selectWidgetInstallOs","ios"]]\'>iPhone / iPad</button>' +
+        '<button type="button" role="tab" aria-selected="' + (activeOs === 'desktop' ? 'true' : 'false') + '" class="wm-os-tab' + (activeOs === 'desktop' ? ' active' : '') + '" data-click=\'[["selectWidgetInstallOs","desktop"]]\'>ПК / Mac</button>' +
       '</div>' +
       _buildOsInstallStepsHtml(activeOs, env.canNativePrompt) +
       honestNoteHtml +
@@ -372,7 +372,7 @@ function _renderWidgetGoalRingHtml() {
   var dashOffset = (dashTotal * (1 - ratio)).toFixed(1);
   var pct = goal > 0 ? Math.min(100, Math.round(ratio * 100)) : 100;
 
-  return '<div class="widget-card widget-goal" role="button" tabindex="0" onclick="switchTab(\'cal\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();switchTab(\'cal\')}">' +
+  return '<div class="widget-card widget-goal" role="button" tabindex="0" data-click=\'[["switchTab","cal"]]\'>' +
     '<div class="wc-top">' +
       '<span class="wc-kicker">Дневная цель</span>' +
       '<span class="wc-badge">' + pct + '%</span>' +
@@ -398,7 +398,7 @@ function _renderWidgetNightCheckHtml() {
   var validTotal = list.length || 10;
   var done = Math.min(validTotal, cl.length);
 
-  return '<button type="button" class="widget-card widget-night" onclick="goNightList()">' +
+  return '<button type="button" class="widget-card widget-night" data-click=\'[["goNightList"]]\'>' +
     '<div class="wc-top">' +
       '<span class="wc-kicker">Ночное чтение</span>' +
       '<svg class="ico ico-sm wc-ico"><use href="#i-moon"/></svg>' +
@@ -416,7 +416,7 @@ function _renderWidgetMiniTasbihHtml() {
   var shortTitle = t.transcription || 'Тасбих';
   if (shortTitle.length > 28) shortTitle = shortTitle.slice(0, 26) + '…';
 
-  return '<div class="widget-card widget-tasbih" role="button" tabindex="0" onclick="openCounter(\'' + escAttr(t.id) + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCounter(\'' + escAttr(t.id) + '\')}">' +
+  return '<div class="widget-card widget-tasbih" role="button" tabindex="0" data-click="' + escAttr(JSON.stringify([['openCounter', String(t.id)]])) + '">' +
     '<div class="wc-top">' +
       '<span class="wc-kicker">Быстрый тасбих</span>' +
       '<span class="wc-badge">' + cur + ' / ' + target + '</span>' +
@@ -424,7 +424,7 @@ function _renderWidgetMiniTasbihHtml() {
     '<div class="wc-tasbih-ar ar-font" dir="rtl" lang="ar">' + esc(String(t.arabic || '').split(',')[0]) + '</div>' +
     '<div class="wc-tasbih-row">' +
       '<span class="wc-sub">' + esc(shortTitle) + '</span>' +
-      '<button type="button" class="wc-tap-btn" onclick="event.stopPropagation();_widgetTapMiniTasbih(\'' + escAttr(t.id) + '\')" aria-label="Прибавить 1 к быстрому тасбиху">+1</button>' +
+      '<button type="button" class="wc-tap-btn" data-click="' + escAttr(JSON.stringify(['@stop', ['_widgetTapMiniTasbih', String(t.id)]])) + '" aria-label="Прибавить 1 к быстрому тасбиху">+1</button>' +
     '</div>' +
   '</div>';
 }
@@ -435,7 +435,7 @@ function _renderWidgetDailyDhikrHtml() {
   var title = q112 ? q112.title : 'Аль-Ихлас';
   var actionId = q112 ? q112.id : 'q1';
 
-  return '<button type="button" class="widget-card widget-ayah" onclick="openQuran(\'' + escAttr(actionId) + '\')">' +
+  return '<button type="button" class="widget-card widget-ayah" data-click="' + escAttr(JSON.stringify([['openQuran', String(actionId)]])) + '">' +
     '<div class="wc-top">' +
       '<span class="wc-kicker">Сура для размышления</span>' +
       '<svg class="ico ico-sm wc-ico"><use href="#i-book"/></svg>' +
@@ -473,7 +473,7 @@ function _renderStandaloneNightInteractiveHtml() {
       }
     }
     var checked = done.indexOf(idx) !== -1;
-    return '<button type="button" class="sw-night-item' + (checked ? ' is-done' : '') + '" onclick="_widgetToggleNightItem(' + idx + ')">' +
+    return '<button type="button" class="sw-night-item' + (checked ? ' is-done' : '') + '" data-click=\'[["_widgetToggleNightItem",' + idx + ']]\'>' +
       '<span class="sw-night-mark" aria-hidden="true">' + (checked ? '✓' : '') + '</span>' +
       '<span class="sw-night-title">' + esc(title) + '</span>' +
     '</button>';
@@ -489,7 +489,7 @@ function renderDashboardWidgets() {
     slot.innerHTML =
       '<div class="widgets-head-bar">' +
         '<span class="whb-title">Виджеты</span>' +
-        '<button type="button" class="whb-btn" onclick="openWidgetsModal()">Настроить и установить</button>' +
+        '<button type="button" class="whb-btn" data-click=\'[["openWidgetsModal"]]\'>Настроить и установить</button>' +
       '</div>';
     return;
   }
@@ -505,7 +505,7 @@ function renderDashboardWidgets() {
   slot.innerHTML =
     '<div class="widgets-head-bar">' +
       '<span class="whb-title">Быстрые карточки</span>' +
-      '<button type="button" class="whb-btn" onclick="openWidgetsModal()">Настроить и закрепить</button>' +
+      '<button type="button" class="whb-btn" data-click=\'[["openWidgetsModal"]]\'>Настроить и закрепить</button>' +
     '</div>' +
     '<div class="dash-widgets-grid">' + cards + '</div>';
 }
@@ -526,7 +526,7 @@ function openWidgetsModal() {
         '<div class="wm-toggle-title">' + esc(w.title) + '</div>' +
         '<div class="wm-toggle-desc">' + esc(w.desc) + '</div>' +
       '</div>' +
-      '<label class="toggle"><input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="_toggleWidgetPref(\'' + escAttr(w.id) + '\')"><span class="slider"></span></label>' +
+      '<label class="toggle"><input type="checkbox" ' + (checked ? 'checked' : '') + ' data-change="' + escAttr(JSON.stringify([['_toggleWidgetPref', String(w.id)]])) + '"><span class="slider"></span></label>' +
     '</div>';
   }).join('');
 
@@ -540,8 +540,8 @@ function openWidgetsModal() {
       '</div>' +
       '<div class="wm-sc-desc">' + esc(sw.desc) + '</div>' +
       '<div class="wm-sc-actions">' +
-        '<button type="button" class="btn secondary btn-inline wm-sc-pin-btn" onclick="openStandaloneWidgetForInstall(\'' + escAttr(sw.id) + '\')">Открыть и закрепить</button>' +
-        '<button type="button" class="btn secondary btn-inline" onclick="copyToClipboard(\'' + escAttr(fullUrl) + '\',\'Ссылка скопирована\')">Копировать URL</button>' +
+        '<button type="button" class="btn secondary btn-inline wm-sc-pin-btn" data-click="' + escAttr(JSON.stringify([['openStandaloneWidgetForInstall', String(sw.id)]])) + '">Открыть и закрепить</button>' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['copyToClipboard', String(fullUrl), 'Ссылка скопирована']])) + '">Копировать URL</button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -550,7 +550,7 @@ function openWidgetsModal() {
   modal.innerHTML =
     '<div class="sm-top">' +
       '<div class="sm-drag" aria-hidden="true"></div>' +
-      '<button type="button" class="sm-close" aria-label="Закрыть" onclick="closeModal()"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
+      '<button type="button" class="sm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
     '</div>' +
     '<div class="wm-head">' +
       '<h2 class="wm-title">Карточки и ярлыки на экран «Домой»</h2>' +
@@ -564,7 +564,7 @@ function openWidgetsModal() {
       '<div class="wm-toggles">' + togglesHtml + '</div>' +
     '</div>' +
     '<div class="sm-actions">' +
-      '<button type="button" class="btn secondary sm-close-btn" onclick="closeModal()">Готово</button>' +
+      '<button type="button" class="btn secondary sm-close-btn" data-click=\'[["closeModal"]]\'>Готово</button>' +
     '</div>';
 
   bg.style.backgroundColor = '';
@@ -618,26 +618,26 @@ function _buildStandalonePinCardInner(safeMode) {
 
   if (env.isStandalone) {
     return '<div class="sw-pin-ready">Открыто в установленном режиме PWA</div>' +
-      '<button type="button" class="btn sw-pin-btn" id="sw-pin-btn" onclick="shareWidgetForPin(\'' + escAttr(safeMode) + '\')">' +
+      '<button type="button" class="btn sw-pin-btn" id="sw-pin-btn" data-click="' + escAttr(JSON.stringify([['shareWidgetForPin', String(safeMode)]])) + '">' +
         '<svg class="ico ico-sm"><use href="#i-share"/></svg>Закрепить отдельный ярлык через браузер' +
       '</button>' +
       '<a class="btn secondary sw-browser-btn" href="' + escAttr(fullUrl) + '" target="_blank" rel="noopener noreferrer">Открыть в Safari / браузере</a>' +
       osSteps +
-      '<button type="button" class="btn secondary sw-copy-btn" onclick="copyToClipboard(\'' + escAttr(fullUrl) + '\',\'Ссылка на виджет скопирована\')">Копировать ссылку виджета</button>';
+      '<button type="button" class="btn secondary sw-copy-btn" data-click="' + escAttr(JSON.stringify([['copyToClipboard', String(fullUrl), 'Ссылка на виджет скопирована']])) + '">Копировать ссылку виджета</button>';
   }
 
   var btnLabel = env.canNativePrompt
     ? 'Добавить на экран «Домой»'
     : 'Закрепить этот виджет на экран «Домой»';
 
-  return '<button type="button" class="btn sw-pin-btn" id="sw-pin-btn" onclick="' +
-      (env.canNativePrompt ? 'installWidgetOrApp(\'' + escAttr(safeMode) + '\')' : 'toggleStandalonePinGuide()') + '">' +
+  return '<button type="button" class="btn sw-pin-btn" id="sw-pin-btn" data-click="' +
+      escAttr(JSON.stringify([env.canNativePrompt ? ['installWidgetOrApp', String(safeMode)] : ['toggleStandalonePinGuide']])) + '">' +
       '<svg class="ico ico-sm"><use href="#i-download"/></svg>' + btnLabel +
     '</button>' +
     osSteps +
     '<div class="sw-pin-row">' +
-      '<button type="button" class="btn secondary sw-copy-btn" onclick="shareWidgetForPin(\'' + escAttr(safeMode) + '\')">Поделиться (На экран)</button>' +
-      '<button type="button" class="btn secondary sw-copy-btn" onclick="copyToClipboard(\'' + escAttr(fullUrl) + '\',\'Ссылка на виджет скопирована\')">Копировать ссылку</button>' +
+      '<button type="button" class="btn secondary sw-copy-btn" data-click="' + escAttr(JSON.stringify([['shareWidgetForPin', String(safeMode)]])) + '">Поделиться (На экран)</button>' +
+      '<button type="button" class="btn secondary sw-copy-btn" data-click="' + escAttr(JSON.stringify([['copyToClipboard', String(fullUrl), 'Ссылка на виджет скопирована']])) + '">Копировать ссылку</button>' +
     '</div>';
 }
 
@@ -674,24 +674,24 @@ function renderStandaloneWidgetMode(mode) {
   if (safeMode === 'night') {
     cardHtml = _renderWidgetNightCheckHtml() +
       _renderStandaloneNightInteractiveHtml() +
-      '<button type="button" class="btn" onclick="exitStandaloneWidgetMode();goNightList()">Открыть ночное чтение</button>';
+      '<button type="button" class="btn" data-click=\'[["exitStandaloneWidgetMode"],["goNightList"]]\'>Открыть ночное чтение</button>';
   } else if (safeMode === 'stats') {
     var activeDays = state && state.history ? Object.keys(state.history).filter(function (k) { return state.history[k] && Number(state.history[k].total || 0) > 0; }).length : 0;
     cardHtml = _renderWidgetGoalRingHtml() +
       '<div class="sw-stat-line">Дней с практикой: <b>' + activeDays + '</b></div>' +
-      '<button type="button" class="btn" onclick="exitStandaloneWidgetMode();switchTab(\'cal\')">Открыть статистику</button>';
+      '<button type="button" class="btn" data-click=\'[["exitStandaloneWidgetMode"],["switchTab","cal"]]\'>Открыть статистику</button>';
   } else if (safeMode === 'ayah') {
     cardHtml = _renderWidgetDailyDhikrHtml() +
-      '<button type="button" class="btn" onclick="exitStandaloneWidgetMode();openQuran(\'q112\')">Открыть суру с тафсиром</button>';
+      '<button type="button" class="btn" data-click=\'[["exitStandaloneWidgetMode"],["openQuran","q112"]]\'>Открыть суру с тафсиром</button>';
   } else {
     cardHtml = _renderWidgetMiniTasbihHtml() +
-      '<button type="button" class="btn secondary" onclick="exitStandaloneWidgetMode();openCounter(\'tawhid\')">Открыть полный счётчик</button>';
+      '<button type="button" class="btn secondary" data-click=\'[["exitStandaloneWidgetMode"],["openCounter","tawhid"]]\'>Открыть полный счётчик</button>';
   }
 
   var switcherHtml = '<div class="sw-switcher" role="tablist" aria-label="Выбор виджета">' +
     STANDALONE_WIDGETS.map(function (w) {
       var isSel = w.id === safeMode;
-      return '<button type="button" role="tab" aria-selected="' + (isSel ? 'true' : 'false') + '" class="sw-switch-chip' + (isSel ? ' active' : '') + '" onclick="renderStandaloneWidgetMode(\'' + escAttr(w.id) + '\')">' + esc(w.shortTitle) + '</button>';
+      return '<button type="button" role="tab" aria-selected="' + (isSel ? 'true' : 'false') + '" class="sw-switch-chip' + (isSel ? ' active' : '') + '" data-click="' + escAttr(JSON.stringify([['renderStandaloneWidgetMode', String(w.id)]])) + '">' + esc(w.shortTitle) + '</button>';
     }).join('') +
   '</div>';
 
@@ -703,7 +703,7 @@ function renderStandaloneWidgetMode(mode) {
       '<div class="sw-pin-card" id="sw-pin-card" data-widget-mode="' + escAttr(safeMode) + '">' +
         _buildStandalonePinCardInner(safeMode) +
       '</div>' +
-      '<button type="button" class="btn secondary sw-home-btn" onclick="exitStandaloneWidgetMode()">Вернуться в полное приложение</button>' +
+      '<button type="button" class="btn secondary sw-home-btn" data-click=\'[["exitStandaloneWidgetMode"]]\'>Вернуться в полное приложение</button>' +
     '</div>';
 }
 
