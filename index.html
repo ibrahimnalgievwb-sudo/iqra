@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://cdn.islamic.network blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self';">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -39,7 +39,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '6b5809c144ca';
+  window.IQRA_BUILD_HASH = 'fb003f331160';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -70,7 +70,7 @@
       try {
         var d2 = JSON.parse(raw);
         if (d2 && d2.settings && (d2.settings.arFont === 'noto' || d2.settings.arFont === 'uthmanic' || d2.settings.arFont === 'amiri')) {
-          arFont = d2.settings.arFont;
+          arFont = (d2.settings.arFont === 'noto' && !d2.settings.arFontV533) ? 'uthmanic' : d2.settings.arFont;
         }
       } catch(e) {}
     }
@@ -240,7 +240,10 @@
 
 <div class="screen active" id="screen-dashboard">
   <div class="header dash-header">
-    <span class="dash-brand" aria-hidden="true">Iqra</span>
+    <span class="dash-brand iqra-brand-lockup" aria-label="Iqra · Читай">
+      <img class="iqra-brand-logo" src="./assets/icons/logo.svg" alt="" width="28" height="28">
+      <span class="iqra-brand-text">Iqra · Читай</span>
+    </span>
     <div class="dash-header-actions">
       <button type="button" class="icon-btn" data-click='[["toggleScreenGuide","dashboard"]]' aria-label="Справка по главной панели"><svg class="ico"><use href="#i-help"/></svg></button>
       <button type="button" class="icon-btn" data-click='[["switchTab","cal"]]' aria-label="Статистика"><svg class="ico"><use href="#i-chart"/></svg></button>
@@ -296,9 +299,19 @@
 </div>
 
 <div class="screen" id="screen-tasbih">
-  <div class="header"><h1>Тасбих и азкары</h1><div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","tasbih"]]' aria-label="Справка по тасбиху"><svg class="ico"><use href="#i-help"/></svg></button><button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button><button type="button" class="icon-btn" data-click='[["openSettings"]]' aria-label="Настройки"><svg class="ico"><use href="#i-settings"/></svg></button></div></div>
+  <div class="header">
+    <button type="button" class="header-brand-btn" data-click='[["switchTab","dashboard"]]' aria-label="Iqra · На главную">
+      <img class="iqra-brand-logo" src="./assets/icons/logo.svg" alt="" width="26" height="26">
+      <span class="header-brand-text">Iqra · Читай</span>
+    </button>
+    <div class="header-title-stack">
+      <h1>Тасбих и азкары</h1>
+      <div class="header-kicker">Мои зикры · Азкары по Сунне</div>
+    </div>
+    <div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","tasbih"]]' aria-label="Справка по тасбиху"><svg class="ico"><use href="#i-help"/></svg></button><button type="button" class="icon-btn" data-click='[["openSettings"]]' aria-label="Настройки"><svg class="ico"><use href="#i-settings"/></svg></button></div>
+  </div>
   <div class="tasbih-mode-bar" role="tablist" aria-label="Разделы тасбиха и азкаров">
-    <button type="button" role="tab" class="tasbih-mode-tab active" aria-selected="true" data-tasbih-tab="zikr" data-click='[["setTasbihTab","zikr"]]'>Зикры</button>
+    <button type="button" role="tab" class="tasbih-mode-tab active" aria-selected="true" data-tasbih-tab="zikr" data-click='[["setTasbihTab","zikr"]]'>Мои зикры</button>
     <button type="button" role="tab" class="tasbih-mode-tab" aria-selected="false" data-tasbih-tab="morning" data-click='[["setTasbihTab","morning"]]'>Утренние</button>
     <button type="button" role="tab" class="tasbih-mode-tab" aria-selected="false" data-tasbih-tab="evening" data-click='[["setTasbihTab","evening"]]'>Вечерние</button>
     <button type="button" role="tab" class="tasbih-mode-tab" aria-selected="false" data-tasbih-tab="after_salah" data-click='[["setTasbihTab","after_salah"]]'>После намаза</button>
@@ -329,7 +342,10 @@
   <div class="top-progress"><div id="top-progress-bar"></div></div>
   <div class="header">
     <button class="icon-btn ghost" data-click='[["goDetailBack","goTasbihList"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <div style="display:flex;gap:6px">
+    <div class="header-title-stack">
+      <div class="header-kicker">Счётчик тасбиха</div>
+    </div>
+    <div class="header-actions">
       <button class="icon-btn ghost" data-click='[["copyCurrent",{"$":"event"}]]' aria-label="Скопировать"><svg class="ico"><use href="#i-copy"/></svg></button>
       <button class="icon-btn ghost" data-click='[["shareCurrent",{"$":"event"}]]' aria-label="Поделиться"><svg class="ico"><use href="#i-upload"/></svg></button>
       <button class="icon-btn ghost" data-click='[["resetCurrent",{"$":"event"}]]' aria-label="Сбросить"><svg class="ico"><use href="#i-rotate-ccw"/></svg></button>
@@ -370,8 +386,8 @@
 <div class="screen" id="screen-form">
   <div class="header">
     <button class="icon-btn ghost" data-click='[["cancelForm"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <h1 id="form-title" style="font-size:18px">Новый Тасбих</h1>
-    <div style="width:42px"></div>
+    <div class="header-title-stack"><h1 id="form-title">Новый Тасбих</h1></div>
+    <span class="header-spacer" aria-hidden="true"></span>
   </div>
   <div class="form">
     <div class="preview-card">
@@ -403,7 +419,17 @@
 </div>
 
 <div class="screen" id="screen-quran">
-  <div class="header"><h1>Коран</h1><div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","quran"]]' aria-label="Справка по разделу Коран"><svg class="ico"><use href="#i-help"/></svg></button></div></div>
+  <div class="header">
+    <button type="button" class="header-brand-btn" data-click='[["switchTab","dashboard"]]' aria-label="Iqra · На главную">
+      <img class="iqra-brand-logo" src="./assets/icons/logo.svg" alt="" width="26" height="26">
+      <span class="header-brand-text">Iqra · Читай</span>
+    </button>
+    <div class="header-title-stack">
+      <h1>Коран</h1>
+      <div class="header-kicker">Суры · Чтение · Тафсир</div>
+    </div>
+    <div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","quran"]]' aria-label="Справка по разделу Коран"><svg class="ico"><use href="#i-help"/></svg></button></div>
+  </div>
   <div style="padding:0 16px;">
     <div id="guide-slot-quran"></div>
   </div>
@@ -412,6 +438,7 @@
   </div>
   <div class="search-filters quran-filters">
     <button class="filter-chip active" data-q-filter="all" data-click='[["setQuranFilter","all"]]'>Все</button>
+    <button class="filter-chip" data-q-filter="mine" data-click='[["setQuranFilter","mine"]]'>Мой Коран</button>
     <button class="filter-chip" data-q-filter="surah" data-click='[["setQuranFilter","surah"]]'>Суры</button>
     <button class="filter-chip" data-q-filter="juz30" data-click='[["setQuranFilter","juz30"]]'>Джуз Амма (78–114)</button>
     <button class="filter-chip" data-q-filter="ruqyah" data-click='[["setQuranFilter","ruqyah"]]'>Шариатская рукья</button>
@@ -438,7 +465,10 @@
 <div class="screen" id="screen-night">
   <div class="header">
     <button type="button" class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <h1>Ночное чтение</h1>
+    <div class="header-title-stack">
+      <h1>Ночное чтение</h1>
+      <div class="header-kicker">Суры и дуа перед сном</div>
+    </div>
     <button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button>
   </div>
   <div class="content-list" id="night-list"></div>
@@ -448,7 +478,7 @@
   <div class="header">
     <button class="icon-btn ghost" data-click='[["goDetailBack","goNightList"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
     <h1 style="font-size:16px" id="night-detail-title">Текст</h1>
-    <div style="width:42px"></div>
+    <span class="header-spacer" aria-hidden="true"></span>
   </div>
   <div class="detail-body" id="night-detail-content"></div>
 </div>
@@ -456,7 +486,10 @@
 <div class="screen" id="screen-dua">
   <div class="header">
     <button type="button" class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <h1>Дуа</h1>
+    <div class="header-title-stack">
+      <h1>Дуа</h1>
+      <div class="header-kicker">Мольбы из Корана и Сунны</div>
+    </div>
     <button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button>
   </div>
   <div class="content-list" id="dua-list"></div>
@@ -474,7 +507,10 @@
 <div class="screen" id="screen-hadith">
   <div class="header">
     <button type="button" class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <h1>Хадисы</h1>
+    <div class="header-title-stack">
+      <h1>Хадисы</h1>
+      <div class="header-kicker">Достоверные предания</div>
+    </div>
     <button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button>
   </div>
   <div class="content-list" id="hadith-list"></div>
@@ -492,7 +528,10 @@
 <div class="screen" id="screen-cal">
   <div class="header">
     <button type="button" class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <h1>Прогресс</h1>
+    <div class="header-title-stack">
+      <h1>Прогресс</h1>
+      <div class="header-kicker">Практика · Календарь · Метки</div>
+    </div>
     <button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","cal"]]' aria-label="Справка по разделу Прогресс"><svg class="ico"><use href="#i-help"/></svg></button>
   </div>
   <div class="cal">
@@ -545,14 +584,18 @@
 <div class="screen" id="screen-library">
   <div class="header">
     <button class="icon-btn ghost" data-click='[["switchTab","dashboard"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <h1>Библиотека</h1>
+    <div class="header-title-stack">
+      <h1>Библиотека</h1>
+      <div class="header-kicker">Дуа · Хадисы · Избранное</div>
+    </div>
     <div class="header-actions"><button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","library"]]' aria-label="Справка по библиотеке"><svg class="ico"><use href="#i-help"/></svg></button><button type="button" class="icon-btn ghost" data-click='[["openSearch"]]' aria-label="Поиск"><svg class="ico"><use href="#i-search"/></svg></button></div>
   </div>
   <div style="padding: 0 16px;"><div id="guide-slot-library"></div></div>
   <div class="library-controls" id="library-controls">
-    <div class="seg" style="width:100%;">
+    <div class="seg library-seg-3" style="width:100%;">
       <button class="active" id="lib-tab-dua" data-click='[["setLibraryTab","dua"]]'>Дуа</button>
       <button id="lib-tab-hadith" data-click='[["setLibraryTab","hadith"]]'>Хадисы</button>
+      <button id="lib-tab-mine" data-click='[["setLibraryTab","mine"]]'>Моя библиотека</button>
     </div>
     <div class="search-wrap library-search-wrap">
       <input id="library-search" type="text" placeholder="Поиск по дуа…" data-input='[["debouncedRenderLibrary"]]' autocomplete="off">
@@ -562,12 +605,16 @@
   </div>
   <div class="content-list" id="library-dua-list" style="display:flex; flex-direction:column; padding-top: 0;"></div>
   <div class="content-list" id="library-hadith-list" style="display:none; flex-direction:column; padding-top: 0;"></div>
+  <div class="content-list" id="library-mine-list" style="display:none; flex-direction:column; padding-top: 0;"></div>
 </div>
 
 <div class="screen" id="screen-settings">
   <div class="header">
     <button class="icon-btn ghost" data-click='[["goHome"]]' aria-label="Назад"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-    <h1>Настройки</h1>
+    <div class="header-title-stack">
+      <h1>Настройки</h1>
+      <div class="header-kicker">Оформление · Данные · Справка</div>
+    </div>
     <button type="button" class="icon-btn ghost" data-click='[["toggleScreenGuide","settings"]]' aria-label="Справка по настройкам"><svg class="ico"><use href="#i-help"/></svg></button>
   </div>
   <div class="settings">
@@ -607,12 +654,12 @@
       <div class="setting-row setting-col">
         <div>
           <div class="lbl">Арабский шрифт</div>
-          <div class="sub">По умолчанию — шрифт мусхафа (Усмани); доступны простой насх (Noto) и классика (Амири). Применяется во всём приложении.</div>
+          <div class="sub">По умолчанию — мединский мусхаф (Усмани); также доступны Амири и чистый насх (Noto).</div>
         </div>
         <div class="seg" id="font-seg" role="group" aria-label="Выбор арабского шрифта">
           <button type="button" data-font-opt="uthmanic" data-click='[["setArFont","uthmanic"]]'>Мусхаф (Усмани)</button>
-          <button type="button" data-font-opt="noto" data-click='[["setArFont","noto"]]'>Простой (Noto)</button>
           <button type="button" data-font-opt="amiri" data-click='[["setArFont","amiri"]]'>Классика (Амири)</button>
+          <button type="button" data-font-opt="noto" data-click='[["setArFont","noto"]]'>Простой (Noto)</button>
         </div>
       </div>
       <div class="setting-row setting-col">
@@ -1094,10 +1141,10 @@
         <div class="ob-ar-preview ob-font-sample ar-font" id="ob-font-preview" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div class="ob-options ob-options--compact">
           <button type="button" class="ob-option active" data-ob-font="uthmanic" data-click='[["setOnboardingFont","uthmanic"]]'>Мусхаф (Усмани)</button>
-          <button type="button" class="ob-option" data-ob-font="noto" data-click='[["setOnboardingFont","noto"]]'>Простой (Noto)</button>
           <button type="button" class="ob-option" data-ob-font="amiri" data-click='[["setOnboardingFont","amiri"]]'>Классика (Амири)</button>
+          <button type="button" class="ob-option" data-ob-font="noto" data-click='[["setOnboardingFont","noto"]]'>Простой (Noto)</button>
         </div>
-        <div class="ob-font-hint">По умолчанию выбран шрифт мусхафа (Усмани) · можно менять в настройках</div>
+        <div class="ob-font-hint">По умолчанию выбран мединский мусхаф (Усмани) · можно менять в настройках</div>
       </div>
     </div>
     <div class="ob-slide" data-slide="1">
@@ -1160,6 +1207,7 @@
     <button class="btn secondary" data-click='[["@removeClass","debug-overlay","active"]]'>Закрыть</button>
   </div>
 </div>
+<aside class="soft-dhikr-banner" id="soft-dhikr-banner" role="status" aria-live="polite" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="./js/core/platform.js"></script>
@@ -1174,6 +1222,7 @@
 <script src="./js/core/nav-stack.js"></script>
 <script src="./js/core/tooltip.js"></script>
 <script src="./js/core/srs.js"></script>
+<script src="./js/core/personal-dhikr.js"></script>
 <script src="./js/architecture.js"></script>
 <script src="./js/smart-reminders.js"></script>
 <script src="./js/retention-scheduler.js"></script>

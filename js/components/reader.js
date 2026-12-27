@@ -145,8 +145,9 @@ function readNextSurah() {
 }
 
 const TAJWEED_LEGEND = [
-  ['madda_normal', 'Мадд табии — естественное удлинение, 2 счёта'], ['madda_permissible', 'Мадд джаиз — допустимое удлинение: мунфасиль 4–5, ‘арид 2/4/6'],
-  ['madda_obligatory', 'Мадд муттасиль — обязательное удлинение, 4–5 счётов'], ['madda_necessary', 'Мадд лязим — необходимое удлинение, 6 счётов'],
+  ['madda_normal', 'Мадд табии — естественное удлинение, 2 счёта'], ['madda_permissible', 'Мадд ‘арид ли-с-сукун — при остановке в конце аята, 2/4/6 счётов'],
+  ['madda_munfasil', 'Мадд джаиз мунфасиль — мадд в конце слова и хамза в следующем, 4–5 счётов'],
+  ['madda_obligatory', 'Мадд ваджиб муттасиль — мадд и хамза в одном слове, 4–5 счётов'], ['madda_necessary', 'Мадд лязим — необходимое удлинение, 6 счётов'],
   ['qalqalah', 'Калькаля — «отскок» звука на буквах ق ط ب ج د с сукуном'], ['ghunnah', 'Гунна — носовой звук, 2 счёта'],
   ['ikhfa', 'Ихфа — сокрытие нун сакины или танвина перед 15 буквами'], ['ikhfa_shafawi', 'Ихфа шафави — сокрытие мим сакины перед ب'],
   ['idghaam_ghunnah', 'Идгам с гунной — перед буквами ي ن م و'], ['idghaam_no_ghunnah', 'Идгам без гунны — перед буквами ل ر'],
@@ -162,7 +163,7 @@ function tajweedLegendHtml() {
   return '<details class="tajweed-legend">' +
     '<summary><span class="tl-title">Справка по таджвиду</span></summary>' +
     '<div class="tl-actions-row">' +
-      '<button type="button" class="btn secondary btn-inline tl-guide-btn" data-click=\'[["openTajweedGuide"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Подробный разбор 17 правил с примерами</button>' +
+      '<button type="button" class="btn secondary btn-inline tl-guide-btn" data-click=\'[["openTajweedGuide"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Подробный разбор 18 правил с примерами</button>' +
     '</div>' +
     '<div class="tl-items">' + items + '</div>' +
     '<div class="tl-note">Чтение Хафс ‘ан ‘Асым, расм аль-‘Усмани. Нажмите на правило, чтобы открыть разбор с примером из Корана.</div>' +
@@ -221,7 +222,7 @@ function openTajweedGuide(initialRule) {
   modal.className = 'modal tajweed-guide-modal';
   modal.innerHTML =
     '<div class="tm-head">' +
-      '<h2 class="tm-title"><svg class="ico ico-sm"><use href="#i-book"/></svg>Справка по таджвиду (17 правил)</h2>' +
+      '<h2 class="tm-title"><svg class="ico ico-sm"><use href="#i-book"/></svg>Справка по таджвиду (18 правил)</h2>' +
       '<button type="button" class="tm-close" aria-label="Закрыть" data-click=\'[["closeModal"]]\'><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
     '</div>' +
     '<div class="tg-intro">Чтение по риваяту Хафс ‘ан ‘Асым. Буквы без правил остаются нейтральными, а цвет отмечает место, где действует правило.</div>' +
@@ -300,7 +301,7 @@ function openTajweedInfo(ayahBlock) {
     '<div class="tm-body">' +
       '<div class="tm-ayah-label">Правила в этом аяте</div>' +
       '<div class="tm-list">' + rows + '</div>' +
-      '<button type="button" class="btn secondary tm-full-guide-btn" data-click=\'[["openTajweedGuide"]]\'>Полный разбор таджвида · 17 правил</button>' +
+      '<button type="button" class="btn secondary tm-full-guide-btn" data-click=\'[["openTajweedGuide"]]\'>Полный разбор таджвида · 18 правил</button>' +
       '<div class="tm-note">Чтение Хафс ‘ан ‘Асым.</div>' +
     '</div>';
 
@@ -364,7 +365,7 @@ function _buildReadAyahHtml(item, a, idx) {
     : {
         verseKey: item.type === 'surah' ? (item.number + ':' + (idx + 1)) : (/^\d+:\d+$/.test(String(a.num || '')) ? String(a.num) : (item.number && String(item.number).indexOf('-') === -1 ? String(item.number) : '')),
         markerTxt: item.type === 'surah' ? ayahMarker(a.num) : '',
-        arHtml: '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (item.type === 'surah' ? ' data-marker="' + escAttr(ayahMarker(a.num)) + '"' : '') + '>' + esc(a.ar) + (item.type === 'surah' ? '\u00A0<span class="read-ayah-marker">' + ayahMarker(a.num) + '</span>' : '') + '</div>',
+        arHtml: '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (item.type === 'surah' ? ' data-marker="' + escAttr(ayahMarker(a.num)) + '"' : '') + '>' + esc(typeof formatArDisplay === 'function' ? formatArDisplay(a.ar) : a.ar) + (item.type === 'surah' ? '\u00A0<span class="read-ayah-marker">' + ayahMarker(a.num) + '</span>' : '') + '</div>',
         trHtml: buildAyahTranscriptionDisclosureHtml(a.tr),
         trnHtml: '<div class="read-ayah-trn">' + esc(a.trn || '') + '</div>',
         tafsirHtml: getSmartTafsirHtml(item, idx + 1, { skipEco: true, ctxPrefix: 'rm' }),
@@ -382,7 +383,7 @@ function _buildReadAyahHtml(item, a, idx) {
     }
     var waqfs = IqraMushafMeta.detectWaqfSigns(a.ar);
     if (waqfs.length) {
-      metaBadges += '<button type="button" class="waqf-pill" data-click=\'' + escAttr(JSON.stringify([['openWaqfInfo', item.number, idx + 1, 0]])) + '\' aria-label="Знаки остановки вакф">Вакф: <span class="ar-inline" dir="rtl" lang="ar">' + esc(waqfs.map(function (w) { return w.mark; }).join(' ')) + '</span></button>';
+      metaBadges += '<button type="button" class="waqf-pill" data-click=\'' + escAttr(JSON.stringify([['openWaqfInfo', item.number, idx + 1, 0]])) + '\' aria-label="Знаки остановки вакф">Вакф: <span class="ar-inline" dir="rtl" lang="ar">' + esc(waqfs.map(function (w) { return w.badge || w.mark; }).join(' · ')) + '</span></button>';
     }
   }
 
@@ -393,6 +394,7 @@ function _buildReadAyahHtml(item, a, idx) {
 
   var trayId = 'ayah-more-' + idx;
   var hasNoteBadge = noteVal ? '<span class="ayah-more-badge" title="Есть заметка">*</span>' : '';
+  var isBm = (typeof IqraPersonalDhikr !== 'undefined') && IqraPersonalDhikr.isAyahBookmarked(state, item.id, idx);
 
   return '<div class="read-ayah ' + (item.type === 'ayat' || item.type === 'ruqyah' ? 'ayat-mode' : '') + '" id="ayah-' + idx + '" data-verse-key="' + escAttr(core.verseKey) + '" data-anchor="read-ayah-' + escAttr(core.verseKey || ('idx-' + idx)) + '">' +
     '<div class="read-ayah-head-row">' +
@@ -407,6 +409,7 @@ function _buildReadAyahHtml(item, a, idx) {
     core.ecoHtml +
     '<div class="ayah-actions-row">' +
       playBtnHtml +
+      '<button type="button" class="ayah-copy-btn ayah-bookmark-btn' + (isBm ? ' is-active' : '') + '" data-bm-key="' + escAttr(item.id + ':' + idx) + '" data-click="' + escAttr(JSON.stringify([['toggleAyahBookmark', String(item.id), idx]])) + '" aria-pressed="' + (isBm ? 'true' : 'false') + '"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg>' + (isBm ? 'В метках' : 'Метка') + '</button>' +
       '<button type="button" class="ayah-copy-btn" onclick="copyAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Скопировать аят ' + escAttr(a.num) + '">' +
         '<svg class="ico ico-sm"><use href="#i-copy"/></svg>Копия' +
       '</button>' +
@@ -1111,21 +1114,8 @@ function currentAyahIdx() {
 
 function addBookmarkFromRead() {
   if (!activeReadId) return;
-  var item = getQuranById(activeReadId); if (!item) return;
-  var ayahIdx = currentAyahIdx();
-  if (!Array.isArray(state.bookmarks)) state.bookmarks = [];
-  var exists = state.bookmarks.some(function (b) { return b.quranId === activeReadId && b.ayahIdx === ayahIdx; });
-  if (exists) { showMarkToast('Метка уже есть на этом аяте'); return; }
-  if (state.bookmarks.length >= 50) { showMarkToast('Максимум 50 меток'); return; }
-  var label = item.title + ' · аят ' + (ayahIdx + 1);
-  if (label.length > 60) label = label.slice(0, 57) + '…';
-  state.bookmarks.push({ id: 'bm_' + Date.now(), quranId: activeReadId, ayahIdx: ayahIdx, label: label, ts: Date.now() });
-  if (typeof trackUmamiEvent === 'function') {
-    trackUmamiEvent('bookmark_added', { surahId: activeReadId, ayah: ayahIdx + 1 });
-  }
-  save(); showMarkToast('Метка добавлена (аят ' + (ayahIdx + 1) + ')');
-  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
-    IqraPlatform.safeVibrate(15);
+  if (typeof toggleAyahBookmark === 'function') {
+    toggleAyahBookmark(activeReadId, currentAyahIdx());
   }
 }
 

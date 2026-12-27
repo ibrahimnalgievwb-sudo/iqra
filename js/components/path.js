@@ -522,9 +522,13 @@ function buildEcosystemHtml(rels, opts) {
           ayahs.slice(0, compact ? 4 : 8).map(function (a) {
             var cleanTitle = a.title.replace(/\s*·\s*(?:\d+:\d+|аят\s*\d+)$/i, '');
             var label = (a.refLabel ? (a.refLabel + ' · ') : '') + cleanTitle;
+            var surahMatch = /^q(\d+)$/.exec(String(a.surahId || ''));
+            var ayahNum = Number(a.ayahIdx || 0) + 1;
             var ayahAction = inReader
               ? ('openRead(\'' + escAttr(a.surahId) + '\',' + Number(a.ayahIdx || 0) + ')')
-              : ('openQuran(\'' + escAttr(a.surahId) + '\',' + Number(a.ayahIdx || 0) + ')');
+              : (surahMatch && typeof navigateToAyahFromTafsir === 'function'
+                  ? ('navigateToAyahFromTafsir(' + Number(surahMatch[1]) + ',' + ayahNum + ')')
+                  : ('openQuran(\'' + escAttr(a.surahId) + '\',' + Number(a.ayahIdx || 0) + ')'));
             return '<button type="button" class="ecosystem-pill" onclick="event.stopPropagation();' + ayahAction + '" title="' + escAttr(a.evidence || a.title) + '">' +
               '<svg class="ico ico-sm"><use href="#i-book"/></svg>' +
               '<span>' + esc(label) + '</span>' +

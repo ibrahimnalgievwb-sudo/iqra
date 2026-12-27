@@ -7080,7 +7080,8 @@ html:not(.is-debug) .is-dev-debug-only {
 
 @media (min-width: 768px) {
   .tafsir-return-banner {
-    margin: 0 0 var(--sp-3);
+    top: 0;
+    margin: calc(-1 * var(--space-4)) 0 var(--sp-3);
     padding: 0 var(--sp-2) 0 var(--sp-3);
     border: 1px solid var(--border-strong);
     border-top: none;

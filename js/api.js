@@ -1,11 +1,7 @@
 "use strict";
 
-/* ============================================================
-   API.JS — Загрузка JSON-данных, офлайн-таджвид (чанки), парсер со стеком
-   Проект «Икра» · v450
-   ============================================================ */
-
-/* ---------- BASE_URL (работает и на /iqra/, и на корневом /, и в Capacitor) ---------- */
+/* API.JS */
+/* BASE_URL */
 function getIqraBaseUrl() {
   try {
     var rawUri = (typeof document !== 'undefined' && document.baseURI) ? document.baseURI : (typeof location !== 'undefined' ? location.href : '');
@@ -582,8 +578,42 @@ function _buildTajweedRulesHtml(rulesFound, rNames, escFn) {
   return '<div class="ayah-tajweed-rules">' + items + '</div>';
 }
 
-/* Рекурсивный стек-парсер разметки таджвида: выдаёт единую строку plainText + неперекрывающиеся диапазоны [start, end] для CSS.highlights */
-function renderTajweedPlain(text, tagMap, ruleNames) {
+function _classifyMaddaO(str, afterIdx, innerTxt) {
+  var t = str.slice(afterIdx, afterIdx + 24).replace(/\[[a-zA-Z](?::\d+)?\[|\]/g, '').replace(/^[\u064B-\u065F\u0670]+/, '');
+  if (/^[\u0627\u0649\u0648]\u06DF/.test(t)) return 'madda_munfasil';
+  if (/^\s/.test(t)) return 'madda_munfasil';
+  if (innerTxt && innerTxt.indexOf('\u0640\u0670') !== -1 && /^(\u0623|\u0625|\u0622|\u0624|\u0640\u0654)/.test(t)) return 'madda_munfasil';
+  return 'madda_obligatory';
+}
+function _findTagClose(str, fromIdx) {
+  for (var k = fromIdx; k < str.length; k++) if (str[k] === ']') return k;
+  return str.length;
+}
+function _usesFlatHighlightFont() {
+  if (typeof document === 'undefined' || !document.documentElement) return true;
+  var f = document.documentElement.getAttribute('data-ar-font') || 'uthmanic';
+  return f === 'noto';
+}
+function _isUthmanicFont() {
+  return typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('data-ar-font') === 'uthmanic';
+}
+/* Преобразование канонического Tanzil text_uthmani в кодировку KFGQPC UthmanicHafs v18 (ТОЛЬКО для отображения) */
+function toKfgqpcHafsDisplay(s) {
+  if (!s) return s;
+  return String(s)
+    .replace(/\u0640\u0670/g, '\u0670')
+    .replace(/\u0649(?=\u0653)/g, '\u064A')
+    .replace(/\u064B\u06E2/g, '\u064E\u06E2')
+    .replace(/\u064C\u06E2/g, '\u064F\u06E2')
+    .replace(/\u064D(\u06E2|\u06ED)/g, '\u0650$1')
+    .replace(/\u0652/g, '\u06E1')
+    .replace(/\u06DF/g, '\u0652')
+    .replace(/\u06E3/g, '\u06DC')
+    .replace(/\u06EB/g, '\u06EC');
+}
+function formatArDisplay(s) { return _isUthmanicFont() ? toKfgqpcHafsDisplay(s) : s; }
+
+function renderTajweedPlain(text, tagMap, ruleNames, opts) {
   if (!text) return { plainText: '', ranges: [], rules: '' };
   var tMap = tagMap || (typeof window !== 'undefined' && window.TAJWEED_TAG_MAP) || TAJWEED_TAG_MAP || {};
   var rNames = ruleNames || (typeof window !== 'undefined' && window.TAJWEED_RULE_NAMES) || TAJWEED_RULE_NAMES || {};
@@ -601,9 +631,11 @@ function renderTajweedPlain(text, tagMap, ruleNames) {
   var i = 0;
   var plainOut = '';
   var ranges = [];
+  var useQpc = (opts && typeof opts.qpcDisplay === 'boolean') ? opts.qpcDisplay : _isUthmanicFont();
 
   function appendRun(sliceStr, activeRule) {
     if (!sliceStr) return;
+    if (useQpc) sliceStr = toKfgqpcHafsDisplay(sliceStr);
     var start = plainOut.length;
     plainOut += sliceStr;
     var end = plainOut.length;
@@ -634,8 +666,12 @@ function renderTajweedPlain(text, tagMap, ruleNames) {
           if (i > plainStart) appendRun(str.slice(plainStart, i), activeRule);
           var code = m[1].toLowerCase();
           var mappedRule = tMap[code];
-          if (mappedRule) rulesFound.add(mappedRule);
           i += m[0].length;
+          if (code === 'o' && mappedRule === 'madda_obligatory') {
+            var cIdx = _findTagClose(str, i);
+            mappedRule = _classifyMaddaO(str, cIdx + 1, str.slice(i, cIdx));
+          }
+          if (mappedRule) rulesFound.add(mappedRule);
           plainStart = i;
           parseSegment(true, mappedRule || activeRule);
           plainStart = i;
@@ -648,6 +684,7 @@ function renderTajweedPlain(text, tagMap, ruleNames) {
   }
 
   parseSegment(false, null);
+  if (useQpc) plainOut = plainOut.replace(/\u064D(\u06E2|\u06ED)/g, '\u0650$1');
 
   return {
     plainText: plainOut,
@@ -717,7 +754,7 @@ function renderTajweedForElement(el, ayahBlock, surahMap, opts) {
   var markerSuffix = markerHtml ? '\u00A0' + markerHtml : '';
 
   if (tajweedText && _isValidTajweedText(tajweedText)) {
-    var canHighlightDom = _supportsCssHighlights() && typeof el.replaceChildren === 'function' && typeof el.appendChild === 'function';
+    var canHighlightDom = _supportsCssHighlights() && _usesFlatHighlightFont() && typeof el.replaceChildren === 'function' && typeof el.appendChild === 'function';
     var rulesHtml = '';
 
     if (canHighlightDom) {
@@ -736,6 +773,7 @@ function renderTajweedForElement(el, ayahBlock, surahMap, opts) {
       _registerElementTajweedRanges(el, textNode, parsedPlain.ranges, opts);
       rulesHtml = parsedPlain.rules;
     } else {
+      clearTajweedHighlights(el);
       var result = renderTajweedHtml(tajweedText, null, null, { joinSpans: true });
       el.innerHTML = result.text + markerSuffix;
       el.classList.add('has-tajweed');
@@ -755,7 +793,7 @@ function renderTajweedForElement(el, ayahBlock, surahMap, opts) {
   }
 
   clearTajweedHighlights(el);
-  el.innerHTML = _apiEsc(raw) + markerSuffix;
+  el.innerHTML = _apiEsc(formatArDisplay(raw)) + markerSuffix;
   el.classList.remove('has-tajweed');
   return false;
 }
@@ -895,13 +933,17 @@ function renderTajweedHtml(text, tagMap, ruleNames, opts) {
   var str = String(text);
   var len = str.length;
   var i = 0;
+  var useQpc = (opts && typeof opts.qpcDisplay === 'boolean') ? opts.qpcDisplay : _isUthmanicFont();
 
   function parseSegment(stopOnClose) {
     var out = '';
     var plainStart = i;
 
     function flush(endIdx) {
-      if (endIdx > plainStart) out += escFn(str.slice(plainStart, endIdx));
+      if (endIdx > plainStart) {
+        var sl = str.slice(plainStart, endIdx);
+        out += escFn(useQpc ? toKfgqpcHafsDisplay(sl) : sl);
+      }
     }
 
     while (i < len) {
@@ -920,11 +962,15 @@ function renderTajweedHtml(text, tagMap, ruleNames, opts) {
           var code = m[1].toLowerCase();
           var rule = tMap[code];
           i += m[0].length;
+          if (code === 'o' && rule === 'madda_obligatory') {
+            var cIdx2 = _findTagClose(str, i);
+            rule = _classifyMaddaO(str, cIdx2 + 1, str.slice(i, cIdx2));
+          }
+          if (rule) rulesFound.add(rule);
           plainStart = i;
           var innerHtml = parseSegment(true);
           plainStart = i;
           if (rule) {
-            rulesFound.add(rule);
             out += '<span class="tajweed-' + escFn(rule) + '">' + innerHtml + '</span>';
           } else {
             out += innerHtml;
@@ -939,12 +985,15 @@ function renderTajweedHtml(text, tagMap, ruleNames, opts) {
   }
 
   var html = parseSegment(false);
+  if (useQpc) html = html.replace(/\u064D((?:<[^>]+>)+)\u06ED/g, '\u0650$1\u06ED');
   if (opts && opts.joinSpans) {
     html = _joinArabicSpanBoundaries(html);
   }
   return { text: html, rules: _buildTajweedRulesHtml(rulesFound, rNames, escFn) };
 }
 
+window.toKfgqpcHafsDisplay = toKfgqpcHafsDisplay;
+window.formatArDisplay = formatArDisplay;
 window.IqraTajweed = {
   renderTajweedHtml: renderTajweedHtml,
   renderTajweedPlain: renderTajweedPlain,
@@ -954,5 +1003,7 @@ window.IqraTajweed = {
   refreshTajweedHighlightsTheme: refreshTajweedHighlightsTheme,
   supportsCssHighlights: _supportsCssHighlights,
   isValidTajweedText: _isValidTajweedText,
-  fetchTajweedSurah: fetchTajweedSurah
+  fetchTajweedSurah: fetchTajweedSurah,
+  toKfgqpcHafsDisplay: toKfgqpcHafsDisplay,
+  formatArDisplay: formatArDisplay
 };

@@ -186,12 +186,13 @@ function toggleHadithLearned(id) {
 }
 function goHadithList() {
   activeHadithId = null;
+  var retTab = (typeof _activeLibraryTab === 'string' && _activeLibraryTab === 'mine') ? 'mine' : 'hadith';
   if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.library) {
     _tabSession.library.screenId = 'screen-library';
-    _tabSession.library.subTab = 'hadith';
+    _tabSession.library.subTab = retTab;
     _tabSession.library.hadithId = null;
   }
-  if (typeof setLibraryTab === 'function') setLibraryTab('hadith');
+  if (typeof setLibraryTab === 'function') setLibraryTab(retTab);
   var snap = typeof _screenScrollSnapshots !== 'undefined' ? _screenScrollSnapshots['screen-library'] : null;
   showScreen('screen-library', snap ? { restoreScroll: snap } : undefined);
 }

@@ -54,6 +54,7 @@ function defaultSettings() {
   return {
     theme: 'auto',
     arFont: 'uthmanic',
+    arFontV533: true,
     arSize: 1,
     dailyGoal: 100,
     autoNext: true,
@@ -87,6 +88,9 @@ function defaultSettings() {
     widgetPrefs: { enabled: ['goal_ring', 'night_check', 'mini_tasbih', 'daily_dhikr'] },
     khatmPlan: { targetDays: 30, currentPage: 1, paused: false, pausedReason: '', pausedAt: 0, completedPages: [] },
     adabPrefs: { silenceMode: false, preEinkTheme: 'light' },
+    myDhikrPrefs: (typeof IqraPersonalDhikr !== 'undefined')
+      ? IqraPersonalDhikr.defaultMyDhikrPrefs()
+      : { touched: false, selectedTasbihIds: [], selectedAdhkarIds: [] },
     seenWhatsNewVersion: ''
   };
 }
@@ -499,6 +503,10 @@ function load() {
     }
     if (s.settings) delete s.settings.sound;
   })();
+
+  if (typeof IqraPersonalDhikr !== 'undefined' && typeof IqraPersonalDhikr.seedInitialSelectionsIfExistingUser === 'function') {
+    IqraPersonalDhikr.seedInitialSelectionsIfExistingUser(s);
+  }
 
   s.migrations.quran_v15 = true;
   s.migrations.quran_v16 = true;

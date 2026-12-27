@@ -1,14 +1,6 @@
 "use strict";
 
-/* ============================================================
-   ADVANCED-TOOLS.JS — Lazy UMD module for X01-X07 features (v523)
-   X01: 30 Juz / 60 Hizb / 604 Mushaf Pages & Adaptive Khatm + Udhr
-   X02: Deterministic Mutashabihat (Side-by-Side Diff)
-   X04: Hifz Sabaq Mistake Heatmap & Teacher Audio Export
-   X05: Guided Sunnah Adhkar Stepper (Sahih/Hasan only)
-   X06: Authenticated Asbab al-Nuzul Tafsir Tab (FSEM Surahs 3-8 excluded)
-   X07: Adab & Mushaf Reader Controls (Silence, Curtain, E-Ink, Fiqh Note)
-   ============================================================ */
+/* ADVANCED-TOOLS.JS (X01-X07) */
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;

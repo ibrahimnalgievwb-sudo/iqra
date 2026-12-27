@@ -157,12 +157,13 @@ function toggleDuaLearned(id) {
 }
 function goDuaList() {
   activeDuaId = null;
+  var retTab = (typeof _activeLibraryTab === 'string' && _activeLibraryTab === 'mine') ? 'mine' : 'dua';
   if (typeof _tabSession !== 'undefined' && _tabSession && _tabSession.library) {
     _tabSession.library.screenId = 'screen-library';
-    _tabSession.library.subTab = 'dua';
+    _tabSession.library.subTab = retTab;
     _tabSession.library.duaId = null;
   }
-  if (typeof setLibraryTab === 'function') setLibraryTab('dua');
+  if (typeof setLibraryTab === 'function') setLibraryTab(retTab);
   var snap = typeof _screenScrollSnapshots !== 'undefined' ? _screenScrollSnapshots['screen-library'] : null;
   showScreen('screen-library', snap ? { restoreScroll: snap } : undefined);
 }

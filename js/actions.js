@@ -90,7 +90,9 @@
     'setPathTag', 'togglePathChip', 'togglePathShowAll',
     'setTasbihTab', 'openAdhkarTab', 'selectAdhkarStep', 'tapInlineHisnStep',
     'resetInlineHisnStep', 'resetInlineHisnChapter', 'prevInlineHisnStep', 'nextInlineHisnStep',
-    'setHabitLearningEnabled', 'resetLearnedHabits', 'dismissContextualHint'
+    'setHabitLearningEnabled', 'resetLearnedHabits', 'dismissContextualHint',
+    'toggleMyTasbih', 'toggleMyPresetDhikr', 'toggleMyAdhkarStep', 'openMyAdhkarStep',
+    'toggleAyahBookmark', 'openSoftReminderTarget', 'dismissSoftReminder'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

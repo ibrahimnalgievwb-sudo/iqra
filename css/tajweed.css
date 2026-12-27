@@ -31,7 +31,7 @@ span[class^="tajweed-"],
 /* D1 v383: дубликат span[class^="tajweed-"] удалён, канон выше */
 
 .tajweed-madda_normal { color: var(--tj-light-madda_normal); }
-.tajweed-madda_permissible { color: var(--tj-light-madda_permissible); }
+.tajweed-madda_permissible, .tajweed-madda_munfasil { color: var(--tj-light-madda_permissible); }
 .tajweed-madda_obligatory { color: var(--tj-light-madda_obligatory); }
 .tajweed-madda_necessary { color: var(--tj-light-madda_necessary); }
 .tajweed-qalqalah { color: var(--tj-light-qalqalah); }
@@ -153,7 +153,9 @@ span[class^="tajweed-"],
 [data-theme="dark"] .tajweed-madda_normal,
 [data-theme="mono"] .tajweed-madda_normal { color: var(--tj-dark-madda_normal); }
 [data-theme="dark"] .tajweed-madda_permissible,
-[data-theme="mono"] .tajweed-madda_permissible { color: var(--tj-dark-madda_permissible); }
+[data-theme="mono"] .tajweed-madda_permissible,
+[data-theme="dark"] .tajweed-madda_munfasil,
+[data-theme="mono"] .tajweed-madda_munfasil { color: var(--tj-dark-madda_permissible); }
 [data-theme="dark"] .tajweed-madda_obligatory,
 [data-theme="mono"] .tajweed-madda_obligatory { color: var(--tj-dark-madda_obligatory); }
 [data-theme="dark"] .tajweed-madda_necessary,
@@ -244,6 +246,7 @@ details.tajweed-legend .tl-items { display: grid; grid-template-columns: 1fr; ga
    ============================================================ */
 ::highlight(tajweed-light-madda_normal) { color: var(--tj-light-madda_normal); -webkit-text-fill-color: var(--tj-light-madda_normal); }
 ::highlight(tajweed-light-madda_permissible) { color: var(--tj-light-madda_permissible); -webkit-text-fill-color: var(--tj-light-madda_permissible); }
+::highlight(tajweed-light-madda_munfasil) { color: var(--tj-light-madda_permissible); -webkit-text-fill-color: var(--tj-light-madda_permissible); }
 ::highlight(tajweed-light-madda_obligatory) { color: var(--tj-light-madda_obligatory); -webkit-text-fill-color: var(--tj-light-madda_obligatory); }
 ::highlight(tajweed-light-madda_necessary) { color: var(--tj-light-madda_necessary); -webkit-text-fill-color: var(--tj-light-madda_necessary); }
 ::highlight(tajweed-light-qalqalah) { color: var(--tj-light-qalqalah); -webkit-text-fill-color: var(--tj-light-qalqalah); }
@@ -263,6 +266,7 @@ details.tajweed-legend .tl-items { display: grid; grid-template-columns: 1fr; ga
 
 ::highlight(tajweed-dark-madda_normal) { color: var(--tj-dark-madda_normal); -webkit-text-fill-color: var(--tj-dark-madda_normal); }
 ::highlight(tajweed-dark-madda_permissible) { color: var(--tj-dark-madda_permissible); -webkit-text-fill-color: var(--tj-dark-madda_permissible); }
+::highlight(tajweed-dark-madda_munfasil) { color: var(--tj-dark-madda_permissible); -webkit-text-fill-color: var(--tj-dark-madda_permissible); }
 ::highlight(tajweed-dark-madda_obligatory) { color: var(--tj-dark-madda_obligatory); -webkit-text-fill-color: var(--tj-dark-madda_obligatory); }
 ::highlight(tajweed-dark-madda_necessary) { color: var(--tj-dark-madda_necessary); -webkit-text-fill-color: var(--tj-dark-madda_necessary); }
 ::highlight(tajweed-dark-qalqalah) { color: var(--tj-dark-qalqalah); -webkit-text-fill-color: var(--tj-dark-qalqalah); }

@@ -33,6 +33,7 @@
   font-style: normal;
   font-weight: 400;
   src: url('../assets/fonts/noto-naskh-arabic-v44-arabic_latin-regular.woff2') format('woff2');
+  unicode-range: U+0000-06E8, U+06EA-FFFF;
 }
 /* noto-naskh-arabic-500 - arabic_latin */
 @font-face {
@@ -41,6 +42,7 @@
   font-style: normal;
   font-weight: 500;
   src: url('../assets/fonts/noto-naskh-arabic-v44-arabic_latin-500.woff2') format('woff2');
+  unicode-range: U+0000-06E8, U+06EA-FFFF;
 }
 /* noto-naskh-arabic-700 - arabic_latin */
 @font-face {
@@ -49,6 +51,7 @@
   font-style: normal;
   font-weight: 700;
   src: url('../assets/fonts/noto-naskh-arabic-v44-arabic_latin-700.woff2') format('woff2');
+  unicode-range: U+0000-06E8, U+06EA-FFFF;
 }
 /* inter-300 - cyrillic_cyrillic-ext_latin_latin-ext */
 @font-face {

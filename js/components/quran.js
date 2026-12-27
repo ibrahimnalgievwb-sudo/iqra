@@ -107,9 +107,11 @@ function renderQuranList() {
   if (quranFilter === 'surah') items = items.filter(function (i) { return i.type === 'surah'; });
   else if (quranFilter === 'juz30') items = items.filter(function (i) { return i.type === 'surah' && i.number >= 78 && i.number <= 114; });
   else if (quranFilter === 'ruqyah') items = items.filter(function (i) { return i.type === 'ruqyah' || ['q109', 'q112', 'q113', 'q114'].indexOf(i.id) !== -1; });
+  else if (quranFilter === 'mine') items = items.filter(function (i) { return isFavorite(i.id); });
 
-  if (q) {
-    items = items.filter(function (item) {
+  var _filterByQuery = function (list) {
+    if (!q) return list;
+    return list.filter(function (item) {
       if (String(item.number || '') === q) return true;
       var numStr = String(item.number || '');
       if (/^\d+$/.test(q) && item.type === 'surah') {
@@ -122,9 +124,35 @@ function renderQuranList() {
       if (qAr && normalizeArabic([item.title, item.name_ar, item.arabic, item.transcription].filter(Boolean).join(' ')).indexOf(qAr) !== -1) return true;
       return false;
     });
+  };
+  items = _filterByQuery(items);
+
+  var mineBookmarks = [];
+  if (quranFilter === 'mine') {
+    mineBookmarks = (Array.isArray(state.bookmarks) ? state.bookmarks.slice().reverse() : []).filter(function (bm) {
+      if (!bm || !bm.quranId) return false;
+      if (!q) return true;
+      var src = getQuranById(bm.quranId);
+      var hay = [bm.label, src && src.title, src && src.number ? (src.number + ':' + (Number(bm.ayahIdx || 0) + 1)) : ''].filter(Boolean).join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
   }
 
-  if (!items.length && quranFilter !== 'ruqyah' && !verseRef) {
+  if (quranFilter === 'mine' && !mineBookmarks.length && !items.length && !verseRef) {
+    el.innerHTML = (typeof renderEmptyStateHtml === 'function')
+      ? renderEmptyStateHtml({
+          icon: '#i-bookmark',
+          title: q ? 'В «Моём Коране» ничего не найдено' : 'В «Моём Коране» пока пусто',
+          subtitle: q
+            ? 'Измените поисковый запрос или перейдите ко всем сурам.'
+            : 'Нажмите на звезду у суры или на метку у любого аята — первое нажатие добавляет в «Мой Коран», повторное убирает.',
+          actionHtml: '<button type="button" class="btn secondary btn-inline" data-click=\'[["setQuranFilter","all"]]\'>Выбрать суры</button>'
+        })
+      : '<div class="empty">В «Моём Коране» пока пусто</div>';
+    return;
+  }
+
+  if (!items.length && quranFilter !== 'ruqyah' && quranFilter !== 'mine' && !verseRef) {
     el.innerHTML = (typeof renderEmptyStateHtml === 'function')
       ? renderEmptyStateHtml({
           icon: '#i-book',
@@ -146,6 +174,25 @@ function renderQuranList() {
         '<div class="c-sub">Перейти сразу в режим чтения к нужному аяту</div>' +
       '</button>';
     }
+  }
+
+  if (quranFilter === 'mine' && mineBookmarks.length) {
+    html += '<div class="my-personal-section-title">Мои закладки на аяты</div>';
+    html += mineBookmarks.map(function (bm) {
+      var idxInt = Math.floor(Number(bm.ayahIdx) || 0);
+      var subDate = bm.ts ? new Date(bm.ts).toLocaleDateString('ru-RU') : 'Открыть аят';
+      return '<div class="my-bookmark-card">' +
+        '<button type="button" class="my-bookmark-open" onclick="openBookmark(\'' + escAttr(bm.id) + '\')">' +
+          '<div class="my-adhkar-title">' + esc(bm.label || ('Аят ' + (idxInt + 1))) + '</div>' +
+          '<div class="my-adhkar-sub">' + esc(subDate) + '</div>' +
+        '</button>' +
+        '<button type="button" class="tasbih-star-btn active ayah-bookmark-btn" data-bm-key="' + escAttr(bm.quranId + ':' + idxInt) + '" aria-label="Убрать метку: ' + escAttr(bm.label || '') + '" data-click="' + escAttr(JSON.stringify([['toggleAyahBookmark', String(bm.quranId), idxInt]])) + '"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg></button>' +
+      '</div>';
+    }).join('');
+  }
+
+  if (quranFilter === 'mine' && items.length) {
+    html += '<div class="my-personal-section-title">Избранные суры и аяты</div>';
   }
 
   if (quranFilter === 'ruqyah' && !rawQ) {
@@ -264,7 +311,7 @@ function buildSharedAyahCoreParts(item, a, idx, opts) {
   return {
     verseKey: verseKey,
     markerTxt: markerTxt,
-    arHtml: '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (markerTxt ? ' data-marker="' + escAttr(markerTxt) + '"' : '') + '>' + esc(a.ar) + (markerTxt ? '\u00A0<span class="read-ayah-marker">' + markerTxt + '</span>' : '') + '</div>',
+    arHtml: '<div class="read-ayah-ar ar-font" dir="rtl" lang="ar" data-raw="' + escAttr(a.ar) + '"' + (markerTxt ? ' data-marker="' + escAttr(markerTxt) + '"' : '') + '>' + esc(typeof formatArDisplay === 'function' ? formatArDisplay(a.ar) : a.ar) + (markerTxt ? '\u00A0<span class="read-ayah-marker">' + markerTxt + '</span>' : '') + '</div>',
     trHtml: trHtml,
     trnHtml: '<div class="read-ayah-trn">' + trn.trnMeta + esc(trn.trnText) + '</div>',
     tafsirHtml: (typeof getSmartTafsirHtml === 'function') ? getSmartTafsirHtml(item, idx + 1, { skipEco: true, ctxPrefix: opts.inReader ? 'rm' : 'qd' }) : '',
@@ -275,6 +322,7 @@ if (typeof window !== 'undefined') window.buildSharedAyahCoreParts = buildShared
 
 function _buildQuranDetailAyahHtml(item, a, idx) {
   var core = buildSharedAyahCoreParts(item, a, idx, { inReader: false });
+  var isBm = (typeof IqraPersonalDhikr !== 'undefined') && IqraPersonalDhikr.isAyahBookmarked(state, item.id, idx);
   var playBtnHtml = item.type === 'surah'
     ? '<button type="button" class="ayah-play-btn" onclick="openRead(\'' + escAttr(item.id) + '\',' + idx + ');if(typeof playAyahAudio===\'function\')playAyahAudio(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Слушать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-play"/></svg>Слушать</button>'
     : '';
@@ -287,6 +335,7 @@ function _buildQuranDetailAyahHtml(item, a, idx) {
     core.ecoHtml +
     '<div class="ayah-actions-row">' +
       playBtnHtml +
+      '<button type="button" class="ayah-copy-btn ayah-bookmark-btn' + (isBm ? ' is-active' : '') + '" data-bm-key="' + escAttr(item.id + ':' + idx) + '" data-click="' + escAttr(JSON.stringify([['toggleAyahBookmark', String(item.id), idx]])) + '" aria-pressed="' + (isBm ? 'true' : 'false') + '" aria-label="' + (isBm ? 'Убрать метку с аята ' : 'Добавить метку на аят ') + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg>' + (isBm ? 'В метках' : 'Метка') + '</button>' +
       '<button type="button" class="ayah-copy-btn" onclick="copyAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Скопировать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-copy"/></svg>Копия</button>' +
       '<button type="button" class="ayah-share-btn" onclick="shareAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Поделиться аятом ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
     '</div>' +
@@ -322,9 +371,16 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
   }
   var item = getQuranById(id); if (!item) return;
   if (!keepLimit) {
-    _quranDetailLimit = (typeof targetAyahIdx === 'number' && targetAyahIdx >= QURAN_DETAIL_BATCH)
-      ? (targetAyahIdx + 20)
-      : QURAN_DETAIL_BATCH;
+    var restoredLimit = (showOpts && showOpts.restoreScroll && showOpts.restoreScroll.extra && typeof showOpts.restoreScroll.extra.quranDetailLimit === 'number')
+      ? showOpts.restoreScroll.extra.quranDetailLimit
+      : 0;
+    if (restoredLimit > 0) {
+      _quranDetailLimit = restoredLimit;
+    } else {
+      _quranDetailLimit = (typeof targetAyahIdx === 'number' && targetAyahIdx >= QURAN_DETAIL_BATCH)
+        ? (targetAyahIdx + 20)
+        : QURAN_DETAIL_BATCH;
+    }
   }
   trackEvent('quran/' + id, 'Сура/аят: ' + item.title);
   if (typeof trackUmamiEvent === 'function' && !keepLimit) {
@@ -466,7 +522,17 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
   }
 
   showScreen('screen-quran-detail', showOpts);
-  if (typeof window !== 'undefined' && window.innerWidth >= 768 && item.type === 'surah' && typeof openQuranSplitTafsir === 'function') {
+  var restoredSplit = (showOpts && showOpts.restoreScroll && showOpts.restoreScroll.extra && showOpts.restoreScroll.extra.splitTafsir)
+    ? showOpts.restoreScroll.extra.splitTafsir
+    : null;
+  if (restoredSplit && restoredSplit.isOpen && restoredSplit.surah && restoredSplit.ayah && typeof openQuranSplitTafsir === 'function') {
+    openQuranSplitTafsir(restoredSplit.surah, restoredSplit.ayah, {
+      tab: restoredSplit.tab || '',
+      scrollTop: typeof restoredSplit.scrollTop === 'number' ? restoredSplit.scrollTop : 0
+    });
+  } else if (restoredSplit && restoredSplit.isOpen === false && typeof closeQuranSplitTafsir === 'function') {
+    closeQuranSplitTafsir();
+  } else if (typeof window !== 'undefined' && window.innerWidth >= 768 && item.type === 'surah' && typeof openQuranSplitTafsir === 'function') {
     var splitAyah = (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) ? (targetAyahIdx + 1) : 1;
     if (!openQuranSplitTafsir(item.number, splitAyah)) {
       var foundSplit = false;
@@ -529,3 +595,45 @@ function goQuranList() {
   var snap = typeof _screenScrollSnapshots !== 'undefined' ? _screenScrollSnapshots['screen-quran'] : null;
   showScreen('screen-quran', snap ? { restoreScroll: snap } : undefined);
 }
+
+function toggleAyahBookmark(quranId, ayahIdx) {
+  var item = (typeof getQuranById === 'function') ? getQuranById(quranId) : null;
+  if (!item || typeof IqraPersonalDhikr === 'undefined') return null;
+  var res = IqraPersonalDhikr.toggleAyahBookmarkInState(state, item, Number(ayahIdx));
+  if (!res) return null;
+  if (res.action === 'limit') {
+    if (typeof showMarkToast === 'function') showMarkToast('Максимум 50 меток');
+    return res;
+  }
+  if (res.action !== 'added' && res.action !== 'removed') return res;
+  if (res.action === 'added' && typeof trackUmamiEvent === 'function') {
+    trackUmamiEvent('bookmark_added', { surahId: item.id, ayah: res.ayahIdx + 1 });
+  }
+  save();
+  if (typeof showMarkToast === 'function') {
+    showMarkToast(res.action === 'added' ? ('Метка добавлена (аят ' + (res.ayahIdx + 1) + ')') : 'Метка удалена');
+  }
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.safeVibrate === 'function') {
+    IqraPlatform.safeVibrate(15);
+  }
+  if (typeof document !== 'undefined') {
+    var bmKey = item.id + ':' + res.ayahIdx;
+    var active = res.action === 'added';
+    document.querySelectorAll('.ayah-bookmark-btn').forEach(function (btn) {
+      if (btn.getAttribute('data-bm-key') !== bmKey) return;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      if (!btn.classList.contains('tasbih-star-btn')) {
+        btn.innerHTML = '<svg class="ico ico-sm"><use href="#i-bookmark"/></svg>' + (active ? 'В метках' : 'Метка');
+      }
+    });
+  }
+  if (quranFilter === 'mine' && typeof renderQuranList === 'function') {
+    renderQuranList();
+  }
+  if (typeof progTab !== 'undefined' && progTab === 'favorites' && typeof renderProgressFavorites === 'function') {
+    renderProgressFavorites();
+  }
+  return res;
+}
+if (typeof window !== 'undefined') window.toggleAyahBookmark = toggleAyahBookmark;

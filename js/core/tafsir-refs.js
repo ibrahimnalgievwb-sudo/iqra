@@ -1,10 +1,5 @@
 "use strict";
 
-/* ============================================================
-   TAFSIR-REFS.JS — Детерминированный парсер и индекс ссылок на суры/аяты (RU + AR)
-   ТЗ-5 · Шаги N1–N2 (Закон № 0: исходный текст священных источников не изменяется)
-   ============================================================ */
-
 (function (global) {
   var AYAH_COUNTS = [
     0,
@@ -330,7 +325,6 @@
   }
 
   function _resolveOverlaps(candidates) {
-    // Prefer earlier start, then longer match (more explicit / range beats sub-match), then higher specificity
     var sorted = candidates.slice().sort(function (a, b) {
       if (a.start !== b.start) return a.start - b.start;
       var lenDiff = (b.end - b.start) - (a.end - a.start);
@@ -344,7 +338,6 @@
       for (var j = accepted.length - 1; j >= 0; j--) {
         var prev = accepted[j];
         if (cur.start < prev.end && cur.end > prev.start) {
-          // Replace previous ONLY if cur covers a strictly larger enclosing span AND starts earlier or same
           collides = true;
           break;
         }
@@ -359,7 +352,6 @@
     var after = text.slice(end, Math.min(text.length, end + 14));
     if (/(?:№|том|т\.|стр\.|с\.|хадис|глав[аеы]|ч\.)\s*$/i.test(before)) return true;
     if (/^\s*(?:г\.|г\.х\.|век|лет|мин|сек|км|м\b)/i.test(after)) return true;
-    // Avoid matching middle of time/ratio like 12:34:56 or 1/2:3
     if (start > 0 && /[:/\d]/.test(text.charAt(start - 1))) return true;
     if (end < text.length && /[:/\d]/.test(text.charAt(end))) return true;
     return false;
@@ -370,7 +362,6 @@
     if (!src) return [];
     var candidates = [];
 
-    // 1. Сура «Имя», N[-M] аят / аят N[-M]
     var reNamedComma = /(?:сур[аеыу]\s*[«"“]([^»"”\n]{1,42})[»"”],?\s*(?:(?:аяты?|аятах|аяте)\s*)?(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?(?:\s*(?:аят(?:а|е|ы|ов|ах)?))?)/gi;
     var m;
     while ((m = reNamedComma.exec(src)) !== null) {
@@ -392,7 +383,6 @@
       }
     }
 
-    // 2. N[-M]-й аят суры «Имя» [(N)] (игнорируем количественные числительные вроде «Последние 2 аята суры...»)
     var reAyahOfSurah = /(?:(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?(?:\s*[-–—]?\s*(?:м|ом|ем|му|ого|го|й|я|е|х|ех))?\s+(?:аяте|аятах|аят|аята|аяты|аятом)\s+сур[аеыу]\s*[«"“]([^»"”\n]{1,42})[»"”](?:\s*\((\d{1,3})\))?)/gi;
     while ((m = reAyahOfSurah.exec(src)) !== null) {
       var pre2 = src.slice(Math.max(0, m.index - 24), m.index);
@@ -418,7 +408,6 @@
       }
     }
 
-    // 3. (сура N, аят M[-K]) или (сура N «Имя», аят M[-K])
     var reNumSurahAyah = /(?:сур[аеыу]\s+(\d{1,3})(?:\s*\(?\s*[«"“][^»"”\n]{1,42}[»"”]\s*\)?)?\s*,?\s+(?:аятах?|аяте|аята|аяты?)\s+(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?)/gi;
     while ((m = reNumSurahAyah.exec(src)) !== null) {
       var s3 = parseInt(m[1], 10);
@@ -436,7 +425,6 @@
       });
     }
 
-    // 4. Standalone Сура «Имя» [(N)] и списки сур: суры («Аль-Фаляк» и «Ан-Нас»), Суры «Аль-Ихлас», «Аль-Фаляк» и «Ан-Нас»
     var reQuotedSurahList = /(сур[аеыу]\s*)(\()?\s*([«"“]([^»"”\n]{1,42})[»"”](?:\s*\((\d{1,3})\))?)/gi;
     while ((m = reQuotedSurahList.exec(src)) !== null) {
       var firstSurah = m[5] ? parseInt(m[5], 10) : resolveRuSurah(m[4]);
@@ -499,7 +487,6 @@
       }
     }
 
-    // 5. Unquoted transliterated Surah mention: суре Аль-Бакара / сура аль-Фатиха / суры Та Ха / сура Аль Имран
     var reUnquotedSurah = /(?:сур[аеыу]\s+((?:Аль|Али|Ан|Ат|Ас|Аш|Ар|Аз|Ад)(?:\s+|-)[\u0410-\u044F\u0401\u0451‘'’-]{2,24}|(?:Фатих[аеыу]|Бакар[аеыу]|Юнус[аеу]?|Йунус[аеу]?|Юсуф[аеу]?|Ибрахим[аеу]?|Ибрагим[аеу]?|Марьям|Та\s+Ха|Таха|Йа\s+Син|Ясин|Лукман[аеу]?|Нух[аеу]?|Мухаммад[аеу]?|Курайш)))(?![А-Яа-яЁёA-Za-z«"“])/gi;
     while ((m = reUnquotedSurah.exec(src)) !== null) {
       var s5 = resolveRuSurah(m[1]);
@@ -517,7 +504,6 @@
       }
     }
 
-    // 6a. Double-colon range (S:A:B e.g. 4:77:78 in corpus), strictly bounded against HH:MM:SS timestamps
     var reDoubleColon = /(11[0-4]|10[0-9]|[1-9][0-9]?)\s*:\s*([1-9][0-9]{0,2})\s*:\s*([1-9][0-9]{0,2})/g;
     while ((m = reDoubleColon.exec(src)) !== null) {
       var dcStart = m.index;
@@ -541,7 +527,6 @@
       });
     }
 
-    // 6b. Numeric S:A or S:A-B (включая суры 105-109 и пробел после двоеточия вроде 9: 101)
     var reColon = /\b(11[0-4]|10[0-9]|[1-9][0-9]?)\s*:\s*([1-9][0-9]{0,2})(?:\s*[-–—]\s*([1-9][0-9]{0,2}))?\b/g;
     while ((m = reColon.exec(src)) !== null) {
       if (_isForbiddenRuContext(src, m.index, m.index + m[0].length)) continue;
@@ -571,7 +556,6 @@
     var candidates = [];
     var m;
 
-    // 1. Inside [ ... ] or ( ... ): e.g. [الحجر: ٨٧], [ الكهف : 46 ], [ الناس : 1 ، 2 ], [ الأعراف : 63 : 69 ], [ الانشقاق : 25 ، والتين : 6 ]
     var reArPair = /(?:[\[\(]\s*)?([\u0621-\u064A\u0671\s]{2,28}?)\s*:\s*([1-9][0-9]{0,2})(?:\s*([-–—:]|،)\s*([1-9][0-9]{0,2}))?(?=\s*(?:[\]\)]|،|$))/g;
     while ((m = reArPair.exec(norm)) !== null) {
       var fullMatch = m[0];
@@ -614,7 +598,6 @@
       });
     }
 
-    // 2. Numeric [S:A] or (S:A[-B])
     var reArNumColon = /([\[\(])\s*(11[0-4]|10[0-9]|[1-9][0-9]?)\s*:\s*([1-9][0-9]{0,2})(?:\s*[-–—]\s*([1-9][0-9]{0,2}))?\s*([\]\)])/g;
     while ((m = reArNumColon.exec(norm)) !== null) {
       var s2 = parseInt(m[2], 10);
@@ -633,7 +616,6 @@
       });
     }
 
-    // 3. سورة <اسم> (optional آية N[-M])
     var reArSurahWord = /سورة\s+([\u0621-\u064A\u0671]{2,18}(?:\s+عمران|\s+إسرائيل|\s+السجدة)?)(?:\s*(?:الآية|آية|آيات|:)\s*([1-9][0-9]{0,2})(?:\s*[-–—]\s*([1-9][0-9]{0,2}))?)?/g;
     while ((m = reArSurahWord.exec(norm)) !== null) {
       var s3 = resolveArSurah(m[1]);
@@ -662,7 +644,6 @@
     return parseRuRefs(text);
   }
 
-  // Runtime prebuilt index store keyed by `${lang}:${surah}` -> { fragmentId -> { source_text_hash, refs } }
   var _REFS_STORE = Object.create(null);
 
   function registerRefsIndex(lang, surah, doc) {

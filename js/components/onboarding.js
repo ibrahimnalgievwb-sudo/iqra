@@ -81,4 +81,5 @@ function finishOnboarding() {
   saveNow();
   if (typeof renderScreenGuideSlot === 'function') renderScreenGuideSlot('dashboard');
   if (typeof renderDashboard === 'function') renderDashboard();
+  if (typeof triggerDashboardGoldenWave === 'function') triggerDashboardGoldenWave('boot');
 }

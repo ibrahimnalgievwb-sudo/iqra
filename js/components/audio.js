@@ -1,12 +1,6 @@
 "use strict";
 
-/* ============================================================
-   AUDIO.JS — Лёгкий аудиоплеер Корана (по аятам и по сурам)
-   Проект «Икра» · v470
-   Единственный переиспользуемый Audio-экземпляр (без наложений),
-   вычисление глобального номера аята (1..6236), бесконечный
-   автопереход, MediaSession и безопасная обработка ошибок.
-   ============================================================ */
+/* AUDIO.JS */
 (function (root, factory) {
   var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -24,13 +18,14 @@
   ];
 
   var AUDIO_CACHE_NAME = 'iqra-audio-v1';
-  /* Только проверенные чтецы с открытым некоммерческим доступом (HTTP 200, cdn.islamic.network).
-     Скорость воспроизведения зафиксирована строго на 1.0× для сохранения таджвида. */
+  /* Verified 1.0x reciters (EveryAyah + mirrors + Islamic Network) */
   var RECITERS = [
-    { id: 'ar.alafasy', name: 'Мишари аль-Афаси', note: 'Муратталь · открытый архив EveryAyah / Islamic Network' },
-    { id: 'ar.husary', name: 'Махмуд аль-Хусари', note: 'Эталонный муратталь · EveryAyah / Islamic Network' },
-    { id: 'ar.minshawi', name: 'Мухаммад аль-Миншави', note: 'Классический муратталь · EveryAyah / Islamic Network' }
+    { id: 'ar.alafasy', dir: 'Alafasy_128kbps', name: 'Мишари аль-Афаси', note: 'Муратталь · открытый архив EveryAyah / Islamic Network' },
+    { id: 'ar.husary', dir: 'Husary_128kbps', name: 'Махмуд аль-Хусари', note: 'Эталонный муратталь · EveryAyah / Islamic Network' },
+    { id: 'ar.minshawi', dir: 'Minshawy_Murattal_128kbps', name: 'Мухаммад аль-Миншави', note: 'Классический муратталь · EveryAyah / Islamic Network' }
   ];
+  var _mirrorIdx = 0;
+  var _currentUrls = [];
 
   var _audioEl = null;
   var _pauseTimer = null;
@@ -91,11 +86,25 @@
     return offset + a + 1;
   }
 
-  function buildAyahAudioUrl(surahNumber, ayahIdxInSurah, reciterOverride) {
-    var g = getGlobalAyahNumber(surahNumber, ayahIdxInSurah);
-    if (!g) return '';
+  function _pad3(n) { var s = String(n); return s.length >= 3 ? s : ('000' + s).slice(-3); }
+
+  function buildAyahAudioUrls(surahNumber, ayahIdxInSurah, reciterOverride) {
+    var s = parseInt(surahNumber, 10);
+    var a = parseInt(ayahIdxInSurah, 10);
+    var g = getGlobalAyahNumber(s, a);
+    if (!g) return [];
     var rid = reciterOverride || _getReciterId();
-    return 'https://cdn.islamic.network/quran/audio/128/' + rid + '/' + g + '.mp3';
+    var rec = RECITERS.find(function (r) { return r.id === rid; }) || RECITERS[0];
+    var file = _pad3(s) + _pad3(Math.max(1, Math.min(SURAH_AYAH_COUNTS[s - 1] || 1, (Number.isFinite(a) ? a : 0) + 1))) + '.mp3';
+    return [
+      'https://everyayah.com/data/' + rec.dir + '/' + file,
+      'https://mirrors.quranicaudio.com/everyayah/' + rec.dir + '/' + file,
+      'https://cdn.islamic.network/quran/audio/128/' + rec.id + '/' + g + '.mp3'
+    ];
+  }
+
+  function buildAyahAudioUrl(surahNumber, ayahIdxInSurah, reciterOverride) {
+    return buildAyahAudioUrls(surahNumber, ayahIdxInSurah, reciterOverride)[0] || '';
   }
 
   function _resolveItem(quranId) {
@@ -179,6 +188,15 @@
       _handleEnded();
     });
     el.addEventListener('error', function () {
+      if (_currentUrls.length && _mirrorIdx + 1 < _currentUrls.length && _state.quranId) {
+        _mirrorIdx += 1;
+        el.src = _currentUrls[_mirrorIdx];
+        try {
+          var rp = el.play();
+          if (rp && typeof rp.catch === 'function') rp.catch(function () {});
+        } catch (e) {}
+        return;
+      }
       _state.playing = false;
       _state.loading = false;
       _state.error = true;
@@ -186,7 +204,8 @@
       _syncAudioWakeLock(false);
       _renderUI();
       if (typeof showMarkToast === 'function') {
-        showMarkToast('Не удалось загрузить аудио. Проверьте интернет.', 3200);
+        var offline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+        showMarkToast(offline ? 'Нет подключения к интернету.' : 'Не удалось загрузить аудио. Повторите позже.', 3200);
       }
     });
 
@@ -498,13 +517,15 @@
     _state.ayahIdx = idx;
     _state.error = false;
     _state.loading = true;
-    var url = buildAyahAudioUrl(_state.surahNumber, idx);
-    if (!url) {
+    var urls = buildAyahAudioUrls(_state.surahNumber, idx);
+    if (!urls.length) {
       _state.loading = false;
       _state.playing = false;
       _renderUI();
       return;
     }
+    _currentUrls = urls;
+    _mirrorIdx = 0;
 
     _ensureAyahVisibleInReader(idx);
 
@@ -523,7 +544,7 @@
     _suppressPauseUntil = Date.now() + 200;
     try { el.pause(); } catch (e) {}
     try { el.currentTime = 0; el.playbackRate = 1; } catch (e) {}
-    el.src = url;
+    el.src = urls[0];
     _renderUI();
 
     try {
@@ -740,14 +761,19 @@
       var cache = await caches.open(AUDIO_CACHE_NAME);
       var ok = 0;
       for (var i = 0; i < total; i++) {
-        var url = buildAyahAudioUrl(sNum, i, rid);
-        if (!url) continue;
-        var hit = await cache.match(url);
+        var urls = buildAyahAudioUrls(sNum, i, rid);
+        if (!urls.length) continue;
+        var hit = null;
+        for (var m = 0; m < urls.length && !hit; m++) hit = await cache.match(urls[m]);
         if (!hit) {
-          var res = await fetch(url);
-          if (res && res.ok) await cache.put(url, res.clone());
+          for (var u = 0; u < urls.length; u++) {
+            try {
+              var res = await fetch(urls[u], { mode: 'cors' });
+              if (res && res.ok) { await cache.put(urls[u], res.clone()); hit = res; break; }
+            } catch (fe) {}
+          }
         }
-        ok++;
+        if (hit) ok++;
       }
       if (typeof showMarkToast === 'function') showMarkToast('Сура сохранена офлайн (' + ok + '/' + total + ' аятов)');
     } catch (e) {
@@ -861,6 +887,7 @@
     RECITERS: RECITERS,
     getGlobalAyahNumber: getGlobalAyahNumber,
     buildAyahAudioUrl: buildAyahAudioUrl,
+    buildAyahAudioUrls: buildAyahAudioUrls,
     playSurahAudio: playSurahAudio,
     playAyahAudio: playAyahAudio,
     toggleAudioPlayPause: toggleAudioPlayPause,

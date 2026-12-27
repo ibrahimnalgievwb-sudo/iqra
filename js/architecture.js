@@ -15,7 +15,6 @@
   };
 
   var CAPABILITIES = [
-    // Бесплатно навсегда (Free Forever)
     {
       id: 'quran_full',
       tier: TIERS.FREE,
@@ -66,7 +65,6 @@
       summary: 'Экспорт/импорт прогресса в JSON без передачи или дублирования священных текстов.'
     },
 
-    // Будущий план Икра+ (опциональные личные инструменты)
     {
       id: 'arabic_tajweed_course',
       tier: TIERS.IQRA_PLUS,
@@ -131,7 +129,6 @@
       summary: 'Расширенные опции зашифрованного резервного копирования и синхронизации данных между устройствами (базовая синхронизация остаётся бесплатной).'
     },
 
-    // Отложено (пока не запускается в интерфейсе)
     {
       id: 'academy',
       tier: TIERS.ACADEMY,
@@ -182,7 +179,6 @@
       if (!raw || typeof raw !== 'object') {
         return IqraEntitlements.createFreeEntitlement('invalid_payload');
       }
-      // Клиентские булевы флаги без серверной подписи никогда не открывают платный план
       if (raw.verifiedBy !== 'server' || typeof raw.signature !== 'string' || raw.signature.trim().length < 16) {
         return IqraEntitlements.createFreeEntitlement('unverified_client_rejected');
       }
@@ -279,6 +275,7 @@
           adabPrefs: (s.adabPrefs && typeof s.adabPrefs === 'object') ? Object.assign({}, s.adabPrefs) : null,
           smartReminders: s.smartReminders && typeof s.smartReminders === 'object' ? Object.assign({}, s.smartReminders) : null,
           retentionPrefs: s.retentionPrefs && typeof s.retentionPrefs === 'object' ? Object.assign({}, s.retentionPrefs) : null,
+          myDhikrPrefs: s.myDhikrPrefs && typeof s.myDhikrPrefs === 'object' ? Object.assign({}, s.myDhikrPrefs) : null,
           updatedAt: Number(s.updatedAt || st.updatedAt || 0)
         }
       };
@@ -287,7 +284,6 @@
       var a = IqraSync.extractUserSnapshot(localSnap || {});
       var b = IqraSync.extractUserSnapshot(remoteSnap || {});
 
-      // 1. quranProgress: union (OR on learned, latest learnedAt)
       var progress = {};
       [a.quranProgress, b.quranProgress].forEach(function (src) {
         Object.keys(src || {}).forEach(function (id) {
@@ -303,7 +299,6 @@
         });
       });
 
-      // 2. favorites: union keeping deterministic order
       var favSet = new Set();
       var favorites = [];
       (a.favorites || []).concat(b.favorites || []).forEach(function (id) {
@@ -313,7 +308,6 @@
         }
       });
 
-      // 3. bookmarks: dedupe by quranId + ayahIdx (latest ts wins)
       var bmByKey = new Map();
       (a.bookmarks || []).concat(b.bookmarks || []).forEach(function (bm) {
         if (!bm || !bm.quranId) return;
@@ -328,7 +322,6 @@
         return Number(y.ts || 0) - Number(x.ts || 0);
       });
 
-      // 4. history: per day, Math.max per tasbih id + max total
       var history = {};
       var allDays = new Set(Object.keys(a.history || {}).concat(Object.keys(b.history || {})));
       allDays.forEach(function (day) {
@@ -350,7 +343,6 @@
         }
       });
 
-      // 5. customTasbihs: union by id
       var customMap = new Map();
       (a.customTasbihs || []).concat(b.customTasbihs || []).forEach(function (t) {
         if (!t || !t.id) return;
@@ -362,7 +354,6 @@
         if (!prev || scoreT >= scoreP) customMap.set(t.id, Object.assign({}, t));
       });
 
-      // 6. settings: LWW on scalars, union on seenGuides, max on scrolls/ayah
       var sa = a.settings || {};
       var sb = b.settings || {};
       var newer = Number(sb.updatedAt || 0) > Number(sa.updatedAt || 0) ? sb : sa;
@@ -376,7 +367,6 @@
         readScrolls[k] = Math.max(Number(readScrolls[k] || 0), Number(sb.readScrolls[k] || 0));
       });
 
-      // 7. errorReports: union dedupe by id (max 20)
       var repMap = new Map();
       (a.errorReports || []).concat(b.errorReports || []).forEach(function (r) {
         if (!r || typeof r !== 'object') return;
@@ -385,7 +375,6 @@
       });
       var errorReports = Array.from(repMap.values()).slice(0, 20);
 
-      // 8. srsCards: merge by latest due/reps so learning progress never regresses
       var srsCards = Object.assign({}, a.srsCards || {});
       Object.keys(b.srsCards || {}).forEach(function (k) {
         var next = b.srsCards[k];
@@ -395,12 +384,10 @@
         }
       });
 
-      // 9. tadabburNotes: union preserving non-empty notes (newer snapshot wins on conflict)
       var tadabburNotes = Number(sb.updatedAt || 0) > Number(sa.updatedAt || 0)
         ? Object.assign({}, a.tadabburNotes || {}, b.tadabburNotes || {})
         : Object.assign({}, b.tadabburNotes || {}, a.tadabburNotes || {});
 
-      // 10. hifzWeakSpots: latest updatedAt per ayah key
       var hifzWeakSpots = {};
       Object.keys(a.hifzWeakSpots || {}).concat(Object.keys(b.hifzWeakSpots || {})).forEach(function (k) {
         var wa = a.hifzWeakSpots && a.hifzWeakSpots[k];
@@ -445,7 +432,12 @@
           khatmPlan: (sa.khatmPlan || sb.khatmPlan) ? Object.assign({}, Number(sb.updatedAt || 0) > Number(sa.updatedAt || 0) ? ka : kb, Number(sb.updatedAt || 0) > Number(sa.updatedAt || 0) ? kb : ka, { currentPage: Math.max(Number(ka.currentPage || 1), Number(kb.currentPage || 1)), completedPages: khatmPages }) : null,
           adabPrefs: (sa.adabPrefs || sb.adabPrefs) ? Object.assign({}, sa.adabPrefs || {}, sb.adabPrefs || {}) : null,
           smartReminders: (newer && newer.smartReminders) ? Object.assign({}, newer.smartReminders) : (sa.smartReminders || sb.smartReminders || null),
-          retentionPrefs: (newer && newer.retentionPrefs) ? Object.assign({}, newer.retentionPrefs) : (sa.retentionPrefs || sb.retentionPrefs || null)
+          retentionPrefs: (newer && newer.retentionPrefs) ? Object.assign({}, newer.retentionPrefs) : (sa.retentionPrefs || sb.retentionPrefs || null),
+          myDhikrPrefs: {
+            touched: !!((sa.myDhikrPrefs && sa.myDhikrPrefs.touched) || (sb.myDhikrPrefs && sb.myDhikrPrefs.touched)),
+            selectedTasbihIds: Array.from(new Set(((sa.myDhikrPrefs && sa.myDhikrPrefs.selectedTasbihIds) || []).concat((sb.myDhikrPrefs && sb.myDhikrPrefs.selectedTasbihIds) || []))),
+            selectedAdhkarIds: Array.from(new Set(((sa.myDhikrPrefs && sa.myDhikrPrefs.selectedAdhkarIds) || []).concat((sb.myDhikrPrefs && sb.myDhikrPrefs.selectedAdhkarIds) || [])))
+          }
         })
       };
     },

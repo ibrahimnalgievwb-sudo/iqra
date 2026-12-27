@@ -1,5 +1,5 @@
 const SW_VERSION   = 'iqra-v499'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = '6b5809c144ca';
+const BUILD_HASH   = 'fb003f331160';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -33,6 +33,7 @@ const PRECACHE_STATIC = [
   './js/core/nav-stack.js',
   './js/core/tooltip.js',
   './js/core/srs.js',
+  './js/core/personal-dhikr.js',
   './js/architecture.js',
   './js/smart-reminders.js',
   './js/retention-scheduler.js',
@@ -181,7 +182,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.hostname === 'cdn.islamic.network' && url.pathname.indexOf('/quran/audio/') !== -1) {
+  if (
+    (url.hostname === 'everyayah.com' && url.pathname.indexOf('/data/') === 0) ||
+    (url.hostname === 'mirrors.quranicaudio.com' && url.pathname.indexOf('/everyayah/') === 0) ||
+    (url.hostname === 'cdn.islamic.network' && url.pathname.indexOf('/quran/audio/') !== -1)
+  ) {
     event.respondWith((async () => {
       const cache = await caches.open('iqra-audio-v1');
       const hit = await cache.match(req);

@@ -14,9 +14,12 @@ function _getCanvasArFont() {
       f = document.documentElement.getAttribute('data-ar-font') || 'uthmanic';
     }
   } catch (e) {}
+  if (f === 'amiri') return '"Amiri Quran", "Noto Naskh Arabic", serif';
   if (f === 'noto') return '"Noto Naskh Arabic", "Amiri Quran", serif';
-  if (f === 'amiri') return '"Amiri Quran", "UthmanicHafs", "Noto Naskh Arabic", serif';
   return '"UthmanicHafs", "Amiri Quran", "Noto Naskh Arabic", serif';
+}
+function _fmtCanvasAr(s) {
+  return (typeof formatArDisplay === 'function') ? formatArDisplay(s) : s;
 }
 
 function _pulseStarEl(el) {
@@ -36,6 +39,10 @@ function starClick(event, id, list) {
   else if (list === 'dua') renderDuaList();
   else if (list === 'hadith') renderHadithList();
   else if (list === 'favorites') renderProgressFavorites();
+  else if (list === 'mine' && typeof renderLibraryMineList === 'function') renderLibraryMineList();
+  if (typeof _activeLibraryTab !== 'undefined' && _activeLibraryTab === 'mine' && list !== 'mine' && typeof renderLibraryMineList === 'function') {
+    renderLibraryMineList();
+  }
   if (typeof document !== 'undefined') {
     var safeId = String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
     var btn = safeId ? document.querySelector('[data-anchor$="-card-' + safeId + '"] .star-btn') : null;
@@ -50,14 +57,17 @@ function detailStarClick() {
   if (qDet && qDet.classList.contains('active') && activeQuranId) {
     toggleFavorite(activeQuranId);
     openQuran(activeQuranId);
+    if (typeof quranFilter !== 'undefined' && quranFilter === 'mine' && typeof renderQuranList === 'function') renderQuranList();
     _pulseStarEl(document.getElementById('quran-detail-star'));
   } else if (dDet && dDet.classList.contains('active') && activeDuaId) {
     toggleFavorite(activeDuaId);
     openDua(activeDuaId);
+    if (typeof _activeLibraryTab !== 'undefined' && _activeLibraryTab === 'mine' && typeof renderLibraryMineList === 'function') renderLibraryMineList();
     _pulseStarEl(document.getElementById('dua-detail-star'));
   } else if (hDet && hDet.classList.contains('active') && activeHadithId) {
     toggleFavorite(activeHadithId);
     openHadith(activeHadithId);
+    if (typeof _activeLibraryTab !== 'undefined' && _activeLibraryTab === 'mine' && typeof renderLibraryMineList === 'function') renderLibraryMineList();
     _pulseStarEl(document.getElementById('hadith-detail-star'));
   }
 }
@@ -388,7 +398,7 @@ function _generateSharePosterBlob(url) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#F2D06B';
     ctx.font = '400 94px ' + _getCanvasArFont();
-    ctx.fillText('اقْرَأْ بِاسْمِ رَبِّكَ', W / 2, 260);
+    ctx.fillText(_fmtCanvasAr('اقْرَأْ بِاسْمِ رَبِّكَ'), W / 2, 260);
 
     // 5. Brand title
     ctx.fillStyle = '#F7F4EC';
@@ -880,13 +890,13 @@ function _generateAyahPosterBlob(itemId, ayahIdx, ratioKey) {
     // Правило: для отдельного/серединного аята приводим Истиазу (16:98), не Басмалу
     ctx.fillStyle = '#D4AF37';
     ctx.font = '400 ' + Math.round(Math.min(W, H) * 0.036) + 'px ' + _getCanvasArFont();
-    ctx.fillText('أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ', W / 2, y);
+    ctx.fillText(_fmtCanvasAr('أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ'), W / 2, y);
     y += Math.round(H * 0.09);
 
     ctx.fillStyle = '#F7F4EC';
     var arFs = Math.round(Math.min(W, H) * (ratioKey === '16:9' ? 0.056 : 0.054));
     ctx.font = '400 ' + arFs + 'px ' + _getCanvasArFont();
-    var arLines = _wrapCanvasText(ctx, d.ayah.ar, maxW, ratioKey === '16:9' ? 3 : 6);
+    var arLines = _wrapCanvasText(ctx, _fmtCanvasAr(d.ayah.ar), maxW, ratioKey === '16:9' ? 3 : 6);
     arLines.forEach(function (ln) { ctx.fillText(ln, W / 2, y); y += Math.round(arFs * 1.65); });
 
     y += Math.round(H * 0.03);

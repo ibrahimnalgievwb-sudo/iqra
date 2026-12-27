@@ -1,10 +1,6 @@
 "use strict";
 
-/* ============================================================
-   SETTINGS.JS — Настройки, темы (sunrise/sunset), напоминания,
-                 экспорт/импорт/сброс, дневная цель
-   Проект «Икра» · v438
-   ============================================================ */
+/* SETTINGS.JS */
 
 /* ---------- OPEN SETTINGS ---------- */
 function openSettings() {
@@ -23,7 +19,7 @@ function openSettings() {
   var optAn = document.getElementById('opt-analytics');
   if (optAn) optAn.checked = state.settings.analytics !== false;
   document.querySelectorAll('#theme-seg button').forEach(b=>b.classList.toggle('active', b.dataset.themeOpt===state.settings.theme));
-  var curFont = (state.settings.arFont === 'noto' || state.settings.arFont === 'amiri') ? state.settings.arFont : 'uthmanic';
+  var curFont = (state.settings.arFont === 'amiri' || state.settings.arFont === 'noto') ? state.settings.arFont : 'uthmanic';
   document.querySelectorAll('#font-seg button').forEach(b=>b.classList.toggle('active', b.dataset.fontOpt===curFont));
   document.querySelectorAll('#size-seg button').forEach(b=>b.classList.toggle('active', parseFloat(b.dataset.size)===state.settings.arSize));
   var curTr = state.settings.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev';
@@ -725,9 +721,61 @@ function applyTheme() {
   }
 }
 function setTheme(t){ state.settings.theme=t; save(); applyTheme(); }
+var _AR_SYNC_SEL = '.ar-font,[lang^="ar"],.arabic,.read-ayah-ar,.ar-inline,.dq-ar,.src-ar,.hisn-ar-box,.x-ar-line,.mb-ar,.c-ar,.b-ar,.sc-ar-bismillah,.sc-ar-alyaq,.pv-ar,.nt-ar,.ob-ar-preview,.adhkar-reader-ar,.adhkar-step-ar,.tasbih-card .ar,.counter .ar';
+var _arSyncMo = null, _arSyncRaf = 0;
+function syncUthmanicDisplayText(root) {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  var scope = (root && root.querySelectorAll) ? root : document;
+  var qpc = document.documentElement.getAttribute('data-ar-font') === 'uthmanic';
+  var fn = (typeof window !== 'undefined' && window.toKfgqpcHafsDisplay) || null;
+  if (qpc && !fn) return;
+  var els = [];
+  if (scope.nodeType === 1 && scope.matches && scope.matches(_AR_SYNC_SEL)) els.push(scope);
+  scope.querySelectorAll(_AR_SYNC_SEL).forEach(function (el) { els.push(el); });
+  var seen = new Set();
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i];
+    if (el.closest && el.closest('.has-tajweed,[data-no-qpc]')) continue;
+    var w = document.createTreeWalker(el, 4), tn;
+    while ((tn = w.nextNode())) {
+      if (seen.has(tn)) continue;
+      seen.add(tn);
+      var p = tn.parentElement;
+      if (p && p.closest && p.closest('.has-tajweed,[data-no-qpc]')) continue;
+      var cur = tn.nodeValue;
+      if (!cur || !/[\u0600-\u06FF]/.test(cur)) continue;
+      var dr = (p && p.classList && p.classList.contains('read-ayah-ar') && !p.querySelector('.ayah-audio-seg')) ? p.getAttribute('data-raw') : null;
+      var tail = '';
+      if (dr) {
+        tn.__iqraArOrig = dr;
+        tail = /\u00A0$/.test(cur) ? '\u00A0' : '';
+      } else if (tn.__iqraArOrig === undefined || (cur !== tn.__iqraArOrig && (!fn || cur !== fn(tn.__iqraArOrig)))) {
+        tn.__iqraArOrig = cur;
+      }
+      var target = (qpc ? fn(tn.__iqraArOrig) : tn.__iqraArOrig) + tail;
+      if (cur !== target) tn.nodeValue = target;
+    }
+  }
+}
+function _bindUthmanicObserver() {
+  if (_arSyncMo || typeof MutationObserver === 'undefined' || typeof document === 'undefined' || !document.body) return;
+  _arSyncMo = new MutationObserver(function () {
+    if (_arSyncRaf) return;
+    _arSyncRaf = (typeof requestAnimationFrame === 'function')
+      ? requestAnimationFrame(function () { _arSyncRaf = 0; syncUthmanicDisplayText(document.body); })
+      : setTimeout(function () { _arSyncRaf = 0; syncUthmanicDisplayText(document.body); }, 16);
+  });
+  _arSyncMo.observe(document.body, { childList: true, subtree: true });
+}
 function applyArFont(f) {
   var raw = f || (typeof state !== 'undefined' && state && state.settings && state.settings.arFont) || 'uthmanic';
-  var val = (raw === 'noto' || raw === 'amiri') ? raw : 'uthmanic';
+  if (!f && typeof state !== 'undefined' && state && state.settings && raw === 'noto' && !state.settings.arFontV533) {
+    raw = 'uthmanic';
+    state.settings.arFont = 'uthmanic';
+    state.settings.arFontV533 = true;
+    if (typeof save === 'function') save();
+  }
+  var val = (raw === 'amiri' || raw === 'noto') ? raw : 'uthmanic';
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.setAttribute('data-ar-font', val);
   }
@@ -738,6 +786,8 @@ function applyArFont(f) {
     document.querySelectorAll('#onboarding [data-ob-font]').forEach(function (b) {
       b.classList.toggle('active', b.dataset.obFont === val);
     });
+    syncUthmanicDisplayText(document);
+    _bindUthmanicObserver();
   }
   return val;
 }
@@ -745,7 +795,17 @@ function setArFont(f) {
   var val = applyArFont(f);
   if (typeof state !== 'undefined' && state && state.settings) {
     state.settings.arFont = val;
+    state.settings.arFontV533 = true;
     save();
+    if (typeof _readRenderState !== 'undefined' && _readRenderState && _readRenderState.surahMap && typeof renderTajweedForElement === 'function') {
+      document.querySelectorAll('#read-ayahs-host .read-ayah').forEach(function (ab) {
+        var ar = ab.querySelector('.read-ayah-ar');
+        if (ar) renderTajweedForElement(ar, ab, _readRenderState.surahMap, { deferRebuild: true });
+      });
+      if (typeof IqraTajweed !== 'undefined' && typeof IqraTajweed.rebuildHighlights === 'function') {
+        IqraTajweed.rebuildHighlights({ flushPaint: true });
+      }
+    }
   }
   return val;
 }
@@ -854,9 +914,7 @@ function exportData() {
   }
 }
 
-/* ---------- IMPORT: ОЧИСТКА ВХОДНЫХ ДАННЫХ (v450) ----------
-   Резервная копия — недоверенный ввод. Всё, что попадёт в state и затем в
-   разметку, приводится к ожидаемым типам и диапазонам. */
+/* Import sanitizer */
 function _impSafeId(id) { return (typeof id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id)) ? id : null; }
 function _impNumMap(raw) {
   const out = {};
@@ -885,9 +943,12 @@ function sanitizeSettings(raw) {
   const out = {};
   out.theme = ['auto', 'light', 'sepia', 'dark', 'mono', 'eink'].indexOf(src.theme) >= 0 ? src.theme : base.theme;
   out.quranTranslator = src.quranTranslator === 'abuadel' ? 'abuadel' : 'kuliev';
-  out.audioReciter = ['ar.alafasy', 'ar.husary', 'ar.minshawi'].indexOf(src.audioReciter) >= 0 ? src.audioReciter : 'ar.alafasy';
+  var _rec = ['ar.alafasy', 'ar.husary', 'ar.minshawi'].indexOf(src.reciterId || src.audioReciter) >= 0 ? (src.reciterId || src.audioReciter) : 'ar.alafasy';
+  out.audioReciter = _rec;
+  out.reciterId = _rec;
   out.audioPauseSec = [0, 3, 5].indexOf(Number(src.audioPauseSec)) >= 0 ? Number(src.audioPauseSec) : 0;
   out.arFont = ['uthmanic', 'noto', 'amiri'].indexOf(src.arFont) >= 0 ? src.arFont : (base.arFont || 'uthmanic');
+  out.arFontV533 = bool(src.arFontV533, false);
   out.arSize = num(src.arSize, 0.8, 1.6, base.arSize);
   out.dailyGoal = Math.floor(num(src.dailyGoal, 0, 1000000, base.dailyGoal));
   ['autoNext', 'wakeLock', 'vibrate', 'goalNotify', 'badgeNotify'].forEach(function (k) { out[k] = bool(src[k], base[k]); });
@@ -961,6 +1022,16 @@ function sanitizeSettings(raw) {
     silenceMode: bool(ap.silenceMode, false),
     preEinkTheme: ['auto', 'light', 'sepia', 'dark', 'mono'].indexOf(ap.preEinkTheme) >= 0 ? ap.preEinkTheme : 'light'
   };
+  if (typeof IqraPersonalDhikr !== 'undefined' && typeof IqraPersonalDhikr.sanitizeMyDhikrPrefs === 'function') {
+    out.myDhikrPrefs = IqraPersonalDhikr.sanitizeMyDhikrPrefs(src.myDhikrPrefs);
+  } else {
+    const md = (src.myDhikrPrefs && typeof src.myDhikrPrefs === 'object' && !Array.isArray(src.myDhikrPrefs)) ? src.myDhikrPrefs : {};
+    out.myDhikrPrefs = {
+      touched: bool(md.touched, false),
+      selectedTasbihIds: Array.isArray(md.selectedTasbihIds) ? md.selectedTasbihIds.filter(_impSafeId).slice(0, 200) : [],
+      selectedAdhkarIds: Array.isArray(md.selectedAdhkarIds) ? md.selectedAdhkarIds.filter(_impSafeId).slice(0, 200) : []
+    };
+  }
   return out;
 }
 /* История зикра: { 'ГГГГ-ММ-ДД': { total, byId: { id: число } } }.

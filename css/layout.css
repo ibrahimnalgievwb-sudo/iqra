@@ -154,52 +154,207 @@
   white-space: nowrap;
 }
 
-/* Заголовок детального экрана и настроек остаётся точно по центру между действиями. */
+/* Заголовки всех вкладок, форм и детальных экранов строго по центру при любом числе кнопок справа. */
+#screen-quran > .header,
+#screen-tasbih > .header,
+#screen-path > .header,
+#screen-library > .header,
+#screen-cal > .header,
+#screen-night > .header,
+#screen-dua > .header,
+#screen-hadith > .header,
+#screen-settings > .header,
+#screen-counter > .header,
+#screen-form > .header,
 #screen-quran-detail > .header,
 #screen-night-detail > .header,
 #screen-dua-detail > .header,
-#screen-hadith-detail > .header,
-#screen-path > .header,
-#screen-settings > .header,
-#screen-library > .header,
-#screen-form > .header {
+#screen-hadith-detail > .header {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
+  gap: var(--sp-2);
 }
 
+#screen-quran > .header > .header-title-stack,
+#screen-tasbih > .header > .header-title-stack,
+#screen-path > .header > div:nth-child(2),
+#screen-library > .header > .header-title-stack,
+#screen-cal > .header > .header-title-stack,
+#screen-night > .header > .header-title-stack,
+#screen-dua > .header > .header-title-stack,
+#screen-hadith > .header > .header-title-stack,
+#screen-settings > .header > .header-title-stack,
+#screen-counter > .header > .header-title-stack,
+#screen-form > .header > .header-title-stack,
 #screen-quran-detail > .header h1,
 #screen-night-detail > .header h1,
 #screen-dua-detail > .header h1,
 #screen-hadith-detail > .header h1,
-#screen-path > .header > div,
-#screen-settings > .header h1,
-#screen-library > .header h1,
 #screen-form > .header h1 {
   grid-column: 2;
+  grid-row: 1;
   min-width: 0;
   text-align: center;
-  justify-self: stretch;
+  justify-self: center;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 
+#screen-quran > .header > :first-child,
+#screen-tasbih > .header > :first-child,
+#screen-path > .header > :first-child,
+#screen-library > .header > :first-child,
+#screen-cal > .header > :first-child,
+#screen-night > .header > :first-child,
+#screen-dua > .header > :first-child,
+#screen-hadith > .header > :first-child,
+#screen-settings > .header > :first-child,
+#screen-counter > .header > :first-child,
+#screen-form > .header > :first-child,
 #screen-quran-detail > .header > :first-child,
 #screen-night-detail > .header > :first-child,
 #screen-dua-detail > .header > :first-child,
-#screen-hadith-detail > .header > :first-child,
-#screen-path > .header > :first-child,
-#screen-settings > .header > :first-child,
-#screen-library > .header > :first-child,
-#screen-form > .header > :first-child { grid-column: 1; grid-row: 1; }
+#screen-hadith-detail > .header > :first-child {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
 
+#screen-quran > .header > :last-child,
+#screen-tasbih > .header > :last-child,
+#screen-path > .header > :last-child,
+#screen-library > .header > :last-child,
+#screen-cal > .header > :last-child,
+#screen-night > .header > :last-child,
+#screen-dua > .header > :last-child,
+#screen-hadith > .header > :last-child,
+#screen-settings > .header > :last-child,
+#screen-counter > .header > :last-child,
+#screen-form > .header > :last-child,
 #screen-quran-detail > .header > :last-child,
 #screen-night-detail > .header > :last-child,
 #screen-dua-detail > .header > :last-child,
-#screen-hadith-detail > .header > :last-child,
-#screen-path > .header > :last-child,
-#screen-settings > .header > :last-child,
-#screen-library > .header > :last-child,
-#screen-form > .header > :last-child { grid-column: 3; grid-row: 1; justify-self: end; }
+#screen-hadith-detail > .header > :last-child {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.header-title-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 0;
+}
+
+.header-title-stack h1 {
+  margin: 0;
+}
+
+.header-kicker {
+  font-size: var(--fs-caption);
+  line-height: 1.25;
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.header-spacer {
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+}
+
+/* Премиальный логотип Iqra · Читай на всех экранах и устройствах */
+.iqra-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-1);
+  min-width: 0;
+  color: var(--gold-fg);
+}
+
+.iqra-brand-logo {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  display: block;
+}
+
+.iqra-brand-text {
+  font-size: var(--fs-title-s);
+  line-height: 1.2;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.015em;
+  color: var(--gold-fg);
+  white-space: nowrap;
+}
+
+.header-brand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 40px;
+  min-height: 40px;
+  padding: var(--sp-1);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--gold-fg);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+
+.header-brand-btn:hover {
+  border-color: var(--border-subtle);
+  background: var(--surface-1);
+}
+
+.header-brand-btn .iqra-brand-logo {
+  width: 26px;
+  height: 26px;
+}
+
+.header-brand-text {
+  display: none;
+  font-size: var(--fs-body-s);
+  font-weight: var(--fw-bold);
+  color: var(--gold-fg);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .header-brand-text {
+    display: inline;
+  }
+  .header-brand-btn {
+    padding-right: var(--sp-2);
+  }
+}
+
+@media (min-width: 1024px) {
+  body.has-sidebar-nav .header-brand-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  #screen-counter > .header .header-kicker {
+    display: none;
+  }
+  .header h1 {
+    font-size: var(--fs-body);
+  }
+}
 
 .header .icon-btn,
 .header .icon-btn.ghost,
@@ -437,4 +592,553 @@
     padding-left: max(var(--space-4), calc((100% - 720px) / 2));
     padding-right: max(var(--space-4), calc((100% - 720px) / 2));
   }
+}
+
+/* ============================================================
+   IQRA V531 — ЛИЧНЫЕ РАЗДЕЛЫ, НАПОМИНАНИЯ, ЗОЛОТОЙ ШТОРМ
+   ============================================================ */
+
+/* 3-вкладочный сегмент библиотеки */
+.library-seg-3 {
+  display: grid;
+  grid-template-columns: minmax(68px, 0.85fr) minmax(84px, 0.95fr) minmax(136px, 1.55fr);
+}
+.library-seg-3 button {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-label);
+  padding-inline: var(--sp-2);
+}
+@media (max-width: 390px) {
+  .library-seg-3 {
+    grid-template-columns: minmax(60px, 0.78fr) minmax(78px, 0.92fr) minmax(128px, 1.6fr);
+  }
+  .library-seg-3 button {
+    font-size: var(--fs-caption);
+    padding-inline: var(--sp-1);
+  }
+}
+
+/* Подсказки и подбор в «Мои зикры» */
+#cards-container > .my-dhikr-soft-tip,
+#cards-container > .my-dhikr-onboarding,
+#cards-container > .my-adhkar-grid,
+#cards-container > .adhkar-steps-drawer,
+#cards-container > .empty-state,
+#cards-container > div:has(> .empty-state),
+#quran-list > .my-personal-section-title,
+#quran-list > .my-bookmark-card,
+#quran-list > .empty-state,
+#library-mine-list > .my-personal-section-title,
+#library-mine-list > .empty-state {
+  grid-column: 1 / -1;
+}
+
+.my-dhikr-soft-tip,
+.my-dhikr-onboarding,
+.my-quran-hero {
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+
+.my-dhikr-soft-tip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.mdst-kicker {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--gold-fg);
+  margin-bottom: var(--sp-1);
+}
+
+.mdst-text {
+  font-size: var(--fs-body-s);
+  line-height: 1.45;
+  color: var(--text-1);
+}
+
+.mdst-src {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  margin-top: var(--sp-1);
+}
+
+.mdo-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+.mdo-title {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+  margin-bottom: var(--sp-1);
+}
+
+.mdo-sub {
+  font-size: var(--fs-body-s);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.mdo-subhead {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin: var(--sp-3) 0 var(--sp-2);
+}
+
+.mdo-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--sp-2);
+}
+
+.mdo-preset-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  color: var(--text-1);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+
+.mdo-preset-card.is-selected {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.mdo-preset-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.mdo-preset-ar {
+  font-size: var(--fs-body-lg);
+  color: var(--gold-fg);
+  text-align: right;
+  line-height: 1.5;
+}
+
+.mdo-preset-tr {
+  font-size: var(--fs-body-s);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+}
+
+.mdo-preset-trn {
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+.mdo-adhkar-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.tasbih-card {
+  position: relative;
+}
+
+.tasbih-star-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-round);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.tasbih-star-btn.active {
+  border-color: var(--gold);
+  color: var(--gold-fg);
+  background: var(--gold-soft);
+}
+
+.adhkar-head-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.adhkar-fav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 32px;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+
+.adhkar-fav-btn.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-fg);
+}
+
+.my-adhkar-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.my-adhkar-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+}
+
+.my-adhkar-open {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: var(--text-1);
+  padding: var(--sp-1) 0;
+  cursor: pointer;
+}
+
+.my-adhkar-title {
+  font-size: var(--fs-body-s);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+}
+
+.my-adhkar-sub {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+/* Кнопка 1-tap закладки на аяте и разделы Мой Коран / Моя библиотека */
+.ayah-bookmark-btn.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-fg);
+}
+
+.my-personal-section-title {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--gold-fg);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: var(--sp-3) 0 var(--sp-2);
+}
+
+.my-bookmark-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  background: var(--card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  margin-bottom: var(--sp-2);
+}
+
+.my-bookmark-open {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--text-1);
+  cursor: pointer;
+}
+
+/* Автоматическое мягкое напоминание о зикре */
+.soft-dhikr-banner {
+  position: fixed;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  bottom: calc(var(--nav-height) + var(--safe-bottom) + var(--sp-3));
+  z-index: var(--z-banner);
+  max-width: 520px;
+  margin: 0 auto;
+  background: var(--card);
+  border: 1px solid var(--gold);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e2);
+  padding: var(--sp-2) var(--sp-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  transform: translateY(0);
+  opacity: 1;
+  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+
+.soft-dhikr-banner[hidden] {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  body.has-sidebar-nav > .soft-dhikr-banner {
+    left: calc(var(--sidebar-w) + var(--sp-6));
+    right: var(--sp-6);
+    bottom: var(--sp-6);
+  }
+}
+
+.sdb-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.sdb-kicker {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--gold-fg);
+}
+
+.sdb-title {
+  font-size: var(--fs-body-s);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+  line-height: 1.35;
+}
+
+.sdb-ar {
+  font-size: var(--fs-body);
+  color: var(--gold-fg);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.sdb-src {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.sdb-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+/* Премиальная нефигуративная световая волна по главному экрану (позолоченный каскад) */
+@keyframes iqraGoldFilamentGlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(-115%, 0, 0);
+  }
+  18% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(115%, 0, 0);
+  }
+}
+
+@keyframes iqraGoldHeroAura {
+  0% {
+    opacity: 0;
+    transform: translate3d(-35%, -20%, 0) scale(0.92);
+  }
+  32% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(38%, 18%, 0) scale(1.06);
+  }
+}
+
+@keyframes iqraGoldRimBreath {
+  0%, 100% {
+    border-color: var(--border-subtle);
+    box-shadow: none;
+  }
+  38% {
+    border-color: color-mix(in srgb, var(--gold) 58%, var(--border-subtle));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 22%, transparent), 0 8px 24px -14px color-mix(in srgb, var(--gold) 36%, transparent);
+  }
+}
+
+@keyframes iqraGoldHairlineExpand {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.12);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0.55);
+  }
+}
+
+@keyframes iqraGoldNavEdge {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+  }
+  15%, 80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes iqraGoldNavIconPulse {
+  0%, 100% {
+    color: inherit;
+  }
+  42% {
+    color: var(--gold-fg);
+  }
+}
+
+#screen-dashboard.is-golden-wave :is(.spiritual-card, .continue-card, .today-card, .dash-call-card, .dash-quote, .dash-grid-item, .dash-share-card) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  animation: iqraGoldRimBreath 1600ms cubic-bezier(0.22, 1, 0.36, 1) var(--gw-delay, 0ms) 1 both;
+}
+
+#screen-dashboard.is-golden-wave .spiritual-card::after {
+  content: "";
+  position: absolute;
+  inset: -25% -20%;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 52% 44% at 48% 36%, color-mix(in srgb, var(--gold) 18%, transparent) 0%, transparent 72%),
+    linear-gradient(112deg, transparent 36%, color-mix(in srgb, var(--gold) 10%, transparent) 46%, color-mix(in srgb, var(--gold) 24%, transparent) 50%, color-mix(in srgb, var(--gold) 8%, transparent) 54%, transparent 64%);
+  animation: iqraGoldHeroAura 1900ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
+}
+
+#screen-dashboard.is-golden-wave :is(.continue-card, .today-card, .dash-call-card, .dash-quote, .dash-grid-item, .dash-share-card)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(108deg, transparent 26%, color-mix(in srgb, var(--gold) 7%, transparent) 42%, color-mix(in srgb, var(--gold) 20%, transparent) 50%, color-mix(in srgb, var(--gold) 6%, transparent) 57%, transparent 74%);
+  animation: iqraGoldFilamentGlide 1450ms cubic-bezier(0.22, 1, 0.36, 1) var(--gw-delay, 0ms) 1 both;
+}
+
+#screen-dashboard.is-golden-wave .dash-greeting-block { position: relative; }
+#screen-dashboard.is-golden-wave .dash-greeting-block::after {
+  content: "";
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  bottom: -4px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  transform-origin: center;
+  animation: iqraGoldHairlineExpand 1500ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both;
+}
+#screen-dashboard.is-golden-wave .dash-greeting-block .dash-salam-subtle {
+  animation: iqraGoldNavIconPulse 1400ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both;
+}
+
+#screen-dashboard.is-golden-wave .spiritual-card { --gw-delay: 0ms; }
+#screen-dashboard.is-golden-wave .continue-card { --gw-delay: 260ms; }
+#screen-dashboard.is-golden-wave .today-card { --gw-delay: 390ms; }
+#screen-dashboard.is-golden-wave .dash-call-card { --gw-delay: 520ms; }
+#screen-dashboard.is-golden-wave .dash-quote { --gw-delay: 640ms; }
+#screen-dashboard.is-golden-wave .dash-grid-2x2 > .dash-grid-item:nth-child(1) { --gw-delay: 760ms; }
+#screen-dashboard.is-golden-wave .dash-grid-2x2 > .dash-grid-item:nth-child(2) { --gw-delay: 850ms; }
+#screen-dashboard.is-golden-wave .dash-grid-2x2 > .dash-grid-item:nth-child(3) { --gw-delay: 940ms; }
+#screen-dashboard.is-golden-wave .dash-grid-2x2 > .dash-grid-item:nth-child(4) { --gw-delay: 1030ms; }
+#screen-dashboard.is-golden-wave .dash-share-card { --gw-delay: 1150ms; }
+
+#nav.is-golden-wave { overflow: hidden; }
+#nav.is-golden-wave::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1.5px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gold) 25%, transparent) 30%, var(--gold) 50%, color-mix(in srgb, var(--gold) 25%, transparent) 70%, transparent 100%);
+  animation: iqraGoldNavEdge 1400ms cubic-bezier(0.22, 1, 0.36, 1) 1280ms 1 both;
+}
+#nav.is-golden-wave button:nth-child(1) { animation: iqraGoldNavIconPulse 900ms var(--ease-standard) 1360ms 1; }
+#nav.is-golden-wave button:nth-child(2) { animation: iqraGoldNavIconPulse 900ms var(--ease-standard) 1460ms 1; }
+#nav.is-golden-wave button:nth-child(3) { animation: iqraGoldNavIconPulse 900ms var(--ease-standard) 1560ms 1; }
+#nav.is-golden-wave button:nth-child(4) { animation: iqraGoldNavIconPulse 900ms var(--ease-standard) 1660ms 1; }
+#nav.is-golden-wave button:nth-child(5) { animation: iqraGoldNavIconPulse 900ms var(--ease-standard) 1760ms 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  #screen-dashboard.is-golden-wave :is(.spiritual-card, .continue-card, .today-card, .dash-call-card, .dash-quote, .dash-grid-item, .dash-share-card, .dash-greeting-block .dash-salam-subtle),
+  #screen-dashboard.is-golden-wave :is(.spiritual-card, .dash-greeting-block, .continue-card, .today-card, .dash-call-card, .dash-quote, .dash-grid-item, .dash-share-card)::after,
+  #nav.is-golden-wave::before,
+  #nav.is-golden-wave button { animation: none !important; }
+  #screen-dashboard.is-golden-wave :is(.spiritual-card, .dash-greeting-block, .continue-card, .today-card, .dash-call-card, .dash-quote, .dash-grid-item, .dash-share-card)::after,
+  #nav.is-golden-wave::before { display: none !important; }
+}
+
+/* Выравнивание знака остановки вакф внутри кнопки-бейджа */
+.waqf-pill .ar-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 1em;
+  vertical-align: middle;
+  transform: none;
+  padding-bottom: 1px;
 }

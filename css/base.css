@@ -86,13 +86,11 @@ input, textarea { -webkit-user-select:text; user-select:text; }
   input, textarea, select { font-size: 16px !important; }
 }
 
-/* ---------- ARABIC: ЕДИНЫЙ БЛОК МУСХАФА (v477 + выбор шрифта) ----------
-   По умолчанию используется классический мусхаф (UthmanicHafs);
-   в приветствии и настройках можно переключить на Noto Naskh Arabic или Amiri Quran. */
+/* ---------- ARABIC: ЕДИНЫЙ БЛОК МУСХАФА (v533 — Усмани по умолчанию + Amiri / Noto) ---------- */
 :root {
   --ar-font-noto: "Noto Naskh Arabic", "Amiri Quran", "SF Arabic", "Geeza Pro", serif;
   --ar-font-uthmanic: "UthmanicHafs", "Amiri Quran", "Noto Naskh Arabic", "SF Arabic", "Geeza Pro", serif;
-  --ar-font-amiri: "Amiri Quran", "UthmanicHafs", "Noto Naskh Arabic", "SF Arabic", "Geeza Pro", serif;
+  --ar-font-amiri: "Amiri Quran", "Noto Naskh Arabic", "SF Arabic", "Geeza Pro", serif;
   --ar-font-family: var(--ar-font-uthmanic);
 }
 html[data-ar-font="noto"] { --ar-font-family: var(--ar-font-noto); }
