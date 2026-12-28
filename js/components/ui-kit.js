@@ -339,7 +339,7 @@
           '</div>' +
           (_ukState.tafsirTab === 'ru'
             ? '<p class="uk-t-tafsir uk-tafsir-copy">' + renderedCitation + '</p>'
-            : '<p class="uk-t-tafsir-ar ar-font" dir="rtl" lang="ar">تفسير ابن كثير رحمه الله: البسملة افتتاح كل أمر ذي بال مع الإشارة إلى آيات الكرسي والإسراء.</p>') +
+            : '<p class="uk-t-tafsir-ar ar-font" dir="rtl" lang="ar">يقال لها: الفاتحة، أي فاتحة الكتاب خطا، وبها تفتح القراءة في الصلاة.</p>') +
         '</div>' +
         '<div class="tafsir-return-banner uk-banner-demo">' +
           '<button type="button" class="trb-btn" data-click=\'[["showUiKitToastDemo","Возврат к тафсиру 2:255 на то же место"]]\'>← Тафсир · Аль-Бакара 2:255</button>' +

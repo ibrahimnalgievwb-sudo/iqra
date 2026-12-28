@@ -590,9 +590,7 @@ function _findTagClose(str, fromIdx) {
   return str.length;
 }
 function _usesFlatHighlightFont() {
-  if (typeof document === 'undefined' || !document.documentElement) return true;
-  var f = document.documentElement.getAttribute('data-ar-font') || 'uthmanic';
-  return f === 'noto';
+  return true;
 }
 function _isUthmanicFont() {
   return typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('data-ar-font') === 'uthmanic';
@@ -609,7 +607,8 @@ function toKfgqpcHafsDisplay(s) {
     .replace(/\u0652/g, '\u06E1')
     .replace(/\u06DF/g, '\u0652')
     .replace(/\u06E3/g, '\u06DC')
-    .replace(/\u06EB/g, '\u06EC');
+    .replace(/\u06EB/g, '\u06EC')
+    .replace(/ ([\u06D6-\u06DB])/g, '\u00A0\u00A0$1');
 }
 function formatArDisplay(s) { return _isUthmanicFont() ? toKfgqpcHafsDisplay(s) : s; }
 
@@ -635,7 +634,12 @@ function renderTajweedPlain(text, tagMap, ruleNames, opts) {
 
   function appendRun(sliceStr, activeRule) {
     if (!sliceStr) return;
-    if (useQpc) sliceStr = toKfgqpcHafsDisplay(sliceStr);
+    if (useQpc) {
+      sliceStr = toKfgqpcHafsDisplay(sliceStr);
+      if (plainOut.charAt(plainOut.length - 1) === ' ' && /^[\u06D6-\u06DB]/.test(sliceStr)) {
+        plainOut = plainOut.slice(0, -1) + '\u00A0\u00A0';
+      }
+    }
     var start = plainOut.length;
     plainOut += sliceStr;
     var end = plainOut.length;
@@ -684,7 +688,7 @@ function renderTajweedPlain(text, tagMap, ruleNames, opts) {
   }
 
   parseSegment(false, null);
-  if (useQpc) plainOut = plainOut.replace(/\u064D(\u06E2|\u06ED)/g, '\u0650$1');
+  if (useQpc) plainOut = plainOut.replace(/\u0649(?=\u0653)/g, '\u064A').replace(/\u064D(\u06E2|\u06ED)/g, '\u0650$1');
 
   return {
     plainText: plainOut,
@@ -892,6 +896,8 @@ function _firstArabicBaseChar(str) {
   return '';
 }
 
+var _AR_COMBINING_START_RE = /^[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/;
+
 function _joinArabicSpanBoundaries(html) {
   if (!html || html.indexOf('<') === -1) return html;
   var tokens = String(html).split(/(<[^>]+>)/g);
@@ -902,6 +908,7 @@ function _joinArabicSpanBoundaries(html) {
   for (var t = 0; t < textIndices.length - 1; t++) {
     var leftIdx = textIndices[t];
     var rightIdx = textIndices[t + 1];
+    if (_AR_COMBINING_START_RE.test(tokens[rightIdx])) continue;
     var prevBase = _lastArabicBaseChar(tokens[leftIdx]);
     if (!prevBase || !_AR_DUAL_JOIN_RE.test(prevBase)) continue;
     var nextBase = _firstArabicBaseChar(tokens[rightIdx]);
@@ -985,7 +992,7 @@ function renderTajweedHtml(text, tagMap, ruleNames, opts) {
   }
 
   var html = parseSegment(false);
-  if (useQpc) html = html.replace(/\u064D((?:<[^>]+>)+)\u06ED/g, '\u0650$1\u06ED');
+  if (useQpc) html = html.replace(/\u0649((?:<[^>]+>)+)(?=\u0653)/g, '\u064A$1').replace(/\u064D((?:<[^>]+>)+)\u06ED/g, '\u0650$1\u06ED').replace(/ ((?:<[^>]+>)*)([\u06D6-\u06DB])/g, '\u00A0\u00A0$1$2');
   if (opts && opts.joinSpans) {
     html = _joinArabicSpanBoundaries(html);
   }
