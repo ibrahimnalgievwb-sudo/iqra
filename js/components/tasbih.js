@@ -23,8 +23,9 @@ function renderTasbih() {
   const goal = state.settings.dailyGoal;
   const pct = goal > 0 ? Math.min(100, (done/goal)*100) : 0;
   
+  const q = (document.getElementById('search').value||'').toLowerCase().trim();
   const goalSlot = document.getElementById('daily-goal-slot');
-  if (goal > 0) {
+  if (!q && goal > 0) {
     /* D-06: dg-bar via transform: scaleX */
     goalSlot.innerHTML = `<div class="daily-goal"><div class="dg-top"><div class="dg-label">Сегодня</div><div class="dg-num">${done} <span>/ ${goal}</span></div></div><div class="dg-bar"><div style="transform: scaleX(${(pct/100).toFixed(4)})"></div></div></div>`;
   } else {
@@ -34,9 +35,9 @@ function renderTasbih() {
   const contSlot = document.getElementById('continue-slot');
   if (contSlot) {
     contSlot.innerHTML = '';
-    const lr = state.settings.lastRead;
+    const lr = !q && state.settings.lastRead;
     let lrItem = null, lrLabel = '';
-    if (lr && lr.type === 'quran') {
+    if (!q && lr && lr.type === 'quran') {
       const q = getQuranById(lr.id);
       if (q) { lrItem = q; lrLabel = 'Продолжить чтение'; }
     }
@@ -77,7 +78,7 @@ function renderTasbih() {
       }
       contSlot.appendChild(card);
     }
-    if (typeof IqraRetention !== 'undefined' && typeof IqraRetention.getRecommendedAdhkarCat === 'function') {
+    if (!q && typeof IqraRetention !== 'undefined' && typeof IqraRetention.getRecommendedAdhkarCat === 'function') {
       const recCat = IqraRetention.getRecommendedAdhkarCat(new Date(), state.settings && state.settings.retentionPrefs);
       const recLabels = {
         morning: 'Утренние азкары · по Сунне',
@@ -97,7 +98,6 @@ function renderTasbih() {
     }
   }
 
-  const q = (document.getElementById('search').value||'').toLowerCase().trim();
   const sort = document.getElementById('sort').value;
   const prefs = _getMyDhikrPrefs();
   const selectedSet = new Set(prefs.selectedTasbihIds || []);
@@ -115,15 +115,17 @@ function renderTasbih() {
   const container = document.getElementById('cards-container');
   container.innerHTML = '';
 
-  const softTip = document.createElement('div');
-  softTip.className = 'my-dhikr-soft-tip';
-  softTip.innerHTML =
-    '<div>' +
-      '<div class="mdst-kicker">Поминание Аллаха</div>' +
-      '<div class="mdst-text">Утренние, вечерние, после намаза и другие азкары находятся во вкладках выше. Здесь собраны выбранные вами зикры — одно нажатие на звезду добавляет зикр сюда, повторное убирает.</div>' +
-      '<div class="mdst-src">«Разве не поминанием Аллаха утешаются сердца?» · Коран, 13:28</div>' +
-    '</div>';
-  container.appendChild(softTip);
+  if (!q) {
+    const softTip = document.createElement('div');
+    softTip.className = 'my-dhikr-soft-tip';
+    softTip.innerHTML =
+      '<div>' +
+        '<div class="mdst-kicker">Поминание Аллаха</div>' +
+        '<div class="mdst-text">Утренние, вечерние, после намаза и другие азкары находятся во вкладках выше. Здесь собраны выбранные вами зикры — одно нажатие на звезду добавляет зикр сюда, повторное убирает.</div>' +
+        '<div class="mdst-src">«Разве не поминанием Аллаха утешаются сердца?» · Коран, 13:28</div>' +
+      '</div>';
+    container.appendChild(softTip);
+  }
 
   if (!q && selectedAdhkarIds.length) {
     if (_hisnInlineCache && Array.isArray(_hisnInlineCache.chapters)) {
@@ -157,22 +159,43 @@ function renderTasbih() {
     }
   }
 
-  if (!items.length && !q) {
-    container.appendChild(_buildMyDhikrOnboardingEl(prefs, selectedAdhkarIds.length === 0));
-    _syncTasbihTabUi();
-    return;
+  if (q) {
+    if (!_hisnInlineCache) {
+      _loadHisnInlineData().then(function (loaded) {
+        if (loaded && _activeTasbihTab === 'zikr') renderTasbih();
+      });
+    }
+    var adhkarHits = _findAdhkarMatches(q);
+    if (!items.length && !adhkarHits.length) {
+      const emptyWrap = document.createElement('div');
+      emptyWrap.innerHTML = (typeof renderEmptyStateHtml === 'function')
+        ? renderEmptyStateHtml({
+            icon: '#i-misbaha',
+            title: 'Ничего не найдено',
+            subtitle: _hisnInlineCache
+              ? 'Попробуйте другое слово (арабский текст, транскрипция или перевод).'
+              : 'Ищем также во всех разделах азкаров…'
+          })
+        : '<div class="empty">Ничего не найдено</div>';
+      container.appendChild(emptyWrap);
+      _syncTasbihTabUi();
+      return;
+    }
+    if (adhkarHits.length) {
+      container.appendChild(_buildAdhkarSearchResultsEl(adhkarHits));
+    }
+    if (items.length) {
+      const tHead = document.createElement('div');
+      tHead.className = 'mdo-subhead adhkar-search-head';
+      tHead.textContent = 'Зикры и тасбихи (' + items.length + ')';
+      container.appendChild(tHead);
+    }
+  } else {
+    container.appendChild(_buildAdhkarCatalogEl());
   }
 
-  if (!items.length && q) {
-    const emptyWrap = document.createElement('div');
-    emptyWrap.innerHTML = (typeof renderEmptyStateHtml === 'function')
-      ? renderEmptyStateHtml({
-          icon: '#i-misbaha',
-          title: 'Ничего не найдено',
-          subtitle: 'Попробуйте другой запрос в поиске.'
-        })
-      : '<div class="empty">Ничего не найдено</div>';
-    container.appendChild(emptyWrap);
+  if (!items.length && !q) {
+    container.appendChild(_buildMyDhikrOnboardingEl(prefs, selectedAdhkarIds.length === 0));
     _syncTasbihTabUi();
     return;
   }
@@ -272,6 +295,124 @@ function renderTasbih() {
     container.appendChild(pickerDetails);
   }
   _syncTasbihTabUi();
+}
+
+function _pluralAdhkar(n) {
+  var mod100 = Math.abs(n) % 100;
+  var mod10 = mod100 % 10;
+  if (mod100 >= 11 && mod100 <= 19) return 'азкаров';
+  if (mod10 === 1) return 'азкар';
+  if (mod10 >= 2 && mod10 <= 4) return 'азкара';
+  return 'азкаров';
+}
+
+function _findAdhkarMatches(query) {
+  var q = String(query || '').toLowerCase().trim();
+  if (!q || !_hisnInlineCache || !Array.isArray(_hisnInlineCache.chapters)) return [];
+  var hits = [];
+  _hisnInlineCache.chapters.forEach(function (ch) {
+    var catTitle = String(ch.title || '');
+    (ch.items || []).forEach(function (it) {
+      var hay = [
+        it.title,
+        it.arabic,
+        it.transcription,
+        it.translation,
+        it.source,
+        it.virtue,
+        catTitle
+      ].join(' ').toLowerCase();
+      if (hay.indexOf(q) !== -1) {
+        hits.push({
+          catId: ch.id,
+          catTitle: catTitle,
+          item: it
+        });
+      }
+    });
+  });
+  return hits;
+}
+
+function _buildAdhkarSearchResultsEl(hits) {
+  var wrap = document.createElement('div');
+  wrap.className = 'adhkar-search-results';
+  var hs = _getOrInitHisnState();
+  var html = '<div class="mdo-subhead adhkar-search-head">Азкары по Сунне (' + hits.length + ')</div>' +
+    '<div class="adhkar-sr-list">' +
+    hits.map(function (entry) {
+      var it = entry.item;
+      var rep = Math.max(1, Number(it.repeat) || 1);
+      var cnt = Math.max(0, Number(hs.counts[it.id] || 0));
+      var doneCls = cnt >= rep ? ' is-done' : '';
+      var preview = String(it.translation || '').replace(/\s+/g, ' ').trim();
+      if (preview.length > 130) preview = preview.slice(0, 127) + '…';
+      return '<button type="button" class="adhkar-sr-card' + doneCls + '" data-click="' + escAttr(JSON.stringify([['openMyAdhkarStep', String(entry.catId), String(it.id)]])) + '">' +
+        '<div class="adhkar-sr-top">' +
+          '<span class="adhkar-sr-title">' + esc(it.title || '') + '</span>' +
+          '<span class="adhkar-sr-badge">' + (cnt >= rep ? '✓ ' + rep + '/' + rep : (cnt > 0 ? cnt + '/' + rep : rep + '×')) + '</span>' +
+        '</div>' +
+        '<div class="adhkar-sr-meta">' + esc(entry.catTitle) + (it.grade ? ' · ' + esc(it.grade) : '') + '</div>' +
+        (preview ? '<div class="adhkar-sr-preview">' + esc(preview) + '</div>' : '') +
+      '</button>';
+    }).join('') +
+    '</div>';
+  wrap.innerHTML = html;
+  return wrap;
+}
+
+function _buildAdhkarCatalogEl() {
+  var wrap = document.createElement('div');
+  wrap.className = 'adhkar-catalog-section';
+  var fallbackCats = [
+    { id: 'morning', title: 'Утренние азкары', subtitle: 'После фаджра до восхода солнца' },
+    { id: 'evening', title: 'Вечерние азкары', subtitle: 'После асра до заката' },
+    { id: 'after_salah', title: 'После намаза', subtitle: 'Сразу после обязательной молитвы' },
+    { id: 'sleep', title: 'Перед сном', subtitle: 'Чтение и поминание перед сном' },
+    { id: 'hisn_daily', title: 'Повседневные', subtitle: 'Пробуждение, выход из дома, мечеть и собрание' }
+  ];
+  var chapters = (_hisnInlineCache && Array.isArray(_hisnInlineCache.chapters) && _hisnInlineCache.chapters.length)
+    ? _hisnInlineCache.chapters
+    : fallbackCats;
+  if (!_hisnInlineCache) {
+    _loadHisnInlineData().then(function (loaded) {
+      if (loaded && _activeTasbihTab === 'zikr') renderTasbih();
+    });
+  }
+  var hs = _getOrInitHisnState();
+  var totalItems = 0;
+  var totalDone = 0;
+  var cardsHtml = chapters.map(function (ch) {
+    var list = Array.isArray(ch.items) ? ch.items : [];
+    var count = list.length;
+    var done = list.filter(function (it) { return (hs.counts[it.id] || 0) >= Math.max(1, Number(it.repeat) || 1); }).length;
+    totalItems += count;
+    totalDone += done;
+    var pct = count > 0 ? Math.min(100, Math.round((done / count) * 100)) : 0;
+    var subText = count > 0
+      ? (done > 0 ? done + ' из ' + count + ' выполнено' : count + ' ' + _pluralAdhkar(count))
+      : (ch.subtitle || 'Открыть раздел');
+    return '<button type="button" class="adhkar-cat-card' + (count > 0 && done >= count ? ' is-done' : '') + '" data-click="' + escAttr(JSON.stringify([['setTasbihTab', String(ch.id)]])) + '">' +
+      '<div class="adhkar-cat-top">' +
+        '<span class="adhkar-cat-title">' + esc(ch.title || '') + '</span>' +
+        '<span class="adhkar-cat-count">' + (count > 0 ? (done >= count ? '✓ ' : '') + done + '/' + count : '→') + '</span>' +
+      '</div>' +
+      '<div class="adhkar-cat-sub">' + esc(ch.subtitle || subText) + '</div>' +
+      '<div class="adhkar-cat-meta">' + esc(subText) + '</div>' +
+      (count > 0 ? '<div class="adhkar-cat-bar"><div style="transform:scaleX(' + (pct / 100).toFixed(4) + ')"></div></div>' : '') +
+    '</button>';
+  }).join('');
+
+  var summaryLabel = totalItems > 0
+    ? ('Все разделы азкаров · ' + totalItems + ' ' + _pluralAdhkar(totalItems) + (totalDone > 0 ? ' · сегодня ' + totalDone + '/' + totalItems : ''))
+    : 'Все разделы азкаров';
+
+  wrap.innerHTML =
+    '<div class="adhkar-catalog-head">' +
+      '<div class="mdo-subhead">' + esc(summaryLabel) + '</div>' +
+    '</div>' +
+    '<div class="adhkar-catalog-grid">' + cardsHtml + '</div>';
+  return wrap;
 }
 
 function _getMyDhikrPrefs() {
@@ -453,7 +594,7 @@ function _syncTasbihTabUi() {
     btn.classList.toggle('active', isAct);
     btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
     if (isAct && typeof btn.scrollIntoView === 'function') {
-      try { btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (e) {}
+      try { btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (e) {}
     }
     var badgeEl = btn.querySelector('.tmt-progress');
     if (tabId !== 'zikr' && _hisnInlineCache && Array.isArray(_hisnInlineCache.chapters)) {
@@ -922,9 +1063,9 @@ function toggleCounterVibrate() {
   }
   if (typeof showMarkToast === 'function') {
     if (state.settings.vibrate && !status.supported) {
-      showMarkToast(status.iosWebLimitation
-        ? 'На iOS Safari/PWA вибрация ограничена системой — активен визуальный отклик'
-        : 'Вибрация недоступна (на iOS Safari/PWA ограничена системой) — активен визуальный отклик', 3400);
+      showMarkToast('Вибрация недоступна в этом браузере — активен визуальный отклик', 3000);
+    } else if (state.settings.vibrate && status.iosSwitchCapable) {
+      showMarkToast('Виброотклик (Taptic) включён', 2200);
     } else {
       showMarkToast(state.settings.vibrate ? 'Виброотклик включён' : 'Виброотклик выключен');
     }

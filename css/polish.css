@@ -10625,5 +10625,350 @@ body.has-open-modal {
   color: var(--gold-fg);
 }
 
+/* ============================================================
+   v529 — Мобильный Counter header без обрезки, сбалансированный
+          арабский ритм, единый поиск и каталог всех азкаров
+   ============================================================ */
 
+/* #screen-counter > .header: на узких экранах двухрядная раскладка —
+   ряд 1: кнопка Назад + полный незажатый заголовок «Счётчик тасбиха»
+   ряд 2: компактная панель из 4 действий (44x44px) по центру */
+@media (max-width: 540px) {
+  #screen-counter > .header {
+    display: grid;
+    grid-template-columns: var(--tap-min) minmax(0, 1fr) var(--tap-min);
+    grid-template-rows: auto auto;
+    align-items: center;
+    row-gap: 8px;
+    column-gap: 8px;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: 10px;
+  }
+  #screen-counter > .header > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+  #screen-counter > .header > .header-title-stack {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    text-align: center;
+    min-width: 0;
+    width: 100%;
+    overflow: visible;
+  }
+  #screen-counter > .header .header-kicker {
+    display: block;
+    font-size: var(--fs-md);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--text-1);
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  #screen-counter > .header > :last-child,
+  #screen-counter > .header > .header-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+  }
+  #screen-counter > .header > .header-actions .icon-btn {
+    width: var(--tap-min);
+    height: var(--tap-min);
+    min-width: var(--tap-min);
+    min-height: var(--tap-min);
+    border: 0;
+    background: transparent;
+  }
+  #screen-counter > .header > .header-actions .icon-btn:active {
+    background: var(--surface-2);
+  }
+}
 
+/* Спокойная, собранная типографика счётчика (без гигантских разрывов строк на телефоне) */
+#screen-counter .counter {
+  padding-top: clamp(14px, 3vw, 24px);
+  gap: 0;
+}
+#screen-counter .counter .ar {
+  font-size: calc(clamp(24px, 5.8vw, 36px) * var(--ar-scale, 1));
+  line-height: 1.78;
+  max-width: min(100%, 520px);
+  padding: 6px 4px 10px;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+#screen-counter .counter .tr {
+  font-size: clamp(14px, 3.6vw, 16px);
+  line-height: 1.48;
+  color: var(--text-2);
+  max-width: min(100%, 460px);
+  margin: 4px auto 4px;
+}
+#screen-counter .counter .trn {
+  font-size: clamp(13.5px, 3.4vw, 15px);
+  line-height: 1.48;
+  color: var(--text-2);
+  max-width: min(100%, 460px);
+  margin: 0 auto 16px;
+}
+@media (max-width: 600px) {
+  #screen-counter .counter .ar {
+    font-size: calc(clamp(23px, 6.2vw, 30px) * var(--ar-scale, 1));
+    line-height: 1.72;
+    max-width: 100%;
+    padding: 4px 2px 10px;
+  }
+  #screen-counter .counter .tr {
+    margin-top: 2px;
+    margin-bottom: 4px;
+  }
+  #screen-counter .counter .trn {
+    margin-bottom: 14px;
+  }
+  #screen-counter .counter .ring-wrap {
+    width: 196px;
+    height: 196px;
+    margin: 4px auto 6px;
+  }
+  #screen-counter .counter .num {
+    font-size: 62px;
+    line-height: 68px;
+  }
+  #screen-counter .counter-meta-bar {
+    margin-top: 10px;
+    gap: 10px;
+  }
+  #screen-counter .counter .cycles {
+    margin-top: 8px;
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 360px) {
+  #screen-counter .counter .ring-wrap {
+    width: 168px;
+    height: 168px;
+  }
+  #screen-counter .counter .num {
+    font-size: 52px;
+    line-height: 58px;
+  }
+}
+
+/* Эргономика вкладок азкаров на мобильном */
+@media (max-width: 767px) {
+  .tasbih-mode-bar {
+    gap: 8px;
+    padding: 8px max(var(--space-3), env(safe-area-inset-left, 0px)) 10px;
+    scroll-snap-type: x proximity;
+    mask-image: linear-gradient(to right, transparent 0, black 10px, black calc(100% - 22px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, black 10px, black calc(100% - 22px), transparent 100%);
+  }
+  .tasbih-mode-tab {
+    scroll-snap-align: center;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: var(--r-pill);
+    font-size: 13.5px;
+  }
+  .adhkar-reader-card {
+    padding: 16px;
+    gap: 12px;
+  }
+  .adhkar-reader-ar {
+    padding: 14px 14px;
+    font-size: calc(clamp(22px, 5.8vw, 29px) * var(--ar-scale, 1));
+    line-height: 1.88;
+  }
+  .adhkar-action-dock {
+    margin: 4px -16px -16px;
+    padding: 12px 16px 14px;
+  }
+}
+
+/* Каталог всех разделов азкаров и единый поиск в «Мои зикры» */
+#cards-container > .adhkar-catalog-section,
+#cards-container > .adhkar-search-results,
+#cards-container > .adhkar-search-head {
+  grid-column: 1 / -1;
+}
+.adhkar-catalog-section {
+  margin: 4px 0 16px;
+}
+.adhkar-catalog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.adhkar-catalog-head .mdo-subhead,
+.adhkar-search-head {
+  margin: 0;
+}
+.adhkar-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 480px) {
+  .adhkar-catalog-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+@media (min-width: 960px) {
+  .adhkar-catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.adhkar-cat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-1);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+}
+.adhkar-cat-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+.adhkar-cat-card:active {
+  transform: scale(0.99);
+}
+.adhkar-cat-card.is-done {
+  border-color: var(--success-text);
+  background: var(--success-bg);
+}
+.adhkar-cat-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adhkar-cat-title {
+  font-size: var(--fs-body-s);
+  font-weight: 700;
+  color: var(--text-1);
+  line-height: 1.3;
+}
+.adhkar-cat-count {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  color: var(--gold-fg);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.adhkar-cat-card.is-done .adhkar-cat-count {
+  color: var(--success-text);
+}
+.adhkar-cat-sub {
+  font-size: 12.5px;
+  color: var(--text-2);
+  line-height: 1.35;
+}
+.adhkar-cat-meta {
+  font-size: var(--fs-caption);
+  color: var(--gold-fg);
+  font-weight: 600;
+  margin-top: 2px;
+}
+.adhkar-cat-bar {
+  width: 100%;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.adhkar-cat-bar > div {
+  height: 100%;
+  width: 100%;
+  background: var(--gold-standard);
+  transform-origin: left center;
+}
+.adhkar-cat-card.is-done .adhkar-cat-bar > div {
+  background: var(--success-text);
+}
+
+.adhkar-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+.adhkar-sr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.adhkar-sr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-1);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+.adhkar-sr-card:hover {
+  border-color: var(--gold-standard);
+  background: var(--surface-2);
+}
+.adhkar-sr-card.is-done {
+  border-color: var(--success-text);
+}
+.adhkar-sr-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adhkar-sr-title {
+  font-size: var(--fs-body-s);
+  font-weight: 700;
+  color: var(--text-1);
+}
+.adhkar-sr-badge {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  color: var(--gold-fg);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.adhkar-sr-card.is-done .adhkar-sr-badge {
+  color: var(--success-text);
+}
+.adhkar-sr-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold-fg);
+}
+.adhkar-sr-preview {
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--text-2);
+}

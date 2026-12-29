@@ -73,7 +73,7 @@
         var splitAt = match.index + 1;
         var candidateLeft = para.slice(start, splitAt).trim();
         var candidateRight = para.slice(splitAt).trim();
-        if (candidateLeft && candidateRight && _isBalancedPrefix(para.slice(0, splitAt))) {
+        if (candidateLeft && candidateRight && _isBalancedPrefix(para.slice(0, splitAt)) && !/(?:^|\s)\d+\)\.$/.test(candidateLeft)) {
           out.push(candidateLeft);
           start = splitAt;
         }
@@ -102,10 +102,11 @@
     var normalized = parts.map(function (p) {
       if (p && typeof p === 'object') return p;
       var txt = String(p || '').trim();
-      var srcMatch = _SOURCE_EXTRACT_RE.exec(txt.slice(0, 140));
+      var srcMatch = _SOURCE_EXTRACT_RE.exec(txt.slice(0, 140)) || _SOURCE_EXTRACT_RE.exec(txt.slice(-160));
+      var tailMatch = !srcMatch ? /Этот\s+хадис\s+передал[и]?\s+([^.]+)\.?/u.exec(txt) : null;
       return {
         text: txt,
-        sourceTag: srcMatch ? srcMatch[1].trim() : ''
+        sourceTag: srcMatch ? srcMatch[1].trim() : (tailMatch ? tailMatch[1].trim() : '')
       };
     }).filter(function (x) { return Boolean(x.text); });
 

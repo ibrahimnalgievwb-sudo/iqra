@@ -288,7 +288,7 @@ function getRandomQuote() {
       type: null, id: null, badge: 'Iqra',
       title: 'Читай!',
       ar: 'ٱقْرَأْ',
-      tr: 'Читай во имя Господа твоего!'
+      tr: 'Читай во имя твоего Господа, Который сотворил все сущее,'
     };
   }
   return sources[Math.floor(Math.random() * sources.length)];

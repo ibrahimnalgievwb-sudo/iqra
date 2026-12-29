@@ -94,6 +94,7 @@
   }
 
   var _iosHapticLabel = null;
+  var _iosHapticInput = null;
   function _supportsIosSwitchHaptic() {
     try {
       return _isIosDevice() && typeof document !== 'undefined' && document && !!document.body;
@@ -101,26 +102,52 @@
       return false;
     }
   }
-  function _triggerIosSwitchHaptic() {
+  function _ensureIosHapticControl() {
+    if (_iosHapticLabel && _iosHapticInput && _iosHapticLabel.isConnected) return true;
     try {
-      if (!_supportsIosSwitchHaptic()) return false;
-      if (!_iosHapticLabel) {
+      var wrap = document.getElementById('__iqra_haptic_wrap');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = '__iqra_haptic_wrap';
+        wrap.setAttribute('aria-hidden', 'true');
+        wrap.style.cssText = 'position:fixed;bottom:0;right:0;width:1px;height:1px;overflow:hidden;opacity:0.01;';
         var inp = document.createElement('input');
         inp.type = 'checkbox';
         inp.id = '__iqra_haptic_sw';
         inp.setAttribute('switch', '');
         inp.setAttribute('aria-hidden', 'true');
         inp.tabIndex = -1;
-        inp.style.cssText = 'position:fixed;bottom:0;left:0;width:1px;height:1px;opacity:0.001;margin:0;padding:0;border:0;';
         var lbl = document.createElement('label');
         lbl.setAttribute('for', '__iqra_haptic_sw');
         lbl.setAttribute('aria-hidden', 'true');
-        lbl.style.cssText = 'position:fixed;bottom:0;left:0;width:1px;height:1px;opacity:0.001;overflow:hidden;';
-        lbl.appendChild(inp);
-        document.body.appendChild(lbl);
-        _iosHapticLabel = inp;
+        lbl.textContent = '.';
+        wrap.appendChild(inp);
+        wrap.appendChild(lbl);
+        document.body.appendChild(wrap);
+        _iosHapticInput = inp;
+        _iosHapticLabel = lbl;
+      } else {
+        _iosHapticInput = document.getElementById('__iqra_haptic_sw');
+        _iosHapticLabel = wrap.querySelector('label[for="__iqra_haptic_sw"]');
       }
+      return !!(_iosHapticLabel && _iosHapticInput);
+    } catch (e) {
+      return false;
+    }
+  }
+  function _triggerIosSwitchHaptic(pattern) {
+    try {
+      if (!_supportsIosSwitchHaptic() || !_ensureIosHapticControl()) return false;
+      // WebKit iOS 17.4+/18+ fires the Taptic Engine when the <label> pointing to <input type="checkbox" switch> is clicked
+      // synchronously inside a user gesture handler.
       _iosHapticLabel.click();
+      // For milestone double-pulse patterns (e.g. [35,50,35]), trigger a subtle second tick.
+      if (Array.isArray(pattern) && pattern.length >= 3) {
+        var gap = Math.max(45, Math.min(140, Number(pattern[1]) || 60));
+        setTimeout(function () {
+          try { if (_iosHapticLabel) _iosHapticLabel.click(); } catch (e) {}
+        }, gap);
+      }
       return true;
     } catch (e) {
       return false;
@@ -134,21 +161,24 @@
       return {
         supported: true,
         iosWebLimitation: false,
+        iosSwitchCapable: false,
         mode: 'vibration',
-        label: 'Аппаратный виброотклик поддерживается'
+        label: 'Аппаратный виброотклик активен'
       };
     }
     if (ios) {
       return {
-        supported: false,
-        iosWebLimitation: true,
+        supported: true,
+        iosWebLimitation: false,
+        iosSwitchCapable: true,
         mode: 'ios-switch-and-visual',
-        label: 'iOS Safari/PWA отключает Web Vibration API; подключён Taptic-переключатель (iOS 17.4+, нужна настройка «Системные тактильные сигналы») и визуальный отклик'
+        label: 'Подключён тактильный Taptic-отклик iOS (17.4+) и визуальный импульс'
       };
     }
     return {
       supported: false,
       iosWebLimitation: false,
+      iosSwitchCapable: false,
       mode: 'visual-only',
       label: 'Браузер не предоставляет API вибрации; активен визуальный отклик'
     };
@@ -167,7 +197,7 @@
       if (isVibrateSupported()) {
         return !!navigator.vibrate(pattern);
       }
-      var triggered = _triggerIosSwitchHaptic();
+      var triggered = _triggerIosSwitchHaptic(pattern);
       if (_visualPulseHandler && (!options || options.noFallback !== true)) {
         try { _visualPulseHandler(pattern); } catch (e) {}
       }

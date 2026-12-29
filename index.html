@@ -39,7 +39,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '811cb4a72121';
+  window.IQRA_BUILD_HASH = 'ee2bd4151f35';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -322,7 +322,7 @@
     <div id="guide-slot-tasbih"></div>
     <div id="tasbih-panel-zikr" role="tabpanel">
       <div class="home-controls">
-        <div class="search-wrap"><input id="search" placeholder="Поиск…" data-input='[["debouncedRenderTasbih"]]'></div>
+        <div class="search-wrap"><input id="search" placeholder="Поиск зикров и азкаров…" data-input='[["debouncedRenderTasbih"]]'></div>
         <select class="sort-select" id="sort" data-change='[["renderTasbih"]]'>
           <option value="manual">Порядок</option>
           <option value="alpha">А-Я</option>
@@ -750,7 +750,7 @@
       <div class="setting-row" data-draft="prayer-times" hidden>
         <div>
           <div class="lbl">Напоминания о времени намаза</div>
-          <div class="sub">Мягкое предупреждение за 10 минут до начала времени</div>
+          <div class="sub">Напоминание за 10 минут до начала времени</div>
         </div>
         <label class="toggle"><input type="checkbox" role="switch" aria-label="Напоминания о времени намаза" id="opt-ret-prayer-notify" data-change='[["setRetentionPref","prayerNotify",{"$":"checked"}]]'><span class="slider"></span></label>
       </div>
