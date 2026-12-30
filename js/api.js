@@ -599,7 +599,7 @@ function _isUthmanicFont() {
 function toKfgqpcHafsDisplay(s) {
   if (!s) return s;
   return String(s)
-    .replace(/\u0640\u0670/g, '\u0670')
+    .replace(/\u064E\u0670/g, '\u0670')
     .replace(/\u0649(?=\u0653)/g, '\u064A')
     .replace(/\u064B\u06E2/g, '\u064E\u06E2')
     .replace(/\u064C\u06E2/g, '\u064F\u06E2')
@@ -611,6 +611,39 @@ function toKfgqpcHafsDisplay(s) {
     .replace(/ ([\u06D6-\u06DB])/g, '\u00A0\u00A0$1');
 }
 function formatArDisplay(s) { return _isUthmanicFont() ? toKfgqpcHafsDisplay(s) : s; }
+
+var _TJ_LEAD_HARAKAH_CODES = { n: 1, p: 1, o: 1, m: 1, a: 1, u: 1, c: 1, w: 1, f: 1 };
+var _TJ_LEAD_HARAKAH_RE = /^[\u064E\u064F\u0650\u0651]+/;
+
+function _splitTajweedLeadingPrefix(rawSlice, code, useQpc) {
+  if (!rawSlice || !code) return { prefix: '', body: rawSlice || '' };
+  // 1) Over-wide shay'in tags in upstream quran-tajweed (e.g. ش[f:81[َىْءٍ ق]):
+  //    ikhfa/idgham starts at tanween on ء, NOT on ش's fatha or ىْ.
+  if ((code === 'f' || code === 'a' || code === 'u') && rawSlice.indexOf('\u064E\u0649') === 0) {
+    var hamzaIdx = rawSlice.indexOf('\u0621');
+    if (hamzaIdx > 0) {
+      return { prefix: rawSlice.slice(0, hamzaIdx), body: rawSlice.slice(hamzaIdx) };
+    }
+  }
+  // 2) For iqlab starting with shadda on preceding letter (صُم[i[ٌّۢ ب]), keep shadda with base consonant.
+  if (code === 'i' && rawSlice.charAt(0) === '\u0651' && rawSlice.length > 1) {
+    return { prefix: '\u0651', body: rawSlice.slice(1) };
+  }
+  // 3) Trim leading non-tanween harakah belonging to preceding base letter so CSS.highlights / spans
+  //    never split a base consonant from its own harakah or clip UthmanicHafs ligatures.
+  //    In QPC mode, keep U+064E+U+0670 together so toKfgqpcHafsDisplay collapses it cleanly into U+0670
+  //    WITHOUT emitting a colliding fatha or shifting highlight range offsets.
+  if (_TJ_LEAD_HARAKAH_CODES[code]) {
+    if (useQpc && rawSlice.indexOf('\u064E\u0670') === 0) {
+      return { prefix: '', body: rawSlice };
+    }
+    var hm = rawSlice.match(_TJ_LEAD_HARAKAH_RE);
+    if (hm && hm[0].length < rawSlice.length) {
+      return { prefix: hm[0], body: rawSlice.slice(hm[0].length) };
+    }
+  }
+  return { prefix: '', body: rawSlice };
+}
 
 function renderTajweedPlain(text, tagMap, ruleNames, opts) {
   if (!text) return { plainText: '', ranges: [], rules: '' };
@@ -653,13 +686,28 @@ function renderTajweedPlain(text, tagMap, ruleNames, opts) {
     }
   }
 
-  function parseSegment(stopOnClose, activeRule) {
+  function parseSegment(stopOnClose, activeRule, activeCode) {
     var plainStart = i;
+    var atTagStart = stopOnClose;
     while (i < len) {
       var ch = str[i];
       if (stopOnClose && ch === ']') {
-        if (i > plainStart) appendRun(str.slice(plainStart, i), activeRule);
+        if (i > plainStart) {
+          var segTxt = str.slice(plainStart, i);
+          if (atTagStart && activeRule) {
+            var sp = _splitTajweedLeadingPrefix(segTxt, activeCode, useQpc);
+            if (sp.prefix) appendRun(sp.prefix, null);
+            appendRun(sp.body, activeRule);
+          } else {
+            appendRun(segTxt, activeRule);
+          }
+        }
         i++; // потребляем закрывающую ']'
+        // Absorb trailing maddah wave U+0653 when upstream tag closed before it (e.g. 1:7, 2:6, 2:20)
+        if ((activeCode === 'm' || activeCode === 'o') && str[i] === '\u0653') {
+          appendRun('\u0653', activeRule);
+          i++;
+        }
         plainStart = i;
         return;
       }
@@ -667,7 +715,17 @@ function renderTajweedPlain(text, tagMap, ruleNames, opts) {
         var rest = str.slice(i);
         var m = rest.match(/^\[([a-zA-Z])(?::\d+)?\[/);
         if (m) {
-          if (i > plainStart) appendRun(str.slice(plainStart, i), activeRule);
+          if (i > plainStart) {
+            var beforeTxt = str.slice(plainStart, i);
+            if (atTagStart && activeRule) {
+              var spB = _splitTajweedLeadingPrefix(beforeTxt, activeCode, useQpc);
+              if (spB.prefix) appendRun(spB.prefix, null);
+              appendRun(spB.body, activeRule);
+            } else {
+              appendRun(beforeTxt, activeRule);
+            }
+          }
+          atTagStart = false;
           var code = m[1].toLowerCase();
           var mappedRule = tMap[code];
           i += m[0].length;
@@ -677,7 +735,7 @@ function renderTajweedPlain(text, tagMap, ruleNames, opts) {
           }
           if (mappedRule) rulesFound.add(mappedRule);
           plainStart = i;
-          parseSegment(true, mappedRule || activeRule);
+          parseSegment(true, mappedRule || activeRule, code);
           plainStart = i;
           continue;
         }
@@ -687,7 +745,7 @@ function renderTajweedPlain(text, tagMap, ruleNames, opts) {
     if (len > plainStart) appendRun(str.slice(plainStart, len), activeRule);
   }
 
-  parseSegment(false, null);
+  parseSegment(false, null, null);
   if (useQpc) plainOut = plainOut.replace(/\u0649(?=\u0653)/g, '\u064A').replace(/\u064D(\u06E2|\u06ED)/g, '\u0650$1');
 
   return {
@@ -942,14 +1000,22 @@ function renderTajweedHtml(text, tagMap, ruleNames, opts) {
   var i = 0;
   var useQpc = (opts && typeof opts.qpcDisplay === 'boolean') ? opts.qpcDisplay : _isUthmanicFont();
 
-  function parseSegment(stopOnClose) {
+  function parseSegment(stopOnClose, activeCode) {
     var out = '';
+    var outerPrefix = '';
     var plainStart = i;
+    var atTagStart = stopOnClose;
 
     function flush(endIdx) {
       if (endIdx > plainStart) {
         var sl = str.slice(plainStart, endIdx);
-        out += escFn(useQpc ? toKfgqpcHafsDisplay(sl) : sl);
+        if (atTagStart && activeCode) {
+          var sp = _splitTajweedLeadingPrefix(sl, activeCode, useQpc);
+          if (sp.prefix) outerPrefix += escFn(useQpc ? toKfgqpcHafsDisplay(sp.prefix) : sp.prefix);
+          sl = sp.body;
+          atTagStart = false;
+        }
+        if (sl) out += escFn(useQpc ? toKfgqpcHafsDisplay(sl) : sl);
       }
     }
 
@@ -958,14 +1024,22 @@ function renderTajweedHtml(text, tagMap, ruleNames, opts) {
       if (stopOnClose && ch === ']') {
         flush(i);
         i++; // потребляем закрывающую ']'
+        if ((activeCode === 'm' || activeCode === 'o') && str[i] === '\u0653') {
+          if (useQpc && out.charAt(out.length - 1) === '\u0649') {
+            out = out.slice(0, -1) + '\u064A';
+          }
+          out += escFn('\u0653');
+          i++;
+        }
         plainStart = i;
-        return out;
+        return { prefix: outerPrefix, html: out };
       }
       if (ch === '[') {
         var rest = str.slice(i);
         var m = rest.match(/^\[([a-zA-Z])(?::\d+)?\[/);
         if (m) {
           flush(i);
+          atTagStart = false;
           var code = m[1].toLowerCase();
           var rule = tMap[code];
           i += m[0].length;
@@ -975,12 +1049,13 @@ function renderTajweedHtml(text, tagMap, ruleNames, opts) {
           }
           if (rule) rulesFound.add(rule);
           plainStart = i;
-          var innerHtml = parseSegment(true);
+          var innerRes = parseSegment(true, code);
           plainStart = i;
+          if (innerRes.prefix) out += innerRes.prefix;
           if (rule) {
-            out += '<span class="tajweed-' + escFn(rule) + '">' + innerHtml + '</span>';
+            out += '<span class="tajweed-' + escFn(rule) + '">' + innerRes.html + '</span>';
           } else {
-            out += innerHtml;
+            out += innerRes.html;
           }
           continue;
         }
@@ -988,11 +1063,11 @@ function renderTajweedHtml(text, tagMap, ruleNames, opts) {
       i++;
     }
     flush(len);
-    return out;
+    return { prefix: outerPrefix, html: out };
   }
 
-  var html = parseSegment(false);
-  if (useQpc) html = html.replace(/\u0649((?:<[^>]+>)+)(?=\u0653)/g, '\u064A$1').replace(/\u064D((?:<[^>]+>)+)\u06ED/g, '\u0650$1\u06ED').replace(/ ((?:<[^>]+>)*)([\u06D6-\u06DB])/g, '\u00A0\u00A0$1$2');
+  var html = parseSegment(false, null).html;
+  if (useQpc) html = html.replace(/\u064E((?:<[^>]+>)*)\u0670/g, '$1\u0670').replace(/\u0649((?:<[^>]+>)+)(?=\u0653)/g, '\u064A$1').replace(/\u064D((?:<[^>]+>)+)\u06ED/g, '\u0650$1\u06ED').replace(/ ((?:<[^>]+>)*)([\u06D6-\u06DB])/g, '\u00A0\u00A0$1$2');
   if (opts && opts.joinSpans) {
     html = _joinArabicSpanBoundaries(html);
   }
