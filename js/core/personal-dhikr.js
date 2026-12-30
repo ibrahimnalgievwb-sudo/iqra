@@ -145,7 +145,46 @@
   function canShowSoftReminderInUi(opts) {
     var o = opts || {};
     if (o.visibilityState && o.visibilityState !== 'visible') return false;
-    return !(o.modalOpen || o.onboardingActive || o.readModeOpen || o.memorizeOpen);
+    if (o.modalOpen || o.onboardingActive || o.readModeOpen || o.memorizeOpen) return false;
+    if (o.readingScreenActive || o.audioPlaying || o.activeReading) return false;
+    return true;
+  }
+
+  var DEFAULT_IDLE_THRESHOLD_MS = 180000;      // 3 min genuine inactivity
+  var DEFAULT_ABSENCE_THRESHOLD_MS = 21600000; // 6 h away from app
+
+  function evaluateSoftReminderTrigger(opts) {
+    var o = opts || {};
+    if (!canShowSoftReminderInUi(o)) {
+      return { show: false, reason: 'suppressed_ui' };
+    }
+    var nowMs = Number(o.nowMs);
+    if (!isFinite(nowMs) || nowMs <= 0) nowMs = Date.now();
+    var idleThresholdMs = Number(o.idleThresholdMs) >= 10000 ? Number(o.idleThresholdMs) : DEFAULT_IDLE_THRESHOLD_MS;
+    var absenceThresholdMs = Number(o.absenceThresholdMs) >= 60000 ? Number(o.absenceThresholdMs) : DEFAULT_ABSENCE_THRESHOLD_MS;
+
+    // 1. Entry / return after genuine long absence
+    if (o.isEntryOrResume && isFinite(Number(o.lastSeenMs)) && Number(o.lastSeenMs) > 0) {
+      var absenceMs = nowMs - Number(o.lastSeenMs);
+      if (absenceMs >= absenceThresholdMs) {
+        return { show: true, reason: 'long_absence', absenceMs: absenceMs };
+      }
+      return { show: false, reason: 'short_absence', absenceMs: absenceMs };
+    }
+
+    // 2. Genuine inactivity while NOT actively reading/counting/listening
+    if (isFinite(Number(o.lastActivityMs)) && Number(o.lastActivityMs) > 0) {
+      var idleMs = nowMs - Number(o.lastActivityMs);
+      if (o.alreadyShownThisIdle) {
+        return { show: false, reason: 'already_shown_idle', idleMs: idleMs };
+      }
+      if (idleMs >= idleThresholdMs) {
+        return { show: true, reason: 'idle', idleMs: idleMs };
+      }
+      return { show: false, reason: 'active_user', idleMs: idleMs };
+    }
+
+    return { show: false, reason: 'no_trigger' };
   }
 
   function createGoldenWaveController(opts) {
@@ -186,6 +225,9 @@
     isAyahBookmarked: isAyahBookmarked,
     nextSoftReminder: nextSoftReminder,
     canShowSoftReminderInUi: canShowSoftReminderInUi,
+    evaluateSoftReminderTrigger: evaluateSoftReminderTrigger,
+    DEFAULT_IDLE_THRESHOLD_MS: DEFAULT_IDLE_THRESHOLD_MS,
+    DEFAULT_ABSENCE_THRESHOLD_MS: DEFAULT_ABSENCE_THRESHOLD_MS,
     createGoldenWaveController: createGoldenWaveController
   };
 });

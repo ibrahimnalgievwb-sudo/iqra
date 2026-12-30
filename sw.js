@@ -1,5 +1,5 @@
 const SW_VERSION   = 'iqra-v499'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = 'ee2bd4151f35';
+const BUILD_HASH   = '53ac490e2294';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -26,6 +26,7 @@ const PRECACHE_STATIC = [
   './js/core/idb-mirror.js',
   './js/core/feature-flags.js',
   './js/core/dev-access.js',
+  './js/core/dev-token-client.js',
   './js/core/qr.js',
   './js/core/storage-snapshot.js',
   './js/core/crypto-vault.js',
@@ -68,6 +69,7 @@ const PRECACHE_STATIC = [
   './js/components/authenticity.js',
   './js/components/diagnostics.js',
   './js/components/advanced-tools.js',
+  './js/components/dev-customizer.js',
   './assets/fonts/amiri-quran-full.ttf',
   './assets/fonts/uthmanic-hafs-v18.woff2',
   './assets/fonts/amiri-quran-arabic.woff2',
@@ -197,6 +199,17 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.hostname === 'cloud.umami.is' || url.hostname === 'gateway.umami.is' || url.hostname === 'api-gateway.umami.dev' || url.hostname === 'analytics.umami.is') {
+    return;
+  }
+
+  /* Firebase Auth / Firestore / config — строго без SW-кэширования */
+  if (
+    url.hostname.endsWith('.googleapis.com') ||
+    url.hostname.endsWith('.firebaseapp.com') ||
+    url.hostname === 'www.gstatic.com' ||
+    url.hostname === 'apis.google.com' ||
+    (isSameOrigin && url.pathname.endsWith('/firebase-applet-config.json'))
+  ) {
     return;
   }
 

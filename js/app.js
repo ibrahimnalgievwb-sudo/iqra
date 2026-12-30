@@ -239,6 +239,9 @@ function muteReminderRule(ruleId) {
 }
 
 function showReminderToastBanner(msg, actionObj) {
+  if (actionObj && actionObj.deferWhileReading && typeof _isUserImmersedInReading === 'function' && _isUserImmersedInReading()) {
+    return;
+  }
   hideReminderToastBanner();
   if (!document.body) return;
   var wrap = document.createElement('div');
@@ -367,7 +370,7 @@ function checkReminders() {
         rp.weeklySummaryLastSent = k;
         rp = IqraRetention.markReminderDelivered(rp, { dedupKey: 'weekly|' + k, body: weekly.body }, now, 'inapp');
         fired = true;
-        showReminderToastBanner(weekly.body, { type: 'tab', id: 'cal', title: weekly.title });
+        showReminderToastBanner(weekly.body, { type: 'tab', id: 'cal', title: weekly.title, deferWhileReading: true });
       }
     }
     state.settings.retentionPrefs = rp;
@@ -1691,19 +1694,107 @@ function goHome() { if (activeId) saveNow(); activeId=null; releaseWakeLock(); r
 /* ---------- DEBUG ---------- */
 var _debugTapCount = 0;
 var _debugTapTimer = null;
+var _devTokenClientPromise = null;
+function _ensureDevTokenClient() {
+  if (typeof window !== 'undefined' && window.IqraDevTokenClient) {
+    return Promise.resolve(window.IqraDevTokenClient);
+  }
+  if (_devTokenClientPromise) return _devTokenClientPromise;
+  _devTokenClientPromise = new Promise(function (resolve, reject) {
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.src = './js/core/dev-token-client.js';
+    s.async = true;
+    s.onload = function () {
+      if (window.IqraDevTokenClient) resolve(window.IqraDevTokenClient);
+      else reject(new Error('dev-token-client init failed'));
+    };
+    s.onerror = function () {
+      _devTokenClientPromise = null;
+      reject(new Error('Failed to load dev-token-client'));
+    };
+    document.head.appendChild(s);
+  });
+  return _devTokenClientPromise;
+}
+
 function initDebugMode() {
   try {
+    try { localStorage.removeItem('iqra_debug'); } catch (e) {}
     var active = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function')
       ? IqraDevAccess.isDeveloperMode()
-      : (new URLSearchParams(location.search).get('debug') === '1' || localStorage.getItem('iqra_debug') === '1');
-    if (active) {
-      document.documentElement.classList.add('is-debug');
-      var fab = document.getElementById('debug-fab');
-      if (fab) fab.classList.add('visible');
+      : false;
+    document.documentElement.classList.toggle('is-debug', active);
+    var fab = document.getElementById('debug-fab');
+    if (fab) fab.classList.toggle('visible', active);
+    if (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.hasStoredSessionRef === 'function' && IqraDevAccess.hasStoredSessionRef()) {
+      _ensureDevTokenClient().then(function (client) {
+        if (client && typeof client.verifyStoredSession === 'function') {
+          client.verifyStoredSession();
+        }
+      }).catch(function () {});
     }
-  } catch(e) {}
+  } catch (e) {}
 }
+
+function openDevAccessModal() {
+  _ensureDevTokenClient().then(function (client) {
+    if (client && typeof client.openModal === 'function') client.openModal();
+  }).catch(function () {
+    if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить модуль проверки токена', 3000);
+  });
+}
+window.openDevAccessModal = openDevAccessModal;
+
+function signInDevAccessGoogle() {
+  _ensureDevTokenClient().then(function (c) { c.handleSignIn(); }).catch(function () {});
+}
+window.signInDevAccessGoogle = signInDevAccessGoogle;
+
+function signOutDevAccessGoogle() {
+  _ensureDevTokenClient().then(function (c) { c.handleSignOut(); }).catch(function () {});
+}
+window.signOutDevAccessGoogle = signOutDevAccessGoogle;
+
+function submitDevTokenForm() {
+  _ensureDevTokenClient().then(function (c) { c.handleSubmit(); }).catch(function () {});
+}
+window.submitDevTokenForm = submitDevTokenForm;
+
+function deactivateDevDevice() {
+  _ensureDevTokenClient().then(function (c) { c.handleDeactivateSelf(); }).catch(function () {});
+}
+window.deactivateDevDevice = deactivateDevDevice;
+
+function revokeDevDeviceSlot(deviceId) {
+  _ensureDevTokenClient().then(function (c) { c.handleRevokeDevice(deviceId); }).catch(function () {});
+}
+window.revokeDevDeviceSlot = revokeDevDeviceSlot;
+
+function toggleDevTokenActive(nextActive) {
+  _ensureDevTokenClient().then(function (c) { c.handleToggleTokenActive(!!nextActive); }).catch(function () {});
+}
+window.toggleDevTokenActive = toggleDevTokenActive;
+
+function toggleDevTokenVisibility() {
+  var inp = document.getElementById('dt-token-input');
+  if (!inp) return;
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+window.toggleDevTokenVisibility = toggleDevTokenVisibility;
+
 function disableDeveloperMode() {
+  if (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.hasStoredSessionRef === 'function' && IqraDevAccess.hasStoredSessionRef()) {
+    _ensureDevTokenClient().then(function (c) {
+      return c.releaseDeviceSlot(null);
+    }).catch(function () {
+      if (typeof IqraDevAccess !== 'undefined') IqraDevAccess.disableDeveloperMode();
+    }).finally(function () {
+      if (typeof renderSettingsArchitecture === 'function') renderSettingsArchitecture();
+      if (typeof showMarkToast === 'function') showMarkToast('Доступ разработчика отключён, слот освобождён', 3000);
+    });
+    return;
+  }
   try {
     if (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.disableDeveloperMode === 'function') {
       IqraDevAccess.disableDeveloperMode();
@@ -1718,20 +1809,14 @@ function disableDeveloperMode() {
   if (typeof showMarkToast === 'function') showMarkToast('Режим разработчика выключен', 3000);
 }
 window.disableDeveloperMode = disableDeveloperMode;
+
 function unlockDebugModeTap() {
   _debugTapCount++;
   if (_debugTapTimer) clearTimeout(_debugTapTimer);
   _debugTapTimer = setTimeout(function () { _debugTapCount = 0; }, 3000);
   if (_debugTapCount >= 5) {
     _debugTapCount = 0;
-    try { localStorage.setItem('iqra_debug', '1'); } catch (e) {}
-    document.documentElement.classList.add('is-debug');
-    var fab = document.getElementById('debug-fab');
-    if (fab) fab.classList.add('visible');
-    if (typeof renderSettingsArchitecture === 'function') renderSettingsArchitecture();
-    if (typeof showMarkToast === 'function') showMarkToast('Режим разработчика активирован!', 3000);
-  } else if (_debugTapCount >= 3) {
-    if (typeof showMarkToast === 'function') showMarkToast('Ещё ' + (5 - _debugTapCount) + ' тапа до режима разработчика', 1500);
+    openDevAccessModal();
   }
 }
 window.unlockDebugModeTap = unlockDebugModeTap;
@@ -2107,6 +2192,47 @@ function openUiKit() {
   return _uiKitLoadPromise;
 }
 window.openUiKit = openUiKit;
+
+var _devCustLoadPromise = null;
+function _ensureDevCustomizerLoaded() {
+  if (typeof window !== 'undefined' && window.IqraDevCustomizer) {
+    return Promise.resolve(true);
+  }
+  if (_devCustLoadPromise) return _devCustLoadPromise;
+  _devCustLoadPromise = _loadOptionalScript('./js/components/dev-customizer.js')
+    .then(function () {
+      _devCustLoadPromise = null;
+      return !!(typeof window !== 'undefined' && window.IqraDevCustomizer);
+    })
+    .catch(function () {
+      _devCustLoadPromise = null;
+      return false;
+    });
+  return _devCustLoadPromise;
+}
+function openDevCustomizer() {
+  var isDev = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
+  if (!isDev) {
+    if (typeof showMarkToast === 'function') showMarkToast('Доступно только в режиме разработчика', 2600);
+    return Promise.resolve(false);
+  }
+  return _ensureDevCustomizerLoaded().then(function (ok) {
+    if (ok && window.IqraDevCustomizer && typeof window.IqraDevCustomizer.openDevCustomizer === 'function') {
+      return window.IqraDevCustomizer.openDevCustomizer();
+    }
+    if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить редактор UI', 3000);
+    return false;
+  });
+}
+window.openDevCustomizer = openDevCustomizer;
+(function _maybeApplyDevUiOverrides() {
+  try {
+    var st = (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeStorage) ? IqraPlatform.safeStorage : localStorage;
+    if (st && st.getItem('iqra_dev_ui_overrides_v1')) {
+      setTimeout(_ensureDevCustomizerLoaded, 40);
+    }
+  } catch (e) {}
+})();
 
 var _authLoadPromise = null;
 function _ensureAuthenticityLoaded() {
@@ -3346,14 +3472,53 @@ document.addEventListener('click', function(e) {
   catch (e) { document.documentElement.style.display = 'none'; }
 })();
 
-/* ---------- ПЕРИОДИЧЕСКИЕ МЯГКИЕ НАПОМИНАНИЯ О ЗИКРЕ ---------- */
 var _softReminderIdx = 0;
-var _softReminderBootTimer = null;
 var _softReminderLoopTimer = null;
 var _softReminderHideTimer = null;
 var _activeSoftReminder = null;
+var _lastUserActivityMs = Date.now();
+var _softShownThisIdle = false;
+var _lastSeenStorageKey = 'iqra_last_seen_ts';
+var _entryAbsenceChecked = false;
 
-function _isSoftReminderEligibleNow() {
+function _getSafeLastSeenStore() {
+  if (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeStorage) return IqraPlatform.safeStorage;
+  return {
+    getItem: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    setItem: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+}
+
+function _recordLastSeenTs() {
+  try { _getSafeLastSeenStore().setItem(_lastSeenStorageKey, String(Date.now())); } catch (e) {}
+}
+
+function _readLastSeenTs() {
+  try {
+    var v = parseInt(_getSafeLastSeenStore().getItem(_lastSeenStorageKey) || '0', 10);
+    return isFinite(v) && v > 0 ? v : 0;
+  } catch (e) { return 0; }
+}
+
+function _isUserImmersedInReading() {
+  if (typeof document === 'undefined') return false;
+  var readModeOpen = !!(document.getElementById('read-mode') && document.getElementById('read-mode').classList.contains('active'));
+  var memOpen = !!(document.getElementById('memorize-mode') && document.getElementById('memorize-mode').classList.contains('active'));
+  if (readModeOpen || memOpen) return true;
+  var activeScr = document.querySelector('.screen.active');
+  var scrId = activeScr ? activeScr.id : '';
+  if (['screen-counter', 'screen-quran', 'screen-quran-detail', 'screen-hadith-detail', 'screen-dua-detail', 'screen-night-detail'].indexOf(scrId) !== -1) {
+    return true;
+  }
+  if (scrId === 'screen-tasbih' && activeScr.classList && activeScr.classList.contains('is-adhkar-active')) {
+    return true;
+  }
+  var audioEl = document.getElementById('iqra-audio-el');
+  if (audioEl && !audioEl.paused && !audioEl.ended) return true;
+  return false;
+}
+
+function _isSoftReminderEligibleNow(extraOpts) {
   if (typeof IqraPersonalDhikr === 'undefined') return false;
   var vis = typeof document !== 'undefined' ? document.visibilityState : 'visible';
   var modalOpen = !!(document.getElementById('modal-bg') && document.getElementById('modal-bg').classList.contains('active'));
@@ -3362,13 +3527,18 @@ function _isSoftReminderEligibleNow() {
   var memorizeOpen = !!(document.getElementById('memorize-mode') && document.getElementById('memorize-mode').classList.contains('active'));
   var toastOpen = !!(document.getElementById('toast') && document.getElementById('toast').classList.contains('show'));
   if (toastOpen) return false;
-  return IqraPersonalDhikr.canShowSoftReminderInUi({
+  var readingScreenActive = _isUserImmersedInReading();
+  var audioEl = document.getElementById('iqra-audio-el');
+  var audioPlaying = !!(audioEl && !audioEl.paused && !audioEl.ended);
+  return IqraPersonalDhikr.canShowSoftReminderInUi(Object.assign({
     visibilityState: vis,
     modalOpen: modalOpen,
     onboardingActive: onboardingActive,
     readModeOpen: readModeOpen,
-    memorizeOpen: memorizeOpen
-  });
+    memorizeOpen: memorizeOpen,
+    readingScreenActive: readingScreenActive,
+    audioPlaying: audioPlaying
+  }, extraOpts || {}));
 }
 
 function dismissSoftReminder() {
@@ -3422,15 +3592,72 @@ function openSoftReminderTarget() {
   if (typeof switchTab === 'function') switchTab(target);
 }
 
+function _checkSoftReminderOnEntryOrIdle(isEntryOrResume) {
+  if (typeof IqraPersonalDhikr === 'undefined' || typeof IqraPersonalDhikr.evaluateSoftReminderTrigger !== 'function') return;
+  var nowMs = Date.now();
+  var modalOpen = !!(document.getElementById('modal-bg') && document.getElementById('modal-bg').classList.contains('active'));
+  var onboardingActive = !!(document.getElementById('onboarding') && document.getElementById('onboarding').classList.contains('active'));
+  var readModeOpen = !!(document.getElementById('read-mode') && document.getElementById('read-mode').classList.contains('active'));
+  var memorizeOpen = !!(document.getElementById('memorize-mode') && document.getElementById('memorize-mode').classList.contains('active'));
+  var audioEl = document.getElementById('iqra-audio-el');
+  var decision = IqraPersonalDhikr.evaluateSoftReminderTrigger({
+    visibilityState: typeof document !== 'undefined' ? document.visibilityState : 'visible',
+    modalOpen: modalOpen,
+    onboardingActive: onboardingActive,
+    readModeOpen: readModeOpen,
+    memorizeOpen: memorizeOpen,
+    readingScreenActive: _isUserImmersedInReading(),
+    audioPlaying: !!(audioEl && !audioEl.paused && !audioEl.ended),
+    nowMs: nowMs,
+    lastSeenMs: _readLastSeenTs(),
+    lastActivityMs: _lastUserActivityMs,
+    isEntryOrResume: !!isEntryOrResume,
+    alreadyShownThisIdle: _softShownThisIdle
+  });
+  if (decision && decision.show) {
+    if (decision.reason === 'idle') _softShownThisIdle = true;
+    showSoftDhikrReminder(false);
+  }
+}
+
 function initSoftDhikrScheduler() {
-  if (_softReminderBootTimer) { clearTimeout(_softReminderBootTimer); _softReminderBootTimer = null; }
   if (_softReminderLoopTimer) { clearInterval(_softReminderLoopTimer); _softReminderLoopTimer = null; }
-  _softReminderBootTimer = setTimeout(function () {
-    showSoftDhikrReminder(false);
-  }, 45000);
+  _lastUserActivityMs = Date.now();
+  _softShownThisIdle = false;
+
+  if (!_entryAbsenceChecked) {
+    _entryAbsenceChecked = true;
+    var prevSeen = _readLastSeenTs();
+    if (prevSeen > 0) {
+      setTimeout(function () { _checkSoftReminderOnEntryOrIdle(true); }, 1800);
+    }
+    _recordLastSeenTs();
+  }
+
+  if (typeof document !== 'undefined' && !document._iqraActivityBound) {
+    document._iqraActivityBound = true;
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (evName) {
+      document.addEventListener(evName, function () {
+        _lastUserActivityMs = Date.now();
+        _softShownThisIdle = false;
+      }, { passive: true, capture: true });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        _recordLastSeenTs();
+      } else if (document.visibilityState === 'visible') {
+        _checkSoftReminderOnEntryOrIdle(true);
+        _lastUserActivityMs = Date.now();
+        _recordLastSeenTs();
+      }
+    });
+    window.addEventListener('pagehide', _recordLastSeenTs);
+  }
+
+  // Check every 60s strictly for genuine idle (>= 3 min inactive on non-reading screen)
   _softReminderLoopTimer = setInterval(function () {
-    showSoftDhikrReminder(false);
-  }, 270000);
+    _checkSoftReminderOnEntryOrIdle(false);
+  }, 60000);
 }
 
 /* ---------- ЗОЛОТОЙ МЯГКИЙ ШТОРМ НА ГЛАВНОМ ЭКРАНЕ ---------- */

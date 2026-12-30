@@ -551,7 +551,7 @@
 .ayah-share-btn:active { transform: scale(.95); }
 
 /* === DEBUG === */
-#debug-fab { position: fixed; right: 12px; top: calc(12px + var(--safe-top, 0px)); z-index: var(--z-toast); background: var(--gold-standard); color: var(--btn-ink-dark); border: none; border-radius: 50%; width: 48px; height: 48px; font-size: 22px; display: none; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+#debug-fab { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(76px + var(--nav-safe)); z-index: var(--z-toast); background: var(--gold-standard); color: var(--btn-ink-dark); border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; display: none; align-items: center; justify-content: center; box-shadow: var(--e2); }
 #debug-fab.visible { display: flex; }
 #debug-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: var(--z-toast); display: none; flex-direction: column; padding: calc(16px + var(--safe-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom)); }
 #debug-overlay.active { display: flex; }

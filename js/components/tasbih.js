@@ -81,19 +81,22 @@ function renderTasbih() {
     if (!q && typeof IqraRetention !== 'undefined' && typeof IqraRetention.getRecommendedAdhkarCat === 'function') {
       const recCat = IqraRetention.getRecommendedAdhkarCat(new Date(), state.settings && state.settings.retentionPrefs);
       const recLabels = {
-        morning: 'Утренние азкары · по Сунне',
-        evening: 'Вечерние азкары · по Сунне',
-        after_salah: 'Азкары после намаза',
-        sleep: 'Азкары перед сном'
+        morning: 'Утренние азкары',
+        evening: 'Вечерние азкары',
+        after_salah: 'После намаза',
+        sleep: 'Перед сном'
       };
       const adhkarBtn = document.createElement('button');
       adhkarBtn.type = 'button';
-      adhkarBtn.className = 'continue-card continue-card-btn adhkar-rec-card';
+      adhkarBtn.className = 'adhkar-time-chip adhkar-rec-card';
       adhkarBtn.setAttribute('data-click', JSON.stringify([['setTasbihTab', recCat]]));
       adhkarBtn.innerHTML =
-        '<div class="cc-top-row"><span class="cc-label">Рекомендуется сейчас</span></div>' +
-        '<div class="cc-title">' + esc(recLabels[recCat] || 'Азкары по Сунне') + '</div>' +
-        '<div class="cc-sub">Открыть удобную вкладку с пошаговым счётчиком</div>';
+        '<span class="atc-main">' +
+          '<span class="atc-kicker">Сейчас по времени</span>' +
+          '<span class="atc-sep" aria-hidden="true">·</span>' +
+          '<span class="atc-title">' + esc(recLabels[recCat] || 'Азкары по Сунне') + '</span>' +
+        '</span>' +
+        '<svg class="ico ico-sm atc-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>';
       contSlot.appendChild(adhkarBtn);
     }
   }
@@ -114,18 +117,6 @@ function renderTasbih() {
 
   const container = document.getElementById('cards-container');
   container.innerHTML = '';
-
-  if (!q) {
-    const softTip = document.createElement('div');
-    softTip.className = 'my-dhikr-soft-tip';
-    softTip.innerHTML =
-      '<div>' +
-        '<div class="mdst-kicker">Поминание Аллаха</div>' +
-        '<div class="mdst-text">Утренние, вечерние, после намаза и другие азкары находятся во вкладках выше. Здесь собраны выбранные вами зикры — одно нажатие на звезду добавляет зикр сюда, повторное убирает.</div>' +
-        '<div class="mdst-src">«Разве не поминанием Аллаха утешаются сердца?» · Коран, 13:28</div>' +
-      '</div>';
-    container.appendChild(softTip);
-  }
 
   if (!q && selectedAdhkarIds.length) {
     if (_hisnInlineCache && Array.isArray(_hisnInlineCache.chapters)) {
@@ -196,6 +187,14 @@ function renderTasbih() {
 
   if (!items.length && !q) {
     container.appendChild(_buildMyDhikrOnboardingEl(prefs, selectedAdhkarIds.length === 0));
+    const softTipEmpty = document.createElement('div');
+    softTipEmpty.className = 'my-dhikr-soft-tip my-dhikr-soft-tip--quiet';
+    softTipEmpty.innerHTML =
+      '<div>' +
+        '<span class="mdst-text">Звезда на любом зикре или азкаре закрепляет его в «Мои зикры».</span> ' +
+        '<span class="mdst-src">Коран, 13:28</span>' +
+      '</div>';
+    container.appendChild(softTipEmpty);
     _syncTasbihTabUi();
     return;
   }
@@ -293,6 +292,15 @@ function renderTasbih() {
     pickerDetails.innerHTML = '<summary class="adhkar-steps-summary"><span>Подобрать ещё зикры из готовых</span><span class="adhkar-steps-pct">' + (Array.isArray(PRESETS) ? PRESETS.length : 0) + '</span></summary>';
     pickerDetails.appendChild(_buildMyDhikrOnboardingEl(prefs, false, true));
     container.appendChild(pickerDetails);
+
+    const softTip = document.createElement('div');
+    softTip.className = 'my-dhikr-soft-tip my-dhikr-soft-tip--quiet';
+    softTip.innerHTML =
+      '<div>' +
+        '<span class="mdst-text">Нажмите на звезду, чтобы закрепить или убрать зикр из «Мои зикры».</span> ' +
+        '<span class="mdst-src">«Разве не поминанием Аллаха утешаются сердца?» · Коран, 13:28</span>' +
+      '</div>';
+    container.appendChild(softTip);
   }
   _syncTasbihTabUi();
 }

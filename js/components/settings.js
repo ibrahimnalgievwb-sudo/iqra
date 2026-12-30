@@ -69,6 +69,8 @@ function renderSettingsArchitecture() {
   var isDevMode = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
   var uikitRow = document.getElementById('settings-uikit-row');
   if (uikitRow) uikitRow.hidden = !isDevMode;
+  var customizerRow = document.getElementById('settings-customizer-row');
+  if (customizerRow) customizerRow.hidden = !isDevMode;
 
   var plansSlot = document.getElementById('plans-overview-slot');
   if (plansSlot && typeof IqraArchitecture !== 'undefined') {
@@ -79,10 +81,16 @@ function renderSettingsArchitecture() {
       }).join('') + '</ul>';
     };
 
+    var accessStatus = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.getAccessStatus === 'function')
+      ? IqraDevAccess.getAccessStatus()
+      : { active: isDevMode, proAccess: false, deviceCount: 0, maxDevices: 10 };
     var devStatusHtml = isDevMode
       ? '<div class="dev-status-bar" role="status">' +
-          '<div><strong>Режим разработчика активен</strong><div class="sub">Счётчики аналитики исключены</div></div>' +
-          '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["disableDeveloperMode"]]\'>Выйти</button>' +
+          '<div><strong>Разработчик + Pro активен</strong><div class="sub">Устройств: ' + esc(String(accessStatus.deviceCount)) + ' / ' + esc(String(accessStatus.maxDevices)) + ' · Аналитика исключена</div></div>' +
+          '<div class="dt-inline-btns">' +
+            '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["openDevAccessModal"]]\'>Устройства</button>' +
+            '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["disableDeveloperMode"]]\'>Выйти</button>' +
+          '</div>' +
         '</div>'
       : '';
 
@@ -1721,7 +1729,7 @@ function filterSettingsRows(q) {
           return;
         }
       }
-      if (item.id === 'settings-uikit-row') {
+      if (item.id === 'settings-uikit-row' || item.id === 'settings-customizer-row') {
         var devOn = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
         if (!devOn) {
           item.hidden = true;

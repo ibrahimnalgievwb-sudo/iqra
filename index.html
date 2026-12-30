@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://www.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://knowledgeable-vehicle-4lhpf.firebaseapp.com; worker-src 'self'; manifest-src 'self';">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -39,7 +39,7 @@
 
 <script>
   window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = 'ee2bd4151f35';
+  window.IQRA_BUILD_HASH = '53ac490e2294';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -88,8 +88,8 @@
 (function(){
   function _isDebugAnalyticsExcluded() {
     try {
-      if (localStorage.getItem('iqra_debug') === '1') return true;
-      if (typeof location !== 'undefined' && /[?&]debug=1(?:&|$)/.test(location.search || '')) return true;
+      if (window.IqraDevAccess && typeof window.IqraDevAccess.isDeveloperMode === 'function' && window.IqraDevAccess.isDeveloperMode()) return true;
+      if (localStorage.getItem('iqra_dev_session_ref')) return true;
     } catch (e) {}
     return false;
   }
@@ -1025,6 +1025,20 @@
               <div class="sub">Витрина токенов, тем и компонентов (#/ui-kit)</div>
             </div>
             <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-uikit-btn" data-click='[["openUiKit"]]'>Открыть</button>
+          </div>
+          <div class="setting-row" id="settings-dev-access-row">
+            <div>
+              <div class="lbl">Доступ разработчика и Pro</div>
+              <div class="sub">Вход по защищённому токену (лимит до 10 устройств)</div>
+            </div>
+            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-dev-access-btn" data-click='[["openDevAccessModal"]]'>Токен</button>
+          </div>
+          <div class="setting-row" id="settings-customizer-row" hidden>
+            <div>
+              <div class="lbl">Редактор интерфейса (Dev)</div>
+              <div class="sub">Правка названий кнопок, вкладок, отступов и верстки по экранам (без правки священных текстов)</div>
+            </div>
+            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-customizer-btn" data-click='[["openDevCustomizer"]]'>Открыть</button>
           </div>
         </div>
       </details>

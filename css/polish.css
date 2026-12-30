@@ -10972,3 +10972,595 @@ body.has-open-modal {
   line-height: 1.42;
   color: var(--text-2);
 }
+
+/* ============================================================
+   v536 — Премиальная эргономика шапки, компактный тасбих-чип,
+          ландшафтная адаптация и DevMode UI-редактор
+   ============================================================ */
+
+/* Утончённые кнопки действий в шапке (визуальный круг 36px / 34px,
+   зона нажатия всегда остаётся 44×44px для доступности). */
+.header > .header-actions > .icon-btn,
+.dash-header-actions > .icon-btn,
+.fullscreen .fs-header > .header-actions > .icon-btn {
+  position: relative;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  z-index: 0;
+}
+.header > .header-actions > .icon-btn::before,
+.dash-header-actions > .icon-btn::before,
+.fullscreen .fs-header > .header-actions > .icon-btn::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: var(--r-round);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--e1);
+  z-index: -1;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
+}
+[data-theme="dark"] .header > .header-actions > .icon-btn,
+[data-theme="dark"] .header > .header-actions > .icon-btn.ghost,
+[data-theme="mono"] .header > .header-actions > .icon-btn,
+[data-theme="mono"] .header > .header-actions > .icon-btn.ghost,
+[data-theme="dark"] .fullscreen .fs-header > .header-actions > .icon-btn,
+[data-theme="mono"] .fullscreen .fs-header > .header-actions > .icon-btn {
+  background: transparent;
+  border-color: transparent;
+}
+.header > .header-actions > .icon-btn:hover::before,
+.dash-header-actions > .icon-btn:hover::before,
+.fullscreen .fs-header > .header-actions > .icon-btn:hover::before {
+  border-color: var(--gold-standard);
+  background: var(--surface-2);
+}
+.header > .header-actions > .icon-btn:active::before,
+.dash-header-actions > .icon-btn:active::before,
+.fullscreen .fs-header > .header-actions > .icon-btn:active::before {
+  transform: scale(0.94);
+  border-color: var(--gold-standard);
+}
+.header > .header-actions > .icon-btn .ico,
+.dash-header-actions > .icon-btn .ico,
+.fullscreen .fs-header > .header-actions > .icon-btn .ico {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+}
+.header > .header-actions,
+.dash-header-actions {
+  gap: 2px;
+}
+
+@media (max-width: 600px) {
+  .header > .header-actions > .icon-btn::before,
+  .dash-header-actions > .icon-btn::before,
+  .fullscreen .fs-header > .header-actions > .icon-btn::before {
+    inset: 5px;
+  }
+  .header > .header-actions > .icon-btn .ico,
+  .dash-header-actions > .icon-btn .ico {
+    width: 17px;
+    height: 17px;
+    min-width: 17px;
+    min-height: 17px;
+  }
+  .header {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Компактная ландшафтная ориентация на смартфонах (без обрезки заголовка и иконок) */
+@media (max-height: 520px) {
+  .header,
+  #screen-tasbih > .header {
+    min-height: calc(50px + env(safe-area-inset-top, 0px));
+    padding: calc(4px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 4px max(14px, env(safe-area-inset-left, 0px));
+    gap: 8px;
+  }
+  .header h1 {
+    font-size: var(--fs-md);
+    line-height: 1.2;
+  }
+  .tasbih-mode-bar,
+  #screen-tasbih > .tasbih-mode-bar {
+    padding: 6px max(14px, env(safe-area-inset-right, 0px)) 6px max(14px, env(safe-area-inset-left, 0px));
+    gap: 6px;
+    justify-content: flex-start;
+  }
+  #screen-tasbih > .tasbih-mode-bar .tasbih-mode-tab {
+    min-height: 44px;
+    padding: 6px 14px;
+    font-size: var(--fs-body-s);
+  }
+  .daily-goal {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+  }
+  .adhkar-time-chip {
+    margin-bottom: 8px;
+    padding-right: 14px;
+  }
+  #tasbih-add-fab {
+    width: 44px;
+    height: 44px;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(74px + var(--nav-safe));
+  }
+  .nav {
+    min-height: 52px;
+  }
+  #debug-fab {
+    bottom: calc(74px + var(--nav-safe));
+  }
+}
+@media (max-height: 460px) {
+  .header-kicker {
+    display: none;
+  }
+}
+
+/* Строгий однострочный контекстный чип времени дня вместо громоздкого баннера */
+.adhkar-time-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  margin: 0 0 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-1);
+  box-shadow: var(--e1);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+.adhkar-time-chip:hover {
+  border-color: var(--gold-standard);
+  background: var(--surface-2);
+}
+.adhkar-time-chip:active {
+  transform: scale(0.99);
+}
+.atc-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.atc-kicker {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--gold-fg);
+  flex-shrink: 0;
+}
+.atc-sep {
+  color: var(--text-3);
+  font-size: var(--fs-caption);
+  flex-shrink: 0;
+}
+.atc-title {
+  font-size: var(--fs-body-s);
+  font-weight: 600;
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.atc-arrow {
+  width: 16px;
+  height: 16px;
+  color: var(--gold-fg);
+  flex-shrink: 0;
+}
+
+/* Тихая сноска внизу списка «Мои зикры» вместо крупной карточки сверху */
+.my-dhikr-soft-tip--quiet {
+  padding: 10px 14px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+  background: transparent;
+  border-color: var(--border-subtle);
+}
+.my-dhikr-soft-tip--quiet .mdst-text {
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+.my-dhikr-soft-tip--quiet .mdst-src {
+  display: inline;
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  margin-top: 0;
+}
+
+/* Уточнение сетки каталога азкаров на ландшафтных телефонах и планшетах */
+@media (min-width: 560px) and (max-width: 959px) {
+  .adhkar-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* Сбалансированная 3-колоночная сетка пресетов зикров на десктопе (без узких столбцов) */
+@media (min-width: 960px) {
+  .mdo-presets-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .mdo-preset-card {
+    height: 100%;
+  }
+  body.has-sidebar-nav #debug-fab {
+    left: calc(var(--sidebar-w, 224px) + 16px);
+    bottom: 20px;
+  }
+}
+
+/* Премиальная глубина поверхностей (без сырых hex — только токены) */
+.daily-goal {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  box-shadow: var(--e1);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.daily-goal .dg-label {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.daily-goal .dg-num {
+  color: var(--text-1);
+}
+.daily-goal .dg-num span {
+  color: var(--text-3);
+}
+.adhkar-cat-card,
+.tasbih-card,
+.continue-card,
+.spiritual-card,
+.smart-reminder-card {
+  box-shadow: var(--e1);
+}
+.adhkar-cat-card:hover,
+.tasbih-card:hover {
+  border-color: var(--gold-border-subtle);
+}
+.tasbih-mode-tab.active {
+  box-shadow: inset 0 1px 0 var(--card-edge-hi);
+}
+.adhkar-cat-bar {
+  background: var(--card2);
+}
+
+/* Панель разработчика: редактор интерфейса (DevMode only) */
+.dev-cust-panel {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-modal);
+  width: min(392px, calc(100vw - 24px));
+  max-height: min(82dvh, 660px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--gold-border-subtle);
+  background: var(--surface-elevated);
+  color: var(--text-1);
+  box-shadow: var(--e3);
+}
+.dev-cust-panel[hidden] {
+  display: none;
+}
+.dev-cust-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dev-cust-kicker {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--gold-fg);
+}
+.dev-cust-title {
+  font-size: var(--fs-title-s);
+  font-weight: 700;
+  color: var(--text-1);
+}
+.dev-cust-guard {
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+  color: var(--text-2);
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.dev-cust-bps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.dev-cust-bp {
+  min-height: var(--tap-min);
+  padding: 6px 4px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dev-cust-bp.active {
+  background: var(--gold-weak);
+  border-color: var(--gold-standard);
+  color: var(--gold-fg);
+}
+.dev-cust-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dev-cust-row label {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.dev-cust-row input[type="text"],
+.dev-cust-row select {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-size: var(--fs-body-s);
+}
+.dev-cust-pick-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.dev-cust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dev-cust-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+  min-height: var(--tap-min);
+  cursor: pointer;
+}
+.dev-cust-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dev-cust-actions .btn {
+  margin: 0;
+  min-height: var(--tap-min);
+}
+.dev-cust-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+}
+.dev-cust-foot-btns {
+  display: inline-flex;
+  gap: 10px;
+}
+.dev-cust-link {
+  background: transparent;
+  border: 0;
+  min-height: var(--tap-min);
+  padding: 0 6px;
+  color: var(--gold-fg);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dev-cust-pick-banner {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-modal);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--surface-elevated);
+  border: 1px solid var(--gold-standard);
+  color: var(--text-1);
+  box-shadow: var(--e2);
+  font-size: var(--fs-caption);
+  max-width: calc(100vw - 24px);
+}
+
+/* ============================================================
+   v537 — Защищённый вход разработчика и Pro (до 10 устройств)
+   ============================================================ */
+.dt-inline-btns {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dev-access-modal .modal-head {
+  gap: 12px;
+}
+.dev-access-modal .modal-head > div {
+  min-width: 0;
+}
+.dev-access-modal .modal-title {
+  line-height: 1.25;
+}
+.dt-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+.dt-auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+}
+.dt-google-btn {
+  margin: 0;
+  min-height: var(--tap-min);
+}
+.dt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dt-field label {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.dt-field input {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-size: var(--fs-body-s);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.dt-input-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.dt-status {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-body-s);
+  line-height: 1.45;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+.dt-status--ok {
+  border-color: var(--success);
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+.dt-status--error {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.dt-active-card {
+  padding: 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--gold-standard);
+  background: var(--gold-weak);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dt-active-kicker {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  color: var(--gold-fg);
+}
+.dt-active-title {
+  font-size: var(--fs-title-s);
+  font-weight: 700;
+  color: var(--text-1);
+}
+.dt-active-sub {
+  font-size: var(--fs-body-s);
+  color: var(--text-2);
+}
+.dt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dt-actions .btn {
+  flex: 1 1 150px;
+  margin: 0;
+  min-height: var(--tap-min);
+}
+.dt-admin-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+.dt-sec-title {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gold-fg);
+}
+.dt-devices-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dt-device-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+}
+.dt-device-meta {
+  min-width: 0;
+  flex: 1;
+}
+.dt-device-title {
+  font-size: var(--fs-body-s);
+  font-weight: 600;
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt-device-sub {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+}
+
