@@ -32,7 +32,6 @@ function executeSmartAction(type, id) {
   else if (type === 'hadith' && id && typeof openHadith === 'function') openHadith(id);
   else if (type === 'night' && typeof openNight === 'function') openNight(parseInt(id || '0', 10) || 0);
   else if (type === 'nightList' && typeof goNightList === 'function') goNightList();
-  else if (type === 'prayerModal' && typeof openPrayerTimesModal === 'function') openPrayerTimesModal();
   else if (type === 'tab' && id && typeof switchTab === 'function') switchTab(id);
 }
 
@@ -210,6 +209,7 @@ function renderDashboard() {
     contEl.innerHTML = `<button type="button" class="continue-card continue-card-btn" data-click="${escAttr(JSON.stringify([['openRead', String(contId)]]))}"><div class="cc-top-row"><span class="cc-label">${esc(contLabel)}</span>${contNameAr ? `<span class="cc-ar ar-font" dir="rtl" lang="ar">${esc(contNameAr)}</span>` : ''}</div><div class="cc-title">${esc(contTitle)}</div><div class="cc-cta-row"><span class="cc-cta-btn"><span>Продолжить</span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>${contSub ? `<span class="cc-sub">${esc(contSub)}</span>` : ''}</div></button>`;
   }
 
+  renderDashKhatmWirdCard();
   renderDashReturnBanner();
   renderDashTodayCard();
   renderDashHabitSuggestion();
@@ -312,9 +312,6 @@ function renderDashTodayCard() {
     ? state.settings.readAyah[contQ.id]
     : 0;
 
-  var pPrefs = (state.settings && state.settings.prayerPrefs) || {};
-  var prayerDraftOn = typeof IqraAccess !== 'undefined' && typeof IqraAccess.isDraftEnabled === 'function' && IqraAccess.isDraftEnabled('prayerTimes');
-  var nextPrayer = prayerDraftOn ? IqraRetention.getNextPrayer(now, pPrefs) : null;
   var today = (typeof todayKey === 'function') ? todayKey() : IqraRetention.formatDateKey(now);
   var todayEntry = state.history && state.history[today];
   var nc = state.settings && state.settings.nightChecklist;
@@ -329,7 +326,6 @@ function renderDashTodayCard() {
       title: contQ ? contQ.title : 'Аль-Фатиха',
       ayahNum: savedIdx > 0 ? (savedIdx + 1) : 1
     },
-    nextPrayer: nextPrayer,
     dailyGoal: Number((state.settings && state.settings.dailyGoal) || 0),
     todayTotal: todayEntry ? Number(todayEntry.total || 0) : 0,
     nightDone: nightDone,
@@ -512,6 +508,37 @@ function renderDashHabitSuggestion() {
     '</aside>';
 }
 
+function renderDashKhatmWirdCard() {
+  var slot = document.getElementById('dash-khatm-slot');
+  if (!slot) return;
+  if (!state || !state.settings || typeof IqraArchitecture === 'undefined' || typeof IqraArchitecture.computeKhatmWirdSummary !== 'function') {
+    slot.innerHTML = '';
+    slot.hidden = true;
+    return;
+  }
+  var s = IqraArchitecture.computeKhatmWirdSummary(state.settings.khatmPlan);
+  var statusTxt = s.paused
+    ? ('На паузе (Узр) · стр. ' + s.currentPage + ' из 604')
+    : ('Стр. ' + s.currentPage + ' · ~' + s.pagesPerDay + ' стр./день · пройдено ' + s.completedCount + ' из 604');
+  slot.hidden = false;
+  slot.innerHTML =
+    '<section class="dash-khatm-card" aria-label="План чтения Мусхафа (Хатм)">' +
+      '<div class="dkw-head">' +
+        '<span class="dkw-kicker">Хатм · Мединский мусхаф</span>' +
+        '<span class="dkw-pct">' + s.pct + '%</span>' +
+      '</div>' +
+      '<div class="dkw-meta">' + esc(statusTxt) + '</div>' +
+      '<div class="hisn-progress-track"><div class="hisn-progress-fill" style="width:' + s.pct + '%"></div></div>' +
+      '<div class="dkw-actions">' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['openMushafPage', s.currentPage]])) + '">' +
+          '<svg class="ico ico-sm"><use href="#i-book"/></svg>Читать стр. ' + s.currentPage +
+        '</button>' +
+        '<button type="button" class="btn secondary btn-inline" data-click=\'[["openMushafNavModal","khatm"]]\'>План (' + s.targetDays + ' дн.)</button>' +
+      '</div>' +
+    '</section>';
+}
+
+window.renderDashKhatmWirdCard = renderDashKhatmWirdCard;
 window.renderDashTodayCard = renderDashTodayCard;
 window.renderDashReturnBanner = renderDashReturnBanner;
 window.dismissReturnBanner = dismissReturnBanner;

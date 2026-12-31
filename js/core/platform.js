@@ -135,19 +135,11 @@
       return false;
     }
   }
-  function _triggerIosSwitchHaptic(pattern) {
+  function _triggerIosSwitchHaptic() {
     try {
       if (!_supportsIosSwitchHaptic() || !_ensureIosHapticControl()) return false;
-      // WebKit iOS 17.4+/18+ fires the Taptic Engine when the <label> pointing to <input type="checkbox" switch> is clicked
-      // synchronously inside a user gesture handler.
+      // WebKit iOS 17.4+/18+ fires the Taptic Engine only synchronously inside a user gesture handler.
       _iosHapticLabel.click();
-      // For milestone double-pulse patterns (e.g. [35,50,35]), trigger a subtle second tick.
-      if (Array.isArray(pattern) && pattern.length >= 3) {
-        var gap = Math.max(45, Math.min(140, Number(pattern[1]) || 60));
-        setTimeout(function () {
-          try { if (_iosHapticLabel) _iosHapticLabel.click(); } catch (e) {}
-        }, gap);
-      }
       return true;
     } catch (e) {
       return false;
@@ -197,13 +189,24 @@
       if (isVibrateSupported()) {
         return !!navigator.vibrate(pattern);
       }
-      var triggered = _triggerIosSwitchHaptic(pattern);
+      var triggered = _triggerIosSwitchHaptic();
       if (_visualPulseHandler && (!options || options.noFallback !== true)) {
         try { _visualPulseHandler(pattern); } catch (e) {}
       }
       return triggered;
     } catch (e) {}
     return false;
+  }
+
+  var _HAPTIC_PATTERNS = {
+    selection: 8,
+    impact: 16,
+    success: [18, 55, 28],
+    warning: [24, 48, 24]
+  };
+  function haptic(kind, options) {
+    var pat = _HAPTIC_PATTERNS[kind] || _HAPTIC_PATTERNS.selection;
+    return safeVibrate(pat, options);
   }
 
   function safeIdleCallback(fn, opts) {
@@ -691,6 +694,7 @@
     getHapticsStatus: getHapticsStatus,
     setVisualPulseHandler: setVisualPulseHandler,
     safeVibrate: safeVibrate,
+    haptic: haptic,
     safeIdleCallback: safeIdleCallback,
     cancelSafeIdleCallback: cancelSafeIdleCallback,
     safeStorage: safeStorage,

@@ -54,8 +54,8 @@
       id: 'prayer_hijri',
       tier: TIERS.FREE,
       available: true,
-      title: 'Хиджра и расписание намаза',
-      summary: 'Исламский календарь и подготовка расчётных методов времени молитвы.'
+      title: 'Исламский календарь (Хиджра)',
+      summary: 'Исламский календарь, памятные даты и спокойные напоминания с экспортом в .ics.'
     },
     {
       id: 'sync_basic',
@@ -68,35 +68,35 @@
     {
       id: 'arabic_tajweed_course',
       tier: TIERS.IQRA_PLUS,
-      available: false,
+      available: true,
       title: 'Обучение чтению Корана и арабскому языку с нуля',
       summary: 'Пошаговый интерактивный курс с азов: алфавит, соединение букв, огласовки, махаридж и практика таджвида (отдельно от бесплатной подсветки таджвида в Коране).'
     },
     {
       id: 'hifz',
       tier: TIERS.IQRA_PLUS,
-      available: false,
+      available: true,
       title: 'Тренер заучивания (Хифз)',
       summary: 'Карточки интервального повторения, статистика запоминания аятов и персональные планы по заучиванию.'
     },
     {
       id: 'planner',
       tier: TIERS.IQRA_PLUS,
-      available: false,
+      available: true,
       title: 'Персональный планировщик (Planner)',
       summary: 'Гибкое расписание чтения Корана по джузам и дням, трекинг привычек чтения и зикров без давления и штрафных серий.'
     },
     {
       id: 'qada_tracker',
       tier: TIERS.IQRA_PLUS,
-      available: false,
+      available: true,
       title: 'Интеллектуальный календарь и трекер долгов (Када)',
       summary: 'Учёт пропущенных намазов (Фаджр, Зухр, Аср, Магриб, Иша) и дней поста с планом восполнения на месяц и импортом/экспортом.'
     },
     {
       id: 'sunnah_fasts',
       tier: TIERS.IQRA_PLUS,
-      available: false,
+      available: true,
       title: 'Посты Сунны и исламские памятные даты',
       summary: 'Напоминания и расчёт серединных лунных дней (Айям аль-Бид — 13, 14, 15 числа), постов по понедельникам и четвергам, дней Арафа, Ашура и праздников со справками.'
     },
@@ -110,21 +110,21 @@
     {
       id: 'diary',
       tier: TIERS.IQRA_PLUS,
-      available: false,
+      available: true,
       title: 'Личный духовный дневник',
       summary: 'Приватные заметки и размышления над аятами и дуа с личным архивом.'
     },
     {
       id: 'extended_progress',
       tier: TIERS.IQRA_PLUS,
-      available: false,
+      available: true,
       title: 'Расширенный прогресс и аналитика чтения',
       summary: 'Глубокая аналитика, графики активности и детальные срезы по сурам и темам без геймификации.'
     },
     {
       id: 'cloud_sync',
       tier: TIERS.IQRA_PLUS,
-      available: false,
+      available: true,
       title: 'Облачная синхронизация и расширенный бэкап',
       summary: 'Расширенные опции зашифрованного резервного копирования и синхронизации данных между устройствами (базовая синхронизация остаётся бесплатной).'
     },
@@ -250,6 +250,10 @@
         srsCards: (st.srsCards && typeof st.srsCards === 'object' && !Array.isArray(st.srsCards)) ? Object.assign({}, st.srsCards) : {},
         tadabburNotes: (st.tadabburNotes && typeof st.tadabburNotes === 'object' && !Array.isArray(st.tadabburNotes)) ? Object.assign({}, st.tadabburNotes) : {},
         hifzWeakSpots: (st.hifzWeakSpots && typeof st.hifzWeakSpots === 'object' && !Array.isArray(st.hifzWeakSpots)) ? JSON.parse(JSON.stringify(st.hifzWeakSpots)) : {},
+        qadaTracker: (st.qadaTracker && typeof st.qadaTracker === 'object' && !Array.isArray(st.qadaTracker)) ? Object.assign({ fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0, fast: 0, dailyTarget: 5, updatedAt: 0 }, st.qadaTracker) : { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0, fast: 0, dailyTarget: 5, updatedAt: 0 },
+        courseProgress: (st.courseProgress && typeof st.courseProgress === 'object' && !Array.isArray(st.courseProgress)) ? JSON.parse(JSON.stringify(st.courseProgress)) : { completedLessons: [], quizScores: {}, updatedAt: 0 },
+        spiritualDiary: Array.isArray(st.spiritualDiary) ? st.spiritualDiary.slice(0, 200).map(function (e) { return Object.assign({}, e); }) : [],
+        diaryPinHash: typeof st.diaryPinHash === 'string' ? st.diaryPinHash.slice(0, 200) : '',
         customTasbihs: customTasbihs,
         settings: {
           theme: s.theme || 'auto',
@@ -408,6 +412,35 @@
         .filter(function (p) { return typeof p === 'number' && p >= 1 && p <= 604; })
         .sort(function (x, y) { return x - y; });
 
+      var qadaTracker = (Number((b.qadaTracker && b.qadaTracker.updatedAt) || 0) > Number((a.qadaTracker && a.qadaTracker.updatedAt) || 0))
+        ? Object.assign({}, b.qadaTracker)
+        : Object.assign({}, a.qadaTracker);
+
+      var cpA = a.courseProgress || {};
+      var cpB = b.courseProgress || {};
+      var courseLessons = Array.from(new Set((Array.isArray(cpA.completedLessons) ? cpA.completedLessons : []).concat(Array.isArray(cpB.completedLessons) ? cpB.completedLessons : [])));
+      var courseProgress = {
+        completedLessons: courseLessons,
+        quizScores: Object.assign({}, cpA.quizScores || {}, cpB.quizScores || {}),
+        updatedAt: Math.max(Number(cpA.updatedAt || 0), Number(cpB.updatedAt || 0))
+      };
+
+      var diaryMap = new Map();
+      (a.spiritualDiary || []).concat(b.spiritualDiary || []).forEach(function (entry) {
+        if (!entry || !entry.id) return;
+        var prev = diaryMap.get(entry.id);
+        var eTs = Number(entry.updatedAt || entry.ts || 0);
+        var pTs = prev ? Number(prev.updatedAt || prev.ts || 0) : -1;
+        if (!prev || eTs >= pTs) diaryMap.set(entry.id, Object.assign({}, entry));
+      });
+      var spiritualDiary = Array.from(diaryMap.values()).sort(function (x, y) {
+        return Number(y.ts || 0) - Number(x.ts || 0);
+      }).slice(0, 200);
+
+      var diaryPinHash = Number(b.updatedAt || 0) > Number(a.updatedAt || 0)
+        ? (b.diaryPinHash || a.diaryPinHash || '')
+        : (a.diaryPinHash || b.diaryPinHash || '');
+
       return {
         schema: IqraSync.SNAPSHOT_SCHEMA,
         updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0, Date.now()),
@@ -419,6 +452,10 @@
         srsCards: srsCards,
         tadabburNotes: tadabburNotes,
         hifzWeakSpots: hifzWeakSpots,
+        qadaTracker: qadaTracker,
+        courseProgress: courseProgress,
+        spiritualDiary: spiritualDiary,
+        diaryPinHash: diaryPinHash,
         customTasbihs: Array.from(customMap.values()),
         settings: Object.assign({}, newer, {
           lastRead: _pickLatestTimestamped(sa.lastRead, sb.lastRead),
@@ -621,6 +658,132 @@
     }
   };
 
+  /* ---------- PURE MUSHAF 604-PAGE SLICER & JUZ RESOLVER ---------- */
+  function _defaultParseSurahAyahs(item) {
+    if (!item) return [];
+    var arL = String(item.arabic || '').split('\n');
+    var trL = String(item.transcription || '').split('\n');
+    var trnL = String(item.translation || '').split('\n');
+    var len = Math.max(arL.length, trnL.length);
+    var out = [];
+    for (var i = 0; i < len; i++) {
+      out.push({ num: i + 1, ar: arL[i] || '', tr: trL[i] || '', trn: trnL[i] || '' });
+    }
+    return out;
+  }
+
+  function getJuzForSurahAyah(juzPairs, surahNum, ayahNum) {
+    var list = Array.isArray(juzPairs) ? juzPairs : [];
+    var s = Number(surahNum) || 1;
+    var a = Number(ayahNum) || 1;
+    var target = s * 1000 + a;
+    var juz = 1;
+    var startSurah = 1;
+    var startAyah = 1;
+    for (var i = 0; i < list.length; i++) {
+      var pair = list[i];
+      if (!Array.isArray(pair) || pair.length < 2) continue;
+      var code = Number(pair[0]) * 1000 + Number(pair[1]);
+      if (code <= target) {
+        juz = i + 1;
+        startSurah = Number(pair[0]);
+        startAyah = Number(pair[1]);
+      } else {
+        break;
+      }
+    }
+    return { juz: juz, startSurah: startSurah, startAyah: startAyah };
+  }
+
+  function computeMushafPageSlice(meta, quranArr, pageNum, parseFn) {
+    if (!meta || !Array.isArray(meta.pages) || !meta.pages.length) return null;
+    var totalPages = meta.pages.length;
+    var page = Math.max(1, Math.min(totalPages, parseInt(pageNum, 10) || 1));
+    var startPair = meta.pages[page - 1];
+    if (!Array.isArray(startPair) || startPair.length < 2) return null;
+    var startSurah = Number(startPair[0]) || 1;
+    var startAyah = Math.max(1, Number(startPair[1]) || 1);
+    var nextPair = page < totalPages ? meta.pages[page] : null;
+    var nextSurah = nextPair ? Number(nextPair[0]) : 115;
+    var nextAyah = nextPair ? Math.max(1, Number(nextPair[1]) || 1) : 1;
+    var endSurah = nextPair ? (nextAyah === 1 ? Math.max(startSurah, nextSurah - 1) : nextSurah) : 114;
+
+    var byNum = {};
+    if (Array.isArray(quranArr)) {
+      for (var i = 0; i < quranArr.length; i++) {
+        var q = quranArr[i];
+        if (q && q.type === 'surah' && q.number) byNum[Number(q.number)] = q;
+      }
+    }
+    var parser = typeof parseFn === 'function' ? parseFn : _defaultParseSurahAyahs;
+    var sections = [];
+    for (var s = startSurah; s <= endSurah; s++) {
+      var item = byNum[s];
+      if (!item) continue;
+      var allAyahs = parser(item);
+      if (!allAyahs.length) continue;
+      var fromA = (s === startSurah) ? startAyah : 1;
+      var toA = allAyahs.length;
+      if (nextPair && s === nextSurah && nextAyah > 1) {
+        toA = Math.min(allAyahs.length, nextAyah - 1);
+      }
+      if (fromA > toA) continue;
+      var sliced = [];
+      for (var k = fromA - 1; k < toA; k++) {
+        sliced.push({ idx: k, ayahNum: k + 1, data: allAyahs[k] });
+      }
+      sections.push({
+        surahNumber: s,
+        quranId: item.id || ('q' + s),
+        item: item,
+        startsOnPage: fromA === 1,
+        fromAyah: fromA,
+        toAyah: toA,
+        ayahs: sliced
+      });
+    }
+    var juzInfo = getJuzForSurahAyah(meta.juzs, startSurah, startAyah);
+    return {
+      page: page,
+      totalPages: totalPages,
+      juz: juzInfo.juz,
+      startSurah: startSurah,
+      startAyah: startAyah,
+      firstVerseKey: startSurah + ':' + startAyah,
+      sections: sections
+    };
+  }
+
+  function computeKhatmWirdSummary(khatmPlan) {
+    var kp = (khatmPlan && typeof khatmPlan === 'object') ? khatmPlan : {};
+    var targetDays = Math.max(7, Math.min(365, Math.floor(Number(kp.targetDays) || 30)));
+    var seen = {};
+    var completed = [];
+    if (Array.isArray(kp.completedPages)) {
+      for (var i = 0; i < kp.completedPages.length; i++) {
+        var p = Math.floor(Number(kp.completedPages[i]));
+        if (p >= 1 && p <= 604 && !seen[p]) {
+          seen[p] = true;
+          completed.push(p);
+        }
+      }
+    }
+    var completedCount = completed.length;
+    var currentPage = Math.max(1, Math.min(604, Math.floor(Number(kp.currentPage) || 1)));
+    var remainingPages = Math.max(0, 604 - completedCount);
+    var pagesPerDay = remainingPages === 0 ? 0 : Math.max(1, Math.ceil(remainingPages / targetDays));
+    return {
+      targetDays: targetDays,
+      currentPage: currentPage,
+      completedCount: completedCount,
+      remainingPages: remainingPages,
+      pagesPerDay: pagesPerDay,
+      pct: Math.round((completedCount / 604) * 100),
+      paused: !!kp.paused,
+      hasStarted: completedCount > 0 || currentPage > 1 || !!kp.paused
+    };
+  }
+
   var api = {
     TIERS: TIERS,
     CAPABILITIES: CAPABILITIES,
@@ -632,7 +795,10 @@
     IqraPrayer: IqraPrayer,
     IqraBus: IqraBus,
     IqraLifecycle: IqraLifecycle,
-    SCREEN_GUIDES: SCREEN_GUIDES
+    SCREEN_GUIDES: SCREEN_GUIDES,
+    getJuzForSurahAyah: getJuzForSurahAyah,
+    computeMushafPageSlice: computeMushafPageSlice,
+    computeKhatmWirdSummary: computeKhatmWirdSummary
   };
 
   if (typeof module === 'object' && module.exports) {

@@ -168,7 +168,7 @@ function renderQuranList() {
     var targetSurah = getQuranById('q' + verseRef.surah);
     if (targetSurah) {
       var targetIdx = Math.max(0, verseRef.ayah - 1);
-      html += '<button type="button" class="content-card content-card--feature content-card-btn" onclick="openRead(\'' + escAttr(targetSurah.id) + '\',' + targetIdx + ')">' +
+      html += '<button type="button" class="content-card content-card--feature content-card-btn" data-click="' + escAttr(JSON.stringify([['openRead', String(targetSurah.id), targetIdx]])) + '">' +
         '<div class="c-badge">Прямой переход</div>' +
         '<div class="c-title">Открыть аят ' + verseRef.surah + ':' + verseRef.ayah + ' (' + esc(targetSurah.title) + (targetSurah.name_ar ? ' · ' + esc(targetSurah.name_ar) : '') + ')</div>' +
         '<div class="c-sub">Перейти сразу в режим чтения к нужному аяту</div>' +
@@ -182,7 +182,7 @@ function renderQuranList() {
       var idxInt = Math.floor(Number(bm.ayahIdx) || 0);
       var subDate = bm.ts ? new Date(bm.ts).toLocaleDateString('ru-RU') : 'Открыть аят';
       return '<div class="my-bookmark-card">' +
-        '<button type="button" class="my-bookmark-open" onclick="openBookmark(\'' + escAttr(bm.id) + '\')">' +
+        '<button type="button" class="my-bookmark-open" data-click="' + escAttr(JSON.stringify([['openBookmark', String(bm.id)]])) + '">' +
           '<div class="my-adhkar-title">' + esc(bm.label || ('Аят ' + (idxInt + 1))) + '</div>' +
           '<div class="my-adhkar-sub">' + esc(subDate) + '</div>' +
         '</button>' +
@@ -196,12 +196,12 @@ function renderQuranList() {
   }
 
   if (quranFilter === 'ruqyah' && !rawQ) {
-    html += '<button type="button" class="content-card content-card--feature content-card-btn" onclick="openDua(\'ruqyah_guide\')">' +
+    html += '<button type="button" class="content-card content-card--feature content-card-btn" data-click=\'[["openDua","ruqyah_guide"]]\'>' +
       '<div class="c-title"><svg class="ico ico-sm ico-inline-gold"><use href="#i-book"/></svg>Руководство по Рукье</div>' +
       '<div class="c-sub">Аль-Му‘аввизат · Аят аль-Курси · Достоверная Сунна</div>' +
       '<div class="c-tr">Аяты Корана и полные тексты хадисов из «Сахихов» аль-Бухари и Муслима</div>' +
     '</button>';
-    html += '<button type="button" class="content-card content-card--feature content-card-btn" onclick="openQuran(\'ruqyah_araf\')">' +
+    html += '<button type="button" class="content-card content-card--feature content-card-btn" data-click=\'[["openQuran","ruqyah_araf"]]\'>' +
       '<div class="c-badge">Коран · 7:117–119</div>' +
       '<div class="c-title">Аяты о победе истины над колдовством</div>' +
       '<div class="c-sub">Суры «Аль-А‘раф» (7:117–119), «Юнус» (10:79–82) и «Та Ха» (20:65–69)</div>' +
@@ -214,7 +214,7 @@ function renderQuranList() {
     var fav = isFavorite(item.id);
     var numHtml = item.type === 'surah' ? '<div class="c-num">' + item.number + '</div>' : '';
     var hasNum = item.type === 'surah' ? ' has-num' : '';
-    var star = '<button type="button" class="star-btn ' + (fav ? 'active' : '') + '" aria-label="' + (fav ? 'Убрать из избранного' : 'Добавить в избранное') + ': ' + escAttr(item.title) + '" onclick="starClick(event,\'' + escAttr(item.id) + '\',\'quran\')">' + (fav ? '<svg class="ico"><use href="#i-star-filled"/></svg>' : '<svg class="ico"><use href="#i-star"/></svg>') + '</button>';
+    var star = '<button type="button" class="star-btn ' + (fav ? 'active' : '') + '" aria-label="' + (fav ? 'Убрать из избранного' : 'Добавить в избранное') + ': ' + escAttr(item.title) + '" data-click="' + escAttr(JSON.stringify([['starClick', {'$':'event'}, String(item.id), 'quran']])) + '">' + (fav ? '<svg class="ico"><use href="#i-star-filled"/></svg>' : '<svg class="ico"><use href="#i-star"/></svg>') + '</button>';
     var readBadge = '';
     if (item.type === 'surah' && state.settings.readAyah && typeof state.settings.readAyah[item.id] === 'number' && state.settings.readAyah[item.id] > 0) {
       readBadge = '<div class="c-badge">С аята ' + (state.settings.readAyah[item.id] + 1) + '</div>';
@@ -225,7 +225,7 @@ function renderQuranList() {
       '<span class="c-title-text">' + esc(item.title) + '</span>' +
       (item.name_ar ? '<span class="c-name-ar ar-font" dir="rtl" lang="ar">' + esc(item.name_ar) + '</span>' : '') +
     '</div>';
-    return '<div class="content-card' + hasNum + '" data-anchor="quran-card-' + escAttr(item.id) + '" role="button" tabindex="0" onclick="openQuran(\'' + escAttr(item.id) + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openQuran(\'' + escAttr(item.id) + '\')}">' +
+    return '<div class="content-card' + hasNum + '" data-anchor="quran-card-' + escAttr(item.id) + '" role="button" tabindex="0" data-click="' + escAttr(JSON.stringify([['openQuran', String(item.id)]])) + '">' +
       numHtml + star + readBadge +
       titleHtml +
       (subText ? '<div class="c-sub">' + esc(subText) + '</div>' : '') +
@@ -296,7 +296,7 @@ function buildSharedAyahCoreParts(item, a, idx, opts) {
     ? buildAyahTranscriptionDisclosureHtml(a.tr)
     : (a.tr
         ? ('<details class="ayah-tr-disclosure">' +
-            '<summary class="ayah-tr-summary" onclick="return (typeof toggleAyahTrDisclosure===\'function\')?toggleAyahTrDisclosure(this,event):true" aria-expanded="false">' +
+            '<summary class="ayah-tr-summary" data-click=\'[["toggleAyahTrDisclosure",{"$":"el"},{"$":"event"}]]\' aria-expanded="false">' +
               '<span class="ayah-tr-arrow" aria-hidden="true"></span>' +
               '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-eye"/></svg>' +
               '<span class="ayah-tr-label">Транскрипция</span>' +
@@ -324,7 +324,7 @@ function _buildQuranDetailAyahHtml(item, a, idx) {
   var core = buildSharedAyahCoreParts(item, a, idx, { inReader: false });
   var isBm = (typeof IqraPersonalDhikr !== 'undefined') && IqraPersonalDhikr.isAyahBookmarked(state, item.id, idx);
   var playBtnHtml = item.type === 'surah'
-    ? '<button type="button" class="ayah-play-btn" onclick="openRead(\'' + escAttr(item.id) + '\',' + idx + ');if(typeof playAyahAudio===\'function\')playAyahAudio(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Слушать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-play"/></svg>Слушать</button>'
+    ? '<button type="button" class="ayah-play-btn" data-click="' + escAttr(JSON.stringify([['playDetailAyahAudio', String(item.id), idx]])) + '" aria-label="Слушать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-play"/></svg>Слушать</button>'
     : '';
   return '<div class="read-ayah ' + (item.type === 'ayat' ? 'ayat-mode' : '') + '" id="q-detail-ayah-' + idx + '" data-verse-key="' + escAttr(core.verseKey) + '" data-anchor="qdetail-ayah-' + escAttr(core.verseKey || ('idx-' + idx)) + '">' +
     '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
@@ -336,8 +336,8 @@ function _buildQuranDetailAyahHtml(item, a, idx) {
     '<div class="ayah-actions-row">' +
       playBtnHtml +
       '<button type="button" class="ayah-copy-btn ayah-bookmark-btn' + (isBm ? ' is-active' : '') + '" data-bm-key="' + escAttr(item.id + ':' + idx) + '" data-click="' + escAttr(JSON.stringify([['toggleAyahBookmark', String(item.id), idx]])) + '" aria-pressed="' + (isBm ? 'true' : 'false') + '" aria-label="' + (isBm ? 'Убрать метку с аята ' : 'Добавить метку на аят ') + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg>' + (isBm ? 'В метках' : 'Метка') + '</button>' +
-      '<button type="button" class="ayah-copy-btn" onclick="copyAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Скопировать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-copy"/></svg>Копия</button>' +
-      '<button type="button" class="ayah-share-btn" onclick="shareAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Поделиться аятом ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
+      '<button type="button" class="ayah-copy-btn" data-click="' + escAttr(JSON.stringify([['copyAyah', String(item.id), idx]])) + '" aria-label="Скопировать аят ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-copy"/></svg>Копия</button>' +
+      '<button type="button" class="ayah-share-btn" data-click="' + escAttr(JSON.stringify([['shareAyah', String(item.id), idx]])) + '" aria-label="Поделиться аятом ' + escAttr(a.num) + '"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
     '</div>' +
   '</div>';
 }
@@ -409,7 +409,7 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     previewBannerHtml =
       '<div class="qd-preview-bar">' +
         '<span>Показан выбранный аят ' + item.number + ':' + (targetAyahIdx + 1) + ' из ' + ayahs.length + '</span>' +
-        '<button type="button" class="btn secondary btn-inline" onclick="openRead(\'' + escAttr(item.id) + '\',' + targetAyahIdx + ')">Всю суру в Читателе</button>' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify([['openRead', String(item.id), targetAyahIdx]])) + '">Всю суру в Читателе</button>' +
       '</div>';
   } else {
     var prevSlice = ayahs.slice(0, Math.min(ayahs.length, PREVIEW_COUNT));
@@ -441,8 +441,8 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
   if (ayahs.length >= 15 && keepLimit) {
     jumpHtml = '<div class="ayah-jumper">' +
       '<label for="qd-ayah-jump" class="aj-label">К аяту (1–' + ayahs.length + ')</label>' +
-      '<input id="qd-ayah-jump" class="aj-input" type="number" min="1" max="' + ayahs.length + '" inputmode="numeric" placeholder="№" onkeydown="if(event.key===\'Enter\'){event.preventDefault();jumpQuranDetailAyah(this.value);}">' +
-      '<button type="button" class="btn secondary btn-inline aj-btn" onclick="jumpQuranDetailAyah(document.getElementById(\'qd-ayah-jump\').value)">Перейти</button>' +
+      '<input id="qd-ayah-jump" class="aj-input" type="number" min="1" max="' + ayahs.length + '" inputmode="numeric" placeholder="№" data-enter=\'[["jumpQuranDetailAyah",{"$":"value"}]]\'>' +
+      '<button type="button" class="btn secondary btn-inline aj-btn" data-click=\'[["jumpQuranDetailAyahFromInput"]]\'>Перейти</button>' +
     '</div>';
   }
 
@@ -483,8 +483,11 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     : '';
   var readCtaLabel = isSurah ? ('Читать суру полностью (' + ayahs.length + ')') : 'Читать';
   var footerReaderCtaHtml = (isSurah && !keepLimit && ayahs.length > visibleEntries.length)
-    ? '<button type="button" class="btn qd-continue-reader-btn" onclick="openRead(\'' + escAttr(item.id) + '\'' + (hasTargetAyah ? (',' + targetAyahIdx) : '') + ')"><svg class="ico ico-sm"><use href="#i-book"/></svg>Читать всю суру в Читателе (' + ayahs.length + ' аятов)</button>'
+    ? '<button type="button" class="btn qd-continue-reader-btn" data-click="' + escAttr(JSON.stringify([hasTargetAyah ? ['openRead', String(item.id), targetAyahIdx] : ['openRead', String(item.id)]])) + '"><svg class="ico ico-sm"><use href="#i-book"/></svg>Читать всю суру в Читателе (' + ayahs.length + ' аятов)</button>'
     : '';
+  var primaryReadAction = (typeof targetAyahIdx === 'number' && targetAyahIdx >= 0)
+    ? ['openRead', String(item.id), targetAyahIdx]
+    : ['openRead', String(item.id)];
   el.innerHTML =
     '<div class="detail-hero">' +
       heroTopHtml +
@@ -493,14 +496,14 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     '</div>' +
     (item.note ? '<div class="note-box"><svg class="ico ico-sm note-box-ico"><use href="#i-lightbulb"/></svg><div class="note-box-body">' + _qNoteHtml + '</div></div>' : '') +
     '<div class="detail-actions">' +
-      '<button type="button" class="btn qd-primary-btn" onclick="openRead(\'' + escAttr(item.id) + '\'' + ((typeof targetAyahIdx === 'number' && targetAyahIdx >= 0) ? (',' + targetAyahIdx) : '') + ')"><svg class="ico ico-sm"><use href="#i-book"/></svg>' + esc(readCtaLabel) + '</button>' +
-      '<button type="button" class="btn secondary" onclick="openMemorize(\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>' +
-      '<button type="button" class="btn secondary" onclick="openTajweedGuide()"><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
-      '<button type="button" class="btn secondary" onclick="shareItem(\'quran\',\'' + escAttr(item.id) + '\')"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
+      '<button type="button" class="btn qd-primary-btn" data-click="' + escAttr(JSON.stringify([primaryReadAction])) + '"><svg class="ico ico-sm"><use href="#i-book"/></svg>' + esc(readCtaLabel) + '</button>' +
+      '<button type="button" class="btn secondary" data-click="' + escAttr(JSON.stringify([['openMemorize', String(item.id)]])) + '"><svg class="ico ico-sm"><use href="#i-lightbulb"/></svg>Заучить</button>' +
+      '<button type="button" class="btn secondary" data-click=\'[["openTajweedGuide"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
+      '<button type="button" class="btn secondary" data-click="' + escAttr(JSON.stringify([['shareItem', 'quran', String(item.id)]])) + '"><svg class="ico ico-sm"><use href="#i-upload"/></svg>Поделиться</button>' +
       (item.type === 'surah' ? '<button type="button" class="btn secondary qd-split-toggle-btn" id="qd-split-tafsir-btn" aria-expanded="false" data-click=\'[["toggleQuranSplitTafsir"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Тафсир</button>' : '') +
     '</div>' +
     translatorBarHtml +
-    '<button type="button" class="learned-toggle ' + (item.learned ? 'done' : '') + '" onclick="toggleQuranLearned(\'' + escAttr(item.id) + '\')">' +
+    '<button type="button" class="learned-toggle ' + (item.learned ? 'done' : '') + '" data-click="' + escAttr(JSON.stringify([['toggleQuranLearned', String(item.id)]])) + '">' +
       '<span class="lt-icon">' + (item.learned ? '<svg class="ico ico-sm"><use href="#i-check"/></svg>' : '<svg class="ico ico-sm"><use href="#i-book"/></svg>') + '</span>' +
       '<span class="lt-body">' +
         '<span class="lt-title">' + (item.learned ? 'Выучено' : 'Отметить как выучено') + '</span>' +
@@ -513,7 +516,7 @@ function openQuran(id, targetAyahIdx, keepLimit, showOpts) {
     '<div class="spacer-sm"></div>' +
     visibleEntries.map(function (entry) { return _buildQuranDetailAyahHtml(item, entry.a, entry.idx); }).join('') +
     footerReaderCtaHtml +
-    (hasMore ? '<button type="button" class="show-all-btn" onclick="showMoreQuranDetailAyahs()">Показать ещё аяты (' + visibleEntries.length + ' из ' + ayahs.length + ')</button>' : '') +
+    (hasMore ? '<button type="button" class="show-all-btn" data-click=\'[["showMoreQuranDetailAyahs"]]\'>Показать ещё аяты (' + visibleEntries.length + ' из ' + ayahs.length + ')</button>' : '') +
     (item.source ? '<div class="dh-section detail-source-block"><div class="dh-label">Источник</div><div class="dh-text muted detail-source-text">' + _qLinkify(esc(item.source), true) + '</div></div>' : '') +
     (typeof renderEcosystemSection === 'function' ? renderEcosystemSection('quran:' + item.id, { title: 'Связи в Умной книге', inReader: false }) : '') +
     transcriptionNote();
@@ -636,4 +639,21 @@ function toggleAyahBookmark(quranId, ayahIdx) {
   }
   return res;
 }
-if (typeof window !== 'undefined') window.toggleAyahBookmark = toggleAyahBookmark;
+
+function jumpQuranDetailAyahFromInput() {
+  var inp = typeof document !== 'undefined' ? document.getElementById('qd-ayah-jump') : null;
+  if (inp) jumpQuranDetailAyah(inp.value);
+}
+
+function playDetailAyahAudio(id, idx) {
+  if (typeof openRead === 'function') openRead(id, idx);
+  if (typeof playAyahAudio === 'function') playAyahAudio(id, idx);
+}
+
+if (typeof window !== 'undefined') {
+  window.toggleAyahBookmark = toggleAyahBookmark;
+  window.jumpQuranDetailAyah = jumpQuranDetailAyah;
+  window.jumpQuranDetailAyahFromInput = jumpQuranDetailAyahFromInput;
+  window.playDetailAyahAudio = playDetailAyahAudio;
+  window.showMoreQuranDetailAyahs = showMoreQuranDetailAyahs;
+}

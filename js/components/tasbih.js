@@ -709,6 +709,24 @@ function renderInlineAdhkarWorkspace(catId) {
       ? '<div class="adhkar-sunnah-note">' + esc(data.sunnahCountingNote) + '</div>'
       : '';
 
+    var totalSteps = chap.items.length;
+    var dotStart = 0;
+    var dotEnd = totalSteps;
+    if (totalSteps > 12) {
+      dotStart = Math.max(0, Math.min(totalSteps - 12, idx - 5));
+      dotEnd = dotStart + 12;
+    }
+    var dotsHtml = '<div class="adhkar-step-dots" aria-hidden="true">';
+    for (var di = dotStart; di < dotEnd; di++) {
+      var dItem = chap.items[di];
+      var dDone = (hs.counts[dItem.id] || 0) >= Math.max(1, Number(dItem.repeat) || 1);
+      dotsHtml += '<span class="adhkar-dot' + (di === idx ? ' is-current' : '') + (dDone ? ' is-done' : '') + '"></span>';
+    }
+    dotsHtml += '</div>';
+
+    var slideCls = _adhkarSlideDir === 'next' ? ' adhkar-slide-next' : (_adhkarSlideDir === 'prev' ? ' adhkar-slide-prev' : '');
+    _adhkarSlideDir = '';
+
     var isItemSaved = (typeof IqraPersonalDhikr !== 'undefined') && IqraPersonalDhikr.isSelectedAdhkar(_getMyDhikrPrefs(), item.id);
     panel.innerHTML =
       '<div class="adhkar-workspace">' +
@@ -724,7 +742,7 @@ function renderInlineAdhkarWorkspace(catId) {
         '</aside>' +
         '<section class="adhkar-reader" aria-label="Чтение азкара">' +
           mobileDrawerHtml +
-          '<div class="adhkar-reader-card">' +
+          '<div class="adhkar-reader-card' + slideCls + '">' +
             '<div class="adhkar-reader-head">' +
               '<div class="adhkar-step-kicker">Шаг ' + (idx + 1) + ' из ' + chap.items.length + '</div>' +
               '<div class="adhkar-head-badges">' +
@@ -735,6 +753,7 @@ function renderInlineAdhkarWorkspace(catId) {
                 '<span class="hisn-grade-badge">' + esc(item.grade || 'Сахих') + '</span>' +
               '</div>' +
             '</div>' +
+            dotsHtml +
             '<h2 class="adhkar-reader-title">' + esc(item.title) + '</h2>' +
             '<div class="adhkar-reader-ar ar-font" dir="rtl" lang="ar">' + esc(item.arabic) + '</div>' +
             (showTr && item.transcription ? '<div class="adhkar-reader-tr">' + esc(item.transcription) + '</div>' : '') +
@@ -748,7 +767,7 @@ function renderInlineAdhkarWorkspace(catId) {
               '</button>' +
               '<div class="adhkar-nav-bar">' +
                 '<button type="button" class="btn secondary btn-inline" ' + (idx <= 0 ? 'disabled ' : '') + 'data-click=\'[["prevInlineHisnStep"]]\'>← Назад</button>' +
-                (done > 0 ? '<button type="button" class="btn secondary btn-inline adhkar-reset-btn" data-click=\'[["resetInlineHisnStep"]]\'>Сбросить</button>' : '<span class="adhkar-space-hint">Пробел — +1</span>') +
+                (done > 0 ? '<button type="button" class="btn secondary btn-inline adhkar-reset-btn" data-click=\'[["resetInlineHisnStep"]]\'>Сбросить</button>' : '<span class="adhkar-space-hint">Свайп или Пробел</span>') +
                 '<button type="button" class="btn secondary btn-inline" ' + (idx >= chap.items.length - 1 ? 'disabled ' : '') + 'data-click=\'[["nextInlineHisnStep"]]\'>Далее →</button>' +
               '</div>' +
             '</div>' +
@@ -757,6 +776,7 @@ function renderInlineAdhkarWorkspace(catId) {
         '</section>' +
       '</div>';
 
+    _bindAdhkarSwipe(panel);
     _syncTasbihTabUi();
     return true;
   });
@@ -799,9 +819,43 @@ function openAdhkarTab(catId) {
   setTasbihTab(targetCat);
 }
 
+var _adhkarSlideDir = '';
+var _adhkarSwipeBound = false;
+
+function _bindAdhkarSwipe(panel) {
+  if (!panel || _adhkarSwipeBound || typeof panel.addEventListener !== 'function') return;
+  _adhkarSwipeBound = true;
+  var sx = 0;
+  var sy = 0;
+  var active = false;
+  panel.addEventListener('pointerdown', function (ev) {
+    if (!ev || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    var t = ev.target;
+    if (!t || !t.closest || !t.closest('.adhkar-reader-card')) return;
+    if (t.closest('input, textarea, select, summary')) return;
+    sx = ev.clientX;
+    sy = ev.clientY;
+    active = true;
+  }, { passive: true });
+  panel.addEventListener('pointerup', function (ev) {
+    if (!active || !ev) return;
+    active = false;
+    var dx = ev.clientX - sx;
+    var dy = ev.clientY - sy;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (dx < 0) nextInlineHisnStep();
+      else prevInlineHisnStep();
+    }
+  }, { passive: true });
+  panel.addEventListener('pointercancel', function () { active = false; }, { passive: true });
+}
+
 function selectAdhkarStep(i) {
   var hs = _getOrInitHisnState();
-  hs.idx = Math.max(0, parseInt(i, 10) || 0);
+  var nextI = Math.max(0, parseInt(i, 10) || 0);
+  if (nextI > hs.idx) _adhkarSlideDir = 'next';
+  else if (nextI < hs.idx) _adhkarSlideDir = 'prev';
+  hs.idx = nextI;
   save();
   renderInlineAdhkarWorkspace(hs.cat);
   var scroller = document.getElementById('home-list');
@@ -825,6 +879,7 @@ function tapInlineHisnStep() {
   }
   if (typeof addToHistory === 'function') addToHistory('hisn_' + item.id, 1);
   if (completedNow && idx < chap.items.length - 1) {
+    _adhkarSlideDir = 'next';
     hs.idx = idx + 1;
     if (typeof showMarkToast === 'function') showMarkToast('Готово! Переход к следующему азкару', 1600);
   }
@@ -880,6 +935,7 @@ function resetInlineHisnChapter(catId) {
 function prevInlineHisnStep() {
   var hs = _getOrInitHisnState();
   if (hs.idx > 0) {
+    _adhkarSlideDir = 'prev';
     hs.idx -= 1;
     save();
     renderInlineAdhkarWorkspace(hs.cat);
@@ -892,6 +948,7 @@ function nextInlineHisnStep() {
   var chap = _hisnInlineCache.chapters.find(function (c) { return c.id === hs.cat; }) || _hisnInlineCache.chapters[0];
   var maxIdx = (chap && chap.items) ? (chap.items.length - 1) : 0;
   if (hs.idx < maxIdx) {
+    _adhkarSlideDir = 'next';
     hs.idx += 1;
     save();
     renderInlineAdhkarWorkspace(hs.cat);
@@ -1125,7 +1182,7 @@ function openCounterTargetSheet() {
       '<div class="counter-target-presets" role="group" aria-label="Готовые значения цели">' + presetsHtml + '</div>' +
       '<label for="c-custom-target" class="modal-sub" style="display:block;margin-bottom:8px;">Или введите своё число (до ' + maxTarget + '):</label>' +
       '<div class="counter-custom-row">' +
-        '<input id="c-custom-target" type="number" min="1" max="' + maxTarget + '" inputmode="numeric" value="' + escAttr(t.target) + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();applyCounterTarget(this.value);}">' +
+        '<input id="c-custom-target" type="number" min="1" max="' + maxTarget + '" inputmode="numeric" value="' + escAttr(t.target) + '" data-enter=\'[["applyCounterTarget",{"$":"value"}]]\'>' +
         '<button type="button" class="btn" data-click=\'[["applyCustomCounterTarget"]]\'>Сохранить</button>' +
       '</div>' +
     '</div>',
@@ -1194,13 +1251,42 @@ function goNext() { const idx=state.tasbihs.findIndex(x=>x.id===activeId); const
 function shareCurrent(e) { if (e) e.stopPropagation(); if (activeId) shareItem('tasbih', activeId); }
 function copyCurrent(e) { if (e) e.stopPropagation(); if (activeId && typeof copyLibraryItem === 'function') copyLibraryItem('tasbih', activeId); }
 
-async function resetCurrent(e) {   
-  if (e) e.stopPropagation();   
+var _lastTasbihReset = null;
+function resetCurrent(e) {
+  if (e) e.stopPropagation();
   if (!activeId) return;
-  if (!await confirmAsync('Сбросить счёт?', 'Текущий прогресс этого тасбиха обнулится.', 'Сбросить', 'Оставить')) return;   
-  const t = getById(activeId); 
-  if (t) {
-    t.current = 0; save(); updateCounterUI(); 
+  const t = getById(activeId);
+  if (!t) return;
+  const prev = Number(t.current) || 0;
+  if (prev === 0) {
+    if (typeof showMarkToast === 'function') showMarkToast('Счёт уже равен 0');
+    return;
+  }
+  _lastTasbihReset = { id: t.id, current: prev };
+  t.current = 0;
+  save();
+  updateCounterUI();
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') {
+    IqraPlatform.haptic('warning');
+  }
+  if (typeof showMarkToast === 'function') {
+    showMarkToast('Счёт сброшен (было ' + prev + ')', {
+      duration: 5000,
+      actionLabel: 'Отменить',
+      onAction: function () {
+        if (!_lastTasbihReset) return;
+        var item = getById(_lastTasbihReset.id);
+        if (item) {
+          item.current = _lastTasbihReset.current;
+          save();
+          if (activeId === item.id) updateCounterUI();
+          if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') {
+            IqraPlatform.haptic('success');
+          }
+        }
+        _lastTasbihReset = null;
+      }
+    });
   }
 }
 

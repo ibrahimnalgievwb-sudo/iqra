@@ -31,6 +31,7 @@
   var _cooldownUntil = 0;
   var _connectionChecked = false;
   var _lastDeviceList = [];
+  var _authorizedDomains = null;
 
   function _esc(s) {
     if (typeof esc === 'function') return esc(s);
@@ -109,6 +110,9 @@
       provider.setCustomParameters({ prompt: 'select_account' });
       _ctx = { cfg: cfg, app: app, db: db, auth: auth, provider: provider, fbAuth: fbAuth, fbFs: fbFs };
 
+      // Check authorizedDomains in background so unauthorized custom domains fail with a clear message
+      _refreshAuthorizedDomains(cfg);
+
       // Startup connectivity check (error-handling-and-sdk.md)
       if (!_connectionChecked && typeof window !== 'undefined') {
         _connectionChecked = true;
@@ -166,13 +170,71 @@
     return plat + ' · Iqra PWA';
   }
 
-  async function signInWithGoogle() {
-    var ctx = await _ensureSdk();
-    var res = await ctx.fbAuth.signInWithPopup(ctx.auth, ctx.provider);
-    if (!res || !res.user || !res.user.emailVerified) {
-      throw new Error('Требуется подтверждённый аккаунт Google');
+  function _currentHost() {
+    try {
+      return typeof location !== 'undefined' && location.hostname ? String(location.hostname).toLowerCase() : '';
+    } catch (e) {
+      return '';
     }
-    return res.user;
+  }
+
+  function _refreshAuthorizedDomains(cfg) {
+    if (!cfg || !cfg.apiKey || typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch('https://identitytoolkit.googleapis.com/v1/projects?key=' + encodeURIComponent(cfg.apiKey), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && Array.isArray(data.authorizedDomains)) {
+          _authorizedDomains = data.authorizedDomains.map(function (d) { return String(d || '').toLowerCase(); });
+        }
+        return _authorizedDomains;
+      })
+      .catch(function () { return _authorizedDomains; });
+  }
+
+  function _isCurrentHostKnownUnauthorized() {
+    var host = _currentHost();
+    if (!host || !_authorizedDomains || !_authorizedDomains.length) return false;
+    return _authorizedDomains.indexOf(host) === -1;
+  }
+
+  function _makeUnauthorizedDomainError() {
+    var e = new Error('Домен ' + (_currentHost() || 'текущий сайт') + ' не добавлен в Firebase Auth');
+    e.code = 'auth/unauthorized-domain';
+    return e;
+  }
+
+  function signInWithGoogle() {
+    // Keep signInWithPopup synchronous inside the click gesture on iOS Safari when SDK is ready.
+    if (_ctx) {
+      if (_isCurrentHostKnownUnauthorized()) {
+        return _refreshAuthorizedDomains(_ctx.cfg).then(function () {
+          if (_isCurrentHostKnownUnauthorized()) throw _makeUnauthorizedDomainError();
+          return _ctx.fbAuth.signInWithPopup(_ctx.auth, _ctx.provider);
+        }).then(function (res) {
+          if (!res || !res.user || !res.user.emailVerified) {
+            throw new Error('Требуется подтверждённый аккаунт Google');
+          }
+          return res.user;
+        });
+      }
+      return _ctx.fbAuth.signInWithPopup(_ctx.auth, _ctx.provider).then(function (res) {
+        if (!res || !res.user || !res.user.emailVerified) {
+          throw new Error('Требуется подтверждённый аккаунт Google');
+        }
+        return res.user;
+      });
+    }
+    return _ensureSdk().then(function (ctx) {
+      if (_isCurrentHostKnownUnauthorized()) {
+        throw _makeUnauthorizedDomainError();
+      }
+      return ctx.fbAuth.signInWithPopup(ctx.auth, ctx.provider);
+    }).then(function (res) {
+      if (!res || !res.user || !res.user.emailVerified) {
+        throw new Error('Требуется подтверждённый аккаунт Google');
+      }
+      return res.user;
+    });
   }
 
   async function signOutGoogle() {
@@ -286,7 +348,7 @@
       return { ok: false, reason: check.reason === 'empty' ? 'empty' : 'format' };
     }
 
-    var ctx = await _ensureSdk();
+    var ctx = _ctx || await _ensureSdk();
     var user = ctx.auth.currentUser;
     if (!user || !user.emailVerified) {
       user = await signInWithGoogle();
@@ -587,6 +649,7 @@
         '</div>' +
         statusBanner +
         '<div class="dt-actions">' +
+          '<button type="button" class="btn" data-click=\'[["closeModal"],["openIqraPlusModal"]]\'>Открыть кабинет Икра+</button>' +
           '<button type="button" class="btn secondary" data-click=\'[["deactivateDevDevice"]]\'>Отвязать это устройство</button>' +
           (isAdmin ? '<button type="button" class="btn secondary" data-click=\'[["toggleDevTokenActive",false]]\'>Приостановить токен</button>' : '') +
         '</div>' +
@@ -631,9 +694,16 @@
     var devices = [];
     try {
       var ctx = await _ensureSdk();
+      if (_authorizedDomains === null) {
+        await _refreshAuthorizedDomains(ctx.cfg);
+      }
       user = ctx.auth.currentUser || await _waitForInitialAuth(ctx);
       if (IqraDevAccess.isDeveloperMode() && _isVerifiedAdmin(user)) {
         devices = await listBoundDevices();
+      }
+      if (!statusText && !IqraDevAccess.isDeveloperMode() && _isCurrentHostKnownUnauthorized()) {
+        statusText = _friendlyAuthError({ code: 'auth/unauthorized-domain' });
+        statusKind = 'error';
       }
     } catch (e) {
       statusText = statusText || 'Нет связи с облачной проверкой токена.';
@@ -646,7 +716,10 @@
     var code = err && err.code ? String(err.code) : '';
     if (code === 'auth/popup-blocked') return 'Браузер заблокировал окно входа Google. Разрешите всплывающие окна.';
     if (code === 'auth/popup-closed-by-user') return 'Окно входа Google закрыто.';
-    if (code === 'auth/unauthorized-domain') return 'Домен ещё не добавлен в список разрешённых Firebase Auth.';
+    if (code === 'auth/unauthorized-domain') {
+      var host = _currentHost();
+      return 'Домен ' + (host || 'сайта') + ' ещё не добавлен в Firebase Auth (Authentication → Settings → Authorized domains). Добавьте его и повторите вход.';
+    }
     return 'Не удалось выполнить вход через Google.';
   }
 
@@ -675,6 +748,21 @@
     var label = lbl ? lbl.value : '';
     if (inp) inp.value = ''; // Clear input immediately from DOM.
     try {
+      if (Date.now() < _cooldownUntil) {
+        var waitSec = Math.ceil((_cooldownUntil - Date.now()) / 1000);
+        await openModal(_reasonMessage({ reason: 'cooldown', waitSec: waitSec }), 'error');
+        return;
+      }
+      var preCheck = IqraDevAccess.validateAccessCodeSyntax(raw);
+      if (!preCheck.valid) {
+        _registerFailure();
+        await openModal(_reasonMessage({ reason: preCheck.reason === 'empty' ? 'empty' : 'format' }), 'error');
+        return;
+      }
+      // Preserve iOS Safari user gesture when user submits a syntactically valid token while signed out.
+      if (_ctx && (!_ctx.auth.currentUser || !_ctx.auth.currentUser.emailVerified)) {
+        await signInWithGoogle();
+      }
       var res = await activateWithToken(raw, label);
       if (res && res.ok) {
         var msg = res.bootstrapped
@@ -722,6 +810,9 @@
 
   var api = {
     MAX_DEVICES: MAX_DEVICES,
+    OperationType: OperationType,
+    getSdkContext: _ensureSdk,
+    handleFirestoreError: _handleFirestoreError,
     signInWithGoogle: signInWithGoogle,
     signOutGoogle: signOutGoogle,
     verifyStoredSession: verifyStoredSession,

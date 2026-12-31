@@ -60,8 +60,8 @@
     var themes = [
       { id: 'light', label: 'Светлая' },
       { id: 'dark', label: 'Тёмная' },
-      { id: 'auto', label: 'Авто' },
-      { id: 'mono', label: 'Чёрно-белая' }
+      { id: 'auto', label: 'Как в системе' },
+      { id: 'emerald', label: 'Изумруд' }
     ];
     var swatches = [
       { name: 'Фон', token: '--bg', cls: 'uk-sw-bg' },

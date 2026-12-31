@@ -213,20 +213,22 @@ function copyLibraryItem(type, id) {
 function shareAyah(itemId, ayahIdx) {
   var item = getQuranById(itemId);
   if (!item) return;
-  var text = buildShareTextAyah(item, ayahIdx);
+  var safeIdx = Math.max(0, parseInt(ayahIdx, 10) || 0);
+  var ayahNum = safeIdx + 1;
+  var text = buildShareTextAyah(item, safeIdx);
   var title = item.title;
-  var shareUrl = _buildDeepShareUrl('/quran/' + itemId);
+  var shareUrl = _buildDeepShareUrl('/quran/' + itemId + '/' + ayahNum);
   if (navigator.share) {
     navigator.share({ title: title, text: text, url: shareUrl })
       .then(function() {
-        trackEvent('share_ayah/' + itemId + '/' + ayahIdx, 'Репост аята: ' + title);
+        trackEvent('share_ayah/' + itemId + '/' + safeIdx, 'Репост аята: ' + title);
         if (typeof trackUmamiEvent === 'function') trackUmamiEvent('share_clicked', { target: 'ayah', method: 'native', itemId: itemId });
       })
       .catch(function() {});
     return;
   }
   if (typeof trackUmamiEvent === 'function') trackUmamiEvent('share_clicked', { target: 'ayah', method: 'copy', itemId: itemId });
-  copyToClipboard(text, 'Аят скопирован');
+  copyToClipboard(text + (shareUrl ? ('\n' + shareUrl) : ''), 'Аят и ссылка скопированы');
 }
 
 function shareItem(type, id) {
@@ -666,7 +668,7 @@ function _buildTextErrorReportPayload() {
   var issueType = (kindEl && kindEl.value) ? String(kindEl.value).trim() : 'Неточность текста';
   var comment = (commentEl && commentEl.value) ? String(commentEl.value).trim().slice(0, 600) : '';
   var ref = (ctx.surah && ctx.ayah) ? (ctx.surah + ':' + ctx.ayah) : 'Общий раздел';
-  var ver = (typeof window !== 'undefined' && window.IQRA_VERSION) ? String(window.IQRA_VERSION) : 'v499';
+  var ver = (typeof window !== 'undefined' && window.IQRA_VERSION) ? String(window.IQRA_VERSION) : 'v543';
   var lines = [
     'Отчёт об ошибке текста · Iqra | Читай (' + ver + ')',
     'Раздел: ' + (ctx.kind === 'tafsir' ? 'Тафсир Ибн Касира' : 'Текст приложения'),

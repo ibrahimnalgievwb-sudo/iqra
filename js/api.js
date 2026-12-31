@@ -93,7 +93,7 @@ function _sanitizeAnalyticsData(data) {
 }
 
 function _getAnalyticsRuntimeMeta() {
-  var ver = (typeof window !== 'undefined' && window.IQRA_VERSION) ? String(window.IQRA_VERSION).slice(0, 40) : 'v499';
+  var ver = (typeof window !== 'undefined' && window.IQRA_VERSION) ? String(window.IQRA_VERSION).slice(0, 40) : 'v543';
   var standalone = false;
   try {
     if (typeof navigator !== 'undefined' && navigator.standalone === true) standalone = true;
@@ -444,7 +444,7 @@ function _supportsCssHighlights() {
 function _getActiveTajweedThemeGroup() {
   if (typeof document === 'undefined' || !document.documentElement) return 'light';
   var attr = document.documentElement.getAttribute('data-theme');
-  if (attr === 'dark' || attr === 'mono') return 'dark';
+  if (attr === 'dark' || attr === 'emerald') return 'dark';
   if (attr === 'light') return 'light';
   try {
     if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {

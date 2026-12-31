@@ -225,11 +225,11 @@ function renderPathChips(ctxOrIndex) {
     var chipList = scholars.filter(function (s) {
       return s.count > 0 || s.id === cleanActive;
     }).slice(0, 18);
-    var htmlS = '<button type="button" class="path-chip ' + (!activePathTag ? 'active' : '') + '" onclick="setPathTag(null)">Все учёные</button>';
+    var htmlS = '<button type="button" class="path-chip ' + (!activePathTag ? 'active' : '') + '" data-click=\'[["setPathTag",null]]\'>Все учёные</button>';
     htmlS += chipList.map(function (sc) {
       var tagVal = 'scholar:' + sc.id;
       var active = activePathTag === tagVal || activePathTag === sc.id;
-      return '<button type="button" class="path-chip ' + (active ? 'active' : '') + '" onclick="togglePathChip(\'' + escAttr(tagVal) + '\')">' + esc(sc.name) + '</button>';
+      return '<button type="button" class="path-chip ' + (active ? 'active' : '') + '" data-click="' + escAttr(JSON.stringify([['togglePathChip', String(tagVal)]])) + '">' + esc(sc.name) + '</button>';
     }).join('');
     container.innerHTML = htmlS;
     return;
@@ -239,10 +239,10 @@ function renderPathChips(ctxOrIndex) {
   var items = isMoodMode ? IqraGraph.getMoodCatalog(ctxOrIndex) : IqraGraph.getThemeCatalog(ctxOrIndex);
   var allLabel = isMoodMode ? 'Все состояния' : 'Все темы';
 
-  var html = '<button type="button" class="path-chip ' + (!activePathTag ? 'active' : '') + '" onclick="setPathTag(null)">' + allLabel + '</button>';
+  var html = '<button type="button" class="path-chip ' + (!activePathTag ? 'active' : '') + '" data-click=\'[["setPathTag",null]]\'>' + allLabel + '</button>';
   html += items.map(function (it) {
     var active = activePathTag === it.title || activePathTag === it.id;
-    return '<button type="button" class="path-chip ' + (active ? 'active' : '') + '" onclick="togglePathChip(\'' + escAttr(it.title) + '\')">' + esc(it.title) + '</button>';
+    return '<button type="button" class="path-chip ' + (active ? 'active' : '') + '" data-click="' + escAttr(JSON.stringify([['togglePathChip', String(it.title)]])) + '">' + esc(it.title) + '</button>';
   }).join('');
 
   container.innerHTML = html;
@@ -264,7 +264,7 @@ function buildPathContextBannerHtml(queryRes) {
       '<div class="path-focus-banner path-focus-scholar' + (isBannerProphet ? ' is-prophet' : '') + '" style="margin-bottom:12px;">' +
         '<div class="pfb-top">' +
           '<span class="pfb-kicker">' + esc(roleLabels[isBannerProphet ? 'prophet' : sc.type] || 'Учёный Ахлю-с-Сунна') + '</span>' +
-          '<button type="button" class="pfb-reset" onclick="setPathTag(null)">Все учёные</button>' +
+          '<button type="button" class="pfb-reset" data-click=\'[["setPathTag",null]]\'>Все учёные</button>' +
         '</div>' +
         '<div class="pfb-title">' + esc(sc.name_ru || sc.name) + '</div>' +
         (sc.full_name ? '<div class="pfb-fullname">' + esc(sc.full_name) + '</div>' : '') +
@@ -272,7 +272,7 @@ function buildPathContextBannerHtml(queryRes) {
         (sc.description ? '<div class="pfb-desc">' + _pathLinkify(esc(sc.description), { excludeId: sc.id }) + '</div>' : '') +
         '<div class="pfb-actions-row">' +
           '<span class="pfb-meta">Связанных материалов: ' + countSc + '</span>' +
-          '<button type="button" class="btn secondary btn-inline pfb-bio-btn" onclick="openScholarInfo(\'' + escAttr(sc.id) + '\')">' +
+          '<button type="button" class="btn secondary btn-inline pfb-bio-btn" data-click="' + escAttr(JSON.stringify([['openScholarInfo', String(sc.id)]])) + '">' +
             '<svg class="ico ico-sm"><use href="#i-info"/></svg> Полная справка и источники' +
           '</button>' +
         '</div>' +
@@ -287,7 +287,7 @@ function buildPathContextBannerHtml(queryRes) {
     '<div class="path-focus-banner" style="margin-bottom:12px;">' +
       '<div class="pfb-top">' +
         '<span class="pfb-kicker">' + esc(kindLabel) + '</span>' +
-        '<button type="button" class="pfb-reset" onclick="setPathTag(null)">К обзору</button>' +
+        '<button type="button" class="pfb-reset" data-click=\'[["setPathTag",null]]\'>К обзору</button>' +
       '</div>' +
       '<div class="pfb-title">' + esc(focus.title) + '</div>' +
       (focus.description ? '<div class="pfb-desc">' + _pathLinkify(esc(focus.description)) + '</div>' : '') +
@@ -302,12 +302,12 @@ function _isProphetEntry(sc) {
 
 function _renderScholarCard(sc) {
   var isProphet = _isProphetEntry(sc);
-  var clickPrimary = sc.count > 0
-    ? 'setPathTag(\'scholar:' + escAttr(sc.id) + '\')'
-    : 'openScholarInfo(\'' + escAttr(sc.id) + '\')';
+  var clickPrimaryAction = sc.count > 0
+    ? ['setPathTag', 'scholar:' + String(sc.id)]
+    : ['openScholarInfo', String(sc.id)];
   var icoId = isProphet ? '#i-star' : (sc.type === 'companion' ? '#i-scroll' : (sc.type === 'tabii' ? '#i-book' : '#i-info'));
   return (
-    '<div class="path-catalog-card path-scholar-card' + (isProphet ? ' is-prophet' : '') + '" role="button" tabindex="0" onclick="' + clickPrimary + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();' + clickPrimary + '}">' +
+    '<div class="path-catalog-card path-scholar-card' + (isProphet ? ' is-prophet' : '') + '" role="button" tabindex="0" data-click="' + escAttr(JSON.stringify([clickPrimaryAction])) + '">' +
       (isProphet ? '<div class="psc-role-kicker">Посланник Аллаха и печать пророков</div>' : '') +
       '<div class="pcc-top">' +
         '<span class="pcc-head-left">' +
@@ -319,10 +319,10 @@ function _renderScholarCard(sc) {
       (sc.lifespan ? '<div class="psc-life">' + esc(sc.lifespan) + '</div>' : '') +
       '<div class="pcc-desc psc-desc">' + esc(sc.description || sc.full_name || '') + '</div>' +
       '<div class="psc-actions">' +
-        '<button type="button" class="psc-btn" onclick="event.stopPropagation();openScholarInfo(\'' + escAttr(sc.id) + '\')">' +
+        '<button type="button" class="psc-btn" data-click="' + escAttr(JSON.stringify(['@stop', ['openScholarInfo', String(sc.id)]])) + '">' +
           '<svg class="ico ico-sm"><use href="#i-info"/></svg> Справка' +
         '</button>' +
-        (sc.count > 0 ? '<button type="button" class="psc-btn psc-btn-accent" onclick="event.stopPropagation();setPathTag(\'scholar:' + escAttr(sc.id) + '\')"><svg class="ico ico-sm"><use href="#i-compass"/></svg> Материалы (' + sc.count + ')</button>' : '') +
+        (sc.count > 0 ? '<button type="button" class="psc-btn psc-btn-accent" data-click="' + escAttr(JSON.stringify(['@stop', ['setPathTag', 'scholar:' + String(sc.id)]])) + '"><svg class="ico ico-sm"><use href="#i-compass"/></svg> Материалы (' + sc.count + ')</button>' : '') +
       '</div>' +
     '</div>'
   );
@@ -373,7 +373,7 @@ function renderIdlePathOverview(ctxOrIndex, mode) {
         '</div>' +
         '<div class="path-catalog-grid">' +
           moods.map(function (m) {
-            return '<button type="button" class="path-catalog-card" onclick="setPathTag(\'' + escAttr(m.title) + '\')">' +
+            return '<button type="button" class="path-catalog-card" data-click="' + escAttr(JSON.stringify([['setPathTag', String(m.title)]])) + '">' +
               '<div class="pcc-top">' +
                 '<span class="pcc-head-left">' +
                   '<svg class="ico pcc-icon" aria-hidden="true"><use href="#i-compass"/></svg>' +
@@ -398,7 +398,7 @@ function renderIdlePathOverview(ctxOrIndex, mode) {
         '</div>' +
         '<div class="path-catalog-grid">' +
           themes.map(function (th) {
-            return '<button type="button" class="path-catalog-card" onclick="setPathTag(\'' + escAttr(th.title) + '\')">' +
+            return '<button type="button" class="path-catalog-card" data-click="' + escAttr(JSON.stringify([['setPathTag', String(th.title)]])) + '">' +
               '<div class="pcc-top">' +
                 '<span class="pcc-head-left">' +
                   '<svg class="ico pcc-icon" aria-hidden="true"><use href="#i-bookmark"/></svg>' +
@@ -428,13 +428,13 @@ function renderIdlePathOverview(ctxOrIndex, mode) {
         '<div class="pes-group-label">Популярные темы</div>' +
         '<div class="path-fallback">' +
           quickThemes.map(function (th) {
-            return '<button type="button" class="path-chip" onclick="openPathFilter(\'theme\',\'' + escAttr(th.title) + '\')">' + esc(th.title) + '</button>';
+            return '<button type="button" class="path-chip" data-click="' + escAttr(JSON.stringify([['openPathFilter', 'theme', String(th.title)]])) + '">' + esc(th.title) + '</button>';
           }).join('') +
         '</div>' +
         '<div class="pes-group-label">Состояние души</div>' +
         '<div class="path-fallback">' +
           quickMoods.map(function (m) {
-            return '<button type="button" class="path-chip" onclick="openPathFilter(\'mood\',\'' + escAttr(m.title) + '\')">' + esc(m.title) + '</button>';
+            return '<button type="button" class="path-chip" data-click="' + escAttr(JSON.stringify([['openPathFilter', 'mood', String(m.title)]])) + '">' + esc(m.title) + '</button>';
           }).join('') +
         '</div>' +
         (quickScholars.length ? (
@@ -442,14 +442,14 @@ function renderIdlePathOverview(ctxOrIndex, mode) {
           '<div class="path-fallback">' +
             quickScholars.map(function (sc) {
               var isPr = _isProphetEntry(sc);
-              return '<button type="button" class="path-chip' + (isPr ? ' is-prophet' : '') + '" onclick="openScholarInfo(\'' + escAttr(sc.id) + '\')">' + esc(sc.name) + '</button>';
+              return '<button type="button" class="path-chip' + (isPr ? ' is-prophet' : '') + '" data-click="' + escAttr(JSON.stringify([['openScholarInfo', String(sc.id)]])) + '">' + esc(sc.name) + '</button>';
             }).join('') +
           '</div>'
         ) : '') +
         '<div class="pes-mode-actions">' +
-          '<button type="button" class="btn secondary btn-inline" onclick="setPathMode(\'theme\')">Все темы (' + themes.length + ')</button>' +
-          '<button type="button" class="btn secondary btn-inline" onclick="setPathMode(\'mood\')">Все состояния (' + moods.length + ')</button>' +
-          '<button type="button" class="btn secondary btn-inline" onclick="setPathMode(\'scholar\')">Все учёные (' + scholars.length + ')</button>' +
+          '<button type="button" class="btn secondary btn-inline" data-click=\'[["setPathMode","theme"]]\'>Все темы (' + themes.length + ')</button>' +
+          '<button type="button" class="btn secondary btn-inline" data-click=\'[["setPathMode","mood"]]\'>Все состояния (' + moods.length + ')</button>' +
+          '<button type="button" class="btn secondary btn-inline" data-click=\'[["setPathMode","scholar"]]\'>Все учёные (' + scholars.length + ')</button>' +
         '</div>' +
       '</div>' +
     '</div>'
@@ -466,20 +466,20 @@ function renderMatchedSuggestionsBar(matchedTopics, matchedMoods, matchedScholar
   if (hasS) {
     matchedScholars.slice(0, 4).forEach(function (sc) {
       var isPr = _isProphetEntry(sc);
-      chips.push('<button type="button" class="ecosystem-pill ecosystem-pill-scholar' + (isPr ? ' is-prophet' : '') + '" onclick="openScholarInfo(\'' + escAttr(sc.id) + '\')"><svg class="ico ico-sm"><use href="' + (isPr ? '#i-star' : '#i-info') + '"/></svg>Справка: ' + esc(sc.name) + '</button>');
+      chips.push('<button type="button" class="ecosystem-pill ecosystem-pill-scholar' + (isPr ? ' is-prophet' : '') + '" data-click="' + escAttr(JSON.stringify([['openScholarInfo', String(sc.id)]])) + '"><svg class="ico ico-sm"><use href="' + (isPr ? '#i-star' : '#i-info') + '"/></svg>Справка: ' + esc(sc.name) + '</button>');
       if (sc.count > 0) {
-        chips.push('<button type="button" class="ecosystem-pill' + (isPr ? ' is-prophet' : '') + '" onclick="openPathFilter(\'scholar\',\'scholar:' + escAttr(sc.id) + '\')"><svg class="ico ico-sm"><use href="#i-compass"/></svg>Материалы: ' + esc(sc.name) + ' (' + sc.count + ')</button>');
+        chips.push('<button type="button" class="ecosystem-pill' + (isPr ? ' is-prophet' : '') + '" data-click="' + escAttr(JSON.stringify([['openPathFilter', 'scholar', 'scholar:' + String(sc.id)]])) + '"><svg class="ico ico-sm"><use href="#i-compass"/></svg>Материалы: ' + esc(sc.name) + ' (' + sc.count + ')</button>');
       }
     });
   }
   if (hasT) {
     matchedTopics.slice(0, 4).forEach(function (th) {
-      chips.push('<button type="button" class="ecosystem-pill" onclick="openPathFilter(\'theme\',\'' + escAttr(th.title) + '\')"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg>Тема: ' + esc(th.title) + '</button>');
+      chips.push('<button type="button" class="ecosystem-pill" data-click="' + escAttr(JSON.stringify([['openPathFilter', 'theme', String(th.title)]])) + '"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg>Тема: ' + esc(th.title) + '</button>');
     });
   }
   if (hasM) {
     matchedMoods.slice(0, 4).forEach(function (m) {
-      chips.push('<button type="button" class="ecosystem-pill" onclick="openPathFilter(\'mood\',\'' + escAttr(m.title) + '\')"><svg class="ico ico-sm"><use href="#i-compass"/></svg>Настроение: ' + esc(m.title) + '</button>');
+      chips.push('<button type="button" class="ecosystem-pill" data-click="' + escAttr(JSON.stringify([['openPathFilter', 'mood', String(m.title)]])) + '"><svg class="ico ico-sm"><use href="#i-compass"/></svg>Настроение: ' + esc(m.title) + '</button>');
     });
   }
 
@@ -524,12 +524,12 @@ function buildEcosystemHtml(rels, opts) {
             var label = (a.refLabel ? (a.refLabel + ' · ') : '') + cleanTitle;
             var surahMatch = /^q(\d+)$/.exec(String(a.surahId || ''));
             var ayahNum = Number(a.ayahIdx || 0) + 1;
-            var ayahAction = inReader
-              ? ('openRead(\'' + escAttr(a.surahId) + '\',' + Number(a.ayahIdx || 0) + ')')
+            var ayahStep = inReader
+              ? ['openRead', String(a.surahId), Number(a.ayahIdx || 0)]
               : (surahMatch && typeof navigateToAyahFromTafsir === 'function'
-                  ? ('navigateToAyahFromTafsir(' + Number(surahMatch[1]) + ',' + ayahNum + ')')
-                  : ('openQuran(\'' + escAttr(a.surahId) + '\',' + Number(a.ayahIdx || 0) + ')'));
-            return '<button type="button" class="ecosystem-pill" onclick="event.stopPropagation();' + ayahAction + '" title="' + escAttr(a.evidence || a.title) + '">' +
+                  ? ['navigateToAyahFromTafsir', Number(surahMatch[1]), ayahNum]
+                  : ['openQuran', String(a.surahId), Number(a.ayahIdx || 0)]);
+            return '<button type="button" class="ecosystem-pill" data-click="' + escAttr(JSON.stringify(['@stop', ayahStep])) + '" title="' + escAttr(a.evidence || a.title) + '">' +
               '<svg class="ico ico-sm"><use href="#i-book"/></svg>' +
               '<span>' + esc(label) + '</span>' +
             '</button>';
@@ -544,7 +544,7 @@ function buildEcosystemHtml(rels, opts) {
         '<div class="ecosystem-group-label">Связанные хадисы</div>' +
         '<div class="ecosystem-pills">' +
           hadiths.slice(0, compact ? 3 : 8).map(function (h) {
-            return '<button type="button" class="ecosystem-pill" onclick="event.stopPropagation();openHadith(\'' + escAttr(h.id) + '\')" title="' + escAttr(h.source || h.title) + '">' +
+            return '<button type="button" class="ecosystem-pill" data-click="' + escAttr(JSON.stringify(['@stop', ['openHadith', String(h.id)]])) + '" title="' + escAttr(h.source || h.title) + '">' +
               '<svg class="ico ico-sm"><use href="#i-scroll"/></svg>' +
               '<span>' + esc(h.title) + '</span>' +
             '</button>';
@@ -559,7 +559,7 @@ function buildEcosystemHtml(rels, opts) {
         '<div class="ecosystem-group-label">Дуа и руководства</div>' +
         '<div class="ecosystem-pills">' +
           duas.slice(0, compact ? 3 : 8).map(function (d) {
-            return '<button type="button" class="ecosystem-pill" onclick="event.stopPropagation();openDua(\'' + escAttr(d.id) + '\')" title="' + escAttr(d.source || d.title) + '">' +
+            return '<button type="button" class="ecosystem-pill" data-click="' + escAttr(JSON.stringify(['@stop', ['openDua', String(d.id)]])) + '" title="' + escAttr(d.source || d.title) + '">' +
               '<svg class="ico ico-sm"><use href="#i-dua"/></svg>' +
               '<span>' + esc(d.title) + '</span>' +
             '</button>';
@@ -576,7 +576,7 @@ function buildEcosystemHtml(rels, opts) {
           tasbihs.slice(0, compact ? 3 : 6).map(function (t) {
             var label = t.transcription || t.translation || 'Тасбих';
             if (label.length > 34) label = label.slice(0, 32) + '…';
-            return '<button type="button" class="ecosystem-pill" onclick="event.stopPropagation();openCounter(\'' + escAttr(t.id) + '\')">' +
+            return '<button type="button" class="ecosystem-pill" data-click="' + escAttr(JSON.stringify(['@stop', ['openCounter', String(t.id)]])) + '">' +
               '<svg class="ico ico-sm"><use href="#i-misbaha"/></svg>' +
               '<span>' + esc(label) + '</span>' +
             '</button>';
@@ -591,7 +591,7 @@ function buildEcosystemHtml(rels, opts) {
         '<div class="ecosystem-group-label">Темы</div>' +
         '<div class="ecosystem-pills">' +
           themes.slice(0, compact ? 4 : 8).map(function (th) {
-            return '<button type="button" class="ecosystem-pill ecosystem-pill-theme" onclick="event.stopPropagation();openPathFilter(\'theme\',\'' + escAttr(th.title) + '\')">' +
+            return '<button type="button" class="ecosystem-pill ecosystem-pill-theme" data-click="' + escAttr(JSON.stringify(['@stop', ['openPathFilter', 'theme', String(th.title)]])) + '">' +
               '<svg class="ico ico-sm"><use href="#i-bookmark"/></svg>' +
               '<span>' + esc(th.title) + '</span>' +
             '</button>';
@@ -606,7 +606,7 @@ function buildEcosystemHtml(rels, opts) {
         '<div class="ecosystem-group-label">Состояния души</div>' +
         '<div class="ecosystem-pills">' +
           moods.slice(0, compact ? 4 : 8).map(function (m) {
-            return '<button type="button" class="ecosystem-pill ecosystem-pill-mood" onclick="event.stopPropagation();openPathFilter(\'mood\',\'' + escAttr(m.title) + '\')">' +
+            return '<button type="button" class="ecosystem-pill ecosystem-pill-mood" data-click="' + escAttr(JSON.stringify(['@stop', ['openPathFilter', 'mood', String(m.title)]])) + '">' +
               '<svg class="ico ico-sm"><use href="#i-compass"/></svg>' +
               '<span>' + esc(m.title) + '</span>' +
             '</button>';
@@ -621,7 +621,7 @@ function buildEcosystemHtml(rels, opts) {
         '<div class="ecosystem-group-label">Учёные и передатчики</div>' +
         '<div class="ecosystem-pills">' +
           scholars.map(function (sc) {
-            return '<button type="button" class="ecosystem-pill ecosystem-pill-scholar" onclick="event.stopPropagation();openScholarInfo(\'' + escAttr(sc.id) + '\')">' +
+            return '<button type="button" class="ecosystem-pill ecosystem-pill-scholar" data-click="' + escAttr(JSON.stringify(['@stop', ['openScholarInfo', String(sc.id)]])) + '">' +
               '<svg class="ico ico-sm"><use href="#i-info"/></svg>' +
               '<span>' + esc(sc.name) + '</span>' +
             '</button>';
@@ -636,7 +636,7 @@ function buildEcosystemHtml(rels, opts) {
   var heading = o.title || (compact ? 'Связи в экосистеме' : 'Связи в Умной книге');
 
   return (
-    '<div class="' + boxClass + '" onclick="event.stopPropagation()">' +
+    '<div class="' + boxClass + '" data-stop-prop="1">' +
       '<div class="ecosystem-head">' +
         '<svg class="ico ico-sm"><use href="#i-compass"/></svg>' +
         '<span>' + esc(heading) + '</span>' +
@@ -671,7 +671,7 @@ function renderAyahEcosystemDetails(ayahNodeId, options) {
   var inner = buildEcosystemHtml(rels, Object.assign({ compact: true, title: 'Связи в Умной книге' }, options || {}));
   if (!inner) return '';
   return (
-    '<details class="ayah-eco-details" onclick="event.stopPropagation()">' +
+    '<details class="ayah-eco-details" data-stop-prop="1">' +
       '<summary class="aed-summary">' +
         '<svg class="ico ico-sm"><use href="#i-compass"/></svg>' +
         '<span>Связи этого аята (' + count + ')</span>' +
@@ -691,7 +691,7 @@ function renderPathResultCard(item) {
   else if (isAyah && item._surahTitle) { typeLabel = 'Коран · ' + item._surahTitle; }
 
   var openId = isAyah ? item._surahId : item._id;
-  var openAction = 'openPathItem(\'' + escAttr(item._type) + '\',\'' + escAttr(openId) + '\',' + (typeof item._ayahIdx === 'number' ? item._ayahIdx : 0) + ')';
+  var openActionData = ['openPathItem', String(item._type), String(openId), (typeof item._ayahIdx === 'number' ? item._ayahIdx : 0)];
 
   var actionsHtml = '';
   if (isAyah) {
@@ -699,31 +699,31 @@ function renderPathResultCard(item) {
     var secondaryLabel = item._isSurahAyah ? 'Открыть суру' : 'Открыть разбор';
     actionsHtml =
       '<div class="path-card-actions">' +
-        '<button type="button" class="btn secondary btn-inline" onclick="event.stopPropagation();openRead(\'' + escAttr(item._surahId) + '\',' + Number(item._ayahIdx || 0) + ')">' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify(['@stop', ['openRead', String(item._surahId), Number(item._ayahIdx || 0)]])) + '">' +
           '<svg class="ico ico-sm"><use href="#i-book"/></svg> ' + ayahActionLabel +
         '</button>' +
-        '<button type="button" class="btn secondary btn-inline" onclick="event.stopPropagation();openQuran(\'' + escAttr(item._surahId) + '\',' + Number(item._ayahIdx || 0) + ')">' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify(['@stop', ['openQuran', String(item._surahId), Number(item._ayahIdx || 0)]])) + '">' +
           secondaryLabel +
         '</button>' +
       '</div>';
   } else if (item._type === 'hadith') {
     actionsHtml =
       '<div class="path-card-actions">' +
-        '<button type="button" class="btn secondary btn-inline" onclick="event.stopPropagation();openHadith(\'' + escAttr(item._id) + '\')">' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify(['@stop', ['openHadith', String(item._id)]])) + '">' +
           '<svg class="ico ico-sm"><use href="#i-scroll"/></svg> Открыть хадис' +
         '</button>' +
       '</div>';
   } else if (item._type === 'dua') {
     actionsHtml =
       '<div class="path-card-actions">' +
-        '<button type="button" class="btn secondary btn-inline" onclick="event.stopPropagation();openDua(\'' + escAttr(item._id) + '\')">' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify(['@stop', ['openDua', String(item._id)]])) + '">' +
           '<svg class="ico ico-sm"><use href="#i-dua"/></svg> Открыть дуа' +
         '</button>' +
       '</div>';
   } else if (item._type === 'tasbih') {
     actionsHtml =
       '<div class="path-card-actions">' +
-        '<button type="button" class="btn secondary btn-inline" onclick="event.stopPropagation();openCounter(\'' + escAttr(item._id) + '\')">' +
+        '<button type="button" class="btn secondary btn-inline" data-click="' + escAttr(JSON.stringify(['@stop', ['openCounter', String(item._id)]])) + '">' +
           '<svg class="ico ico-sm"><use href="#i-misbaha"/></svg> Открыть счётчик' +
         '</button>' +
       '</div>';
@@ -754,13 +754,13 @@ function renderPathResultCard(item) {
       var tSurah = refParts.length === 2 ? parseInt(refParts[0], 10) : 0;
       var tAyah = refParts.length === 2 ? parseInt(refParts[1], 10) : 0;
       var openTafsirReaderBtn = (tSurah && tAyah && typeof openTafsirReader === 'function')
-        ? '<button type="button" class="btn secondary psb-scholar-btn" onclick="event.stopPropagation();openTafsirReader(' + tSurah + ',' + tAyah + ')">' +
+        ? '<button type="button" class="btn secondary psb-scholar-btn" data-click="' + escAttr(JSON.stringify(['@stop', ['openTafsirReader', tSurah, tAyah]])) + '">' +
             '<svg class="ico ico-sm"><use href="#i-eye"/></svg> Крупно' +
           '</button>'
         : '';
       tafsirBlock =
         '<details class="tafsir-card psb-tafsir">' +
-          '<summary class="psb-tafsir-sum" aria-expanded="false" onclick="if(typeof toggleTafsirDisclosure===\'function\'){toggleTafsirDisclosure(this,event);}else{event.stopPropagation();}">' +
+          '<summary class="psb-tafsir-sum" aria-expanded="false" data-click=\'["@stop",["toggleTafsirDisclosure",{"$":"el"},{"$":"event"}]]\'>' +
             '<span class="tafsir-arrow" aria-hidden="true"></span>' +
             '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg>' +
             '<span class="tafsir-summary-label">Тафсир</span>' +
@@ -772,7 +772,7 @@ function renderPathResultCard(item) {
           '<div class="psb-tafsir-src">' + _pathLinkify(esc(item._tafsirSource)) + '</div>' +
           '<div class="tafsir-foot-actions">' +
             openTafsirReaderBtn +
-            '<button type="button" class="btn secondary psb-scholar-btn" onclick="event.stopPropagation();openScholarInfo(\'' + escAttr(item._scholarId || 'ibn_kathir') + '\')">' +
+            '<button type="button" class="btn secondary psb-scholar-btn" data-click="' + escAttr(JSON.stringify(['@stop', ['openScholarInfo', String(item._scholarId || 'ibn_kathir')]])) + '">' +
               '<svg class="ico ico-sm"><use href="#i-info"/></svg> Справка' +
             '</button>' +
           '</div>' +
@@ -780,7 +780,7 @@ function renderPathResultCard(item) {
     }
 
     semanticHtml =
-      '<div class="path-semantic-box" onclick="event.stopPropagation()">' +
+      '<div class="path-semantic-box" data-stop-prop="1">' +
         '<div class="psb-kicker">Смысловая связь</div>' +
         rows +
         tafsirBlock +
@@ -803,7 +803,7 @@ function renderPathResultCard(item) {
     : '';
 
   return (
-    '<div class="content-card path-result-card" data-anchor="path-card-' + escAttr(item._type + '-' + (item._id || item._surahId || '') + '-' + (typeof item._ayahIdx === 'number' ? item._ayahIdx : 0)) + '" role="button" tabindex="0" onclick="' + openAction + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();' + openAction + '}">' +
+    '<div class="content-card path-result-card" data-anchor="path-card-' + escAttr(item._type + '-' + (item._id || item._surahId || '') + '-' + (typeof item._ayahIdx === 'number' ? item._ayahIdx : 0)) + '" role="button" tabindex="0" data-click="' + escAttr(JSON.stringify([openActionData])) + '">' +
       '<div class="path-card-head">' +
         '<div class="path-card-type">' +
           '<svg class="ico ico-sm"><use href="' + icon + '"/></svg>' +
@@ -907,11 +907,11 @@ function renderPath() {
     var summaryHtml =
       '<div class="path-results-summary">' +
         '<span>Материалы раздела: ' + typedRes.total + '</span>' +
-        '<button type="button" class="prs-reset" onclick="setPathTypeFilter(\'all\')">Сбросить фильтр</button>' +
+        '<button type="button" class="prs-reset" data-click=\'[["setPathTypeFilter","all"]]\'>Сбросить фильтр</button>' +
       '</div>';
     var listHtml = disp.map(renderPathResultCard).join('');
     if (typedRes.total > limit && !pathShowAll) {
-      listHtml += '<button type="button" class="show-all-btn" onclick="togglePathShowAll()">Показать ещё (' + disp.length + ' из ' + typedRes.total + ')</button>';
+      listHtml += '<button type="button" class="show-all-btn" data-click=\'[["togglePathShowAll"]]\'>Показать ещё (' + disp.length + ' из ' + typedRes.total + ')</button>';
     }
     resultsEl.innerHTML = summaryHtml + listHtml;
     return;
@@ -937,11 +937,11 @@ function renderPath() {
       : 'Попробуйте другое слово или выберите тему ниже.';
     var fallbackHtml =
       '<div class="path-fallback" style="justify-content:center;margin-top:4px;">' +
-        (typeFilter !== 'all' ? '<button type="button" class="path-chip active" onclick="setPathTypeFilter(\'all\')">Показать всё</button>' : '') +
-        '<button type="button" class="path-chip" onclick="openPathFilter(\'mood\',\'Тревога\')">Тревога</button>' +
-        '<button type="button" class="path-chip" onclick="openPathFilter(\'theme\',\'Единобожие\')">Единобожие</button>' +
-        '<button type="button" class="path-chip" onclick="openPathFilter(\'scholar\',\'scholar:ibn_kathir\')">Ибн Касир</button>' +
-        '<button type="button" class="path-chip" onclick="switchTab(\'quran\')">Открыть Коран</button>' +
+        (typeFilter !== 'all' ? '<button type="button" class="path-chip active" data-click=\'[["setPathTypeFilter","all"]]\'>Показать всё</button>' : '') +
+        '<button type="button" class="path-chip" data-click=\'[["openPathFilter","mood","Тревога"]]\'>Тревога</button>' +
+        '<button type="button" class="path-chip" data-click=\'[["openPathFilter","theme","Единобожие"]]\'>Единобожие</button>' +
+        '<button type="button" class="path-chip" data-click=\'[["openPathFilter","scholar","scholar:ibn_kathir"]]\'>Ибн Касир</button>' +
+        '<button type="button" class="path-chip" data-click=\'[["switchTab","quran"]]\'>Открыть Коран</button>' +
       '</div>';
     resultsEl.innerHTML = bannerHtml + matchedBar +
       ((typeof renderEmptyStateHtml === 'function')
@@ -965,13 +965,21 @@ function renderPath() {
   var headHtml =
     '<div class="path-results-summary">' +
       '<span>Найдено в Умной книге: ' + finalItems.length + '</span>' +
-      (typeFilter !== 'all' ? '<button type="button" class="prs-reset" onclick="setPathTypeFilter(\'all\')">Показать всё</button>' : '') +
+      (typeFilter !== 'all' ? '<button type="button" class="prs-reset" data-click=\'[["setPathTypeFilter","all"]]\'>Показать всё</button>' : '') +
     '</div>';
 
   var cardsHtml = displayItems.map(renderPathResultCard).join('');
   if (hasMore) {
-    cardsHtml += '<button type="button" class="show-all-btn" onclick="togglePathShowAll()">Показать все результаты (' + finalItems.length + ')</button>';
+    cardsHtml += '<button type="button" class="show-all-btn" data-click=\'[["togglePathShowAll"]]\'>Показать все результаты (' + finalItems.length + ')</button>';
   }
 
   resultsEl.innerHTML = bannerHtml + matchedBar + headHtml + cardsHtml;
+}
+
+if (typeof window !== 'undefined') {
+  window.openPathItem = openPathItem;
+  window.setPathTag = setPathTag;
+  window.togglePathChip = togglePathChip;
+  window.togglePathShowAll = togglePathShowAll;
+  window.openPathFilter = openPathFilter;
 }

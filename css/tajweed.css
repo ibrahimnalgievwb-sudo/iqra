@@ -151,46 +151,46 @@ span[class^="tajweed-"],
    Цвета правил остаются различимыми; формы букв и shaping не меняются.
    ============================================================ */
 [data-theme="dark"] .tajweed-madda_normal,
-[data-theme="mono"] .tajweed-madda_normal { color: var(--tj-dark-madda_normal); }
+[data-theme="emerald"] .tajweed-madda_normal { color: var(--tj-dark-madda_normal); }
 [data-theme="dark"] .tajweed-madda_permissible,
-[data-theme="mono"] .tajweed-madda_permissible,
+[data-theme="emerald"] .tajweed-madda_permissible,
 [data-theme="dark"] .tajweed-madda_munfasil,
-[data-theme="mono"] .tajweed-madda_munfasil { color: var(--tj-dark-madda_permissible); }
+[data-theme="emerald"] .tajweed-madda_munfasil { color: var(--tj-dark-madda_permissible); }
 [data-theme="dark"] .tajweed-madda_obligatory,
-[data-theme="mono"] .tajweed-madda_obligatory { color: var(--tj-dark-madda_obligatory); }
+[data-theme="emerald"] .tajweed-madda_obligatory { color: var(--tj-dark-madda_obligatory); }
 [data-theme="dark"] .tajweed-madda_necessary,
-[data-theme="mono"] .tajweed-madda_necessary { color: var(--tj-dark-madda_necessary); }
+[data-theme="emerald"] .tajweed-madda_necessary { color: var(--tj-dark-madda_necessary); }
 [data-theme="dark"] .tajweed-qalqalah,
-[data-theme="mono"] .tajweed-qalqalah { color: var(--tj-dark-qalqalah); }
+[data-theme="emerald"] .tajweed-qalqalah { color: var(--tj-dark-qalqalah); }
 [data-theme="dark"] .tajweed-ghunnah,
-[data-theme="mono"] .tajweed-ghunnah { color: var(--tj-dark-ghunnah); }
+[data-theme="emerald"] .tajweed-ghunnah { color: var(--tj-dark-ghunnah); }
 [data-theme="dark"] .tajweed-ikhfa,
-[data-theme="mono"] .tajweed-ikhfa { color: var(--tj-dark-ikhfa); }
+[data-theme="emerald"] .tajweed-ikhfa { color: var(--tj-dark-ikhfa); }
 [data-theme="dark"] .tajweed-ikhfa_shafawi,
-[data-theme="mono"] .tajweed-ikhfa_shafawi { color: var(--tj-dark-ikhfa_shafawi); }
+[data-theme="emerald"] .tajweed-ikhfa_shafawi { color: var(--tj-dark-ikhfa_shafawi); }
 [data-theme="dark"] .tajweed-idghaam_ghunnah,
-[data-theme="mono"] .tajweed-idghaam_ghunnah { color: var(--tj-dark-idghaam_ghunnah); }
+[data-theme="emerald"] .tajweed-idghaam_ghunnah { color: var(--tj-dark-idghaam_ghunnah); }
 [data-theme="dark"] .tajweed-idghaam_no_ghunnah,
-[data-theme="mono"] .tajweed-idghaam_no_ghunnah { color: var(--tj-dark-idghaam_no_ghunnah); }
+[data-theme="emerald"] .tajweed-idghaam_no_ghunnah { color: var(--tj-dark-idghaam_no_ghunnah); }
 [data-theme="dark"] .tajweed-idghaam_shafawi,
-[data-theme="mono"] .tajweed-idghaam_shafawi { color: var(--tj-dark-idghaam_shafawi); }
+[data-theme="emerald"] .tajweed-idghaam_shafawi { color: var(--tj-dark-idghaam_shafawi); }
 [data-theme="dark"] .tajweed-idghaam_mutajanisayn,
 [data-theme="dark"] .tajweed-idghaam_mutaqaribayn,
-[data-theme="mono"] .tajweed-idghaam_mutajanisayn,
-[data-theme="mono"] .tajweed-idghaam_mutaqaribayn { color: var(--tj-dark-idghaam_mute); }
+[data-theme="emerald"] .tajweed-idghaam_mutajanisayn,
+[data-theme="emerald"] .tajweed-idghaam_mutaqaribayn { color: var(--tj-dark-idghaam_mute); }
 [data-theme="dark"] .tajweed-iqlab,
-[data-theme="mono"] .tajweed-iqlab { color: var(--tj-dark-iqlab); }
+[data-theme="emerald"] .tajweed-iqlab { color: var(--tj-dark-iqlab); }
 [data-theme="dark"] .tajweed-tafkhim,
-[data-theme="mono"] .tajweed-tafkhim { color: var(--tj-dark-tafkhim); }
+[data-theme="emerald"] .tajweed-tafkhim { color: var(--tj-dark-tafkhim); }
 [data-theme="dark"] .tajweed-ham_wasl,
 [data-theme="dark"] .tajweed-laam_shamsiyah,
 [data-theme="dark"] .tajweed-silent,
-[data-theme="mono"] .tajweed-ham_wasl,
-[data-theme="mono"] .tajweed-laam_shamsiyah,
-[data-theme="mono"] .tajweed-silent { color: var(--tajweed-silent); }
+[data-theme="emerald"] .tajweed-ham_wasl,
+[data-theme="emerald"] .tajweed-laam_shamsiyah,
+[data-theme="emerald"] .tajweed-silent { color: var(--tajweed-silent); }
 
 [data-theme="dark"] span[class*="tajweed-"],
-[data-theme="mono"] span[class*="tajweed-"] {
+[data-theme="emerald"] span[class*="tajweed-"] {
   text-shadow: inherit;
   font-weight: inherit;
 }

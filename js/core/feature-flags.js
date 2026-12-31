@@ -21,7 +21,8 @@
     'dua',
     'hadith',
     'night',
-    'path'
+    'path',
+    'themes'
   ]);
 
   var DRAFT_FLAGS = Object.freeze({
@@ -32,10 +33,13 @@
   // Будущие платные/подписочные возможности (никогда не включают религиозное ядро).
   var PAID_FEATURES = Object.freeze([
     'pro_cloud_sync',
-    'pro_themes',
+    'pro_hifz',
+    'pro_planner',
+    'pro_academy_basic',
+    'pro_diary',
+    'pro_custom_audio_packs',
     'pro_voice_coaching',
-    'pro_advanced_analytics',
-    'pro_custom_audio_packs'
+    'pro_advanced_analytics'
   ]);
 
   function isDraftEnabled(key) {

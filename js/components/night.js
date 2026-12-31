@@ -272,7 +272,7 @@ function openNight(idx, showOpts) {
         ? ((typeof buildAyahTranscriptionDisclosureHtml === 'function')
             ? buildAyahTranscriptionDisclosureHtml(a.tr)
             : ('<details class="ayah-tr-disclosure">' +
-                '<summary class="ayah-tr-summary" onclick="return (typeof toggleAyahTrDisclosure===\'function\')?toggleAyahTrDisclosure(this,event):true" aria-expanded="false">' +
+                '<summary class="ayah-tr-summary" data-click=\'[["toggleAyahTrDisclosure",{"$":"el"},{"$":"event"}]]\' aria-expanded="false">' +
                   '<span class="ayah-tr-arrow" aria-hidden="true"></span>' +
                   '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-eye"/></svg>' +
                   '<span class="ayah-tr-label">Транскрипция</span>' +

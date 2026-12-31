@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network blob: data:; connect-src 'self' https://textdb.dev https://api.alquran.cloud https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://www.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://knowledgeable-vehicle-4lhpf.firebaseapp.com; worker-src 'self'; manifest-src 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network blob: data:; connect-src 'self' https://api.alquran.cloud https://everyayah.com https://mirrors.quranicaudio.com https://cdn.islamic.network https://cloud.umami.is https://api-gateway.umami.dev https://gateway.umami.is https://analytics.umami.is https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://www.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://knowledgeable-vehicle-4lhpf.firebaseapp.com; worker-src 'self'; manifest-src 'self';">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -38,8 +38,8 @@
 <link rel="preload" href="./assets/fonts/uthmanic-hafs-v18.woff2" as="font" type="font/woff2" crossorigin>
 
 <script>
-  window.IQRA_VERSION = 'v499';
-  window.IQRA_BUILD_HASH = '53ac490e2294';
+  window.IQRA_VERSION = 'v543';
+  window.IQRA_BUILD_HASH = '2999490ca4f3';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -55,14 +55,17 @@
         if (d && d.settings && d.settings.theme) theme = d.settings.theme;
       } catch(e) {}
     }
-    if (theme === 'night') theme = 'dark';
+    if (theme === 'night' || theme === 'mono' || theme === 'plus-oled') theme = 'dark';
+    else if (theme === 'plus-emerald') theme = 'emerald';
+    else if (theme === 'sepia' || theme === 'plus-parchment' || theme === 'eink') theme = 'light';
     if (theme === 'auto') {
       theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     }
+    if (theme !== 'light' && theme !== 'dark' && theme !== 'emerald') theme = 'light';
     document.documentElement.setAttribute('data-theme', theme);
-    var tc = theme === 'mono' ? '#0B0B0B' : (theme === 'dark' ? '#050505' : (theme === 'sepia' ? '#F4ECD8' : (theme === 'eink' ? '#FFFFFF' : '#F7F5EF')));
+    var tc = theme === 'emerald' ? '#06130F' : (theme === 'dark' ? '#050505' : '#F7F5EF');
     document.documentElement.style.backgroundColor = tc;
-    document.documentElement.style.colorScheme = (theme === 'dark' || theme === 'mono') ? 'dark' : 'light';
+    document.documentElement.style.colorScheme = (theme === 'dark' || theme === 'emerald') ? 'dark' : 'light';
     var mTc = document.querySelector('meta[name="theme-color"]');
     if (mTc) mTc.setAttribute('content', tc);
     var arFont = 'uthmanic';
@@ -187,6 +190,7 @@
 <link rel="stylesheet" href="./css/layout.css">
 <link rel="stylesheet" href="./css/tajweed.css">
 <link rel="stylesheet" href="./css/polish.css">
+<link rel="stylesheet" href="./css/iqra-plus.css">
 </head>
 <body>
 <div class="ios-status-bar-guard" aria-hidden="true"></div>
@@ -259,6 +263,7 @@
       <div class="dash-hijri-gold" id="dash-hijri-header"></div>
     </div>
     <div id="dash-continue-block"></div>
+    <div id="dash-khatm-slot" hidden></div>
     <div id="dash-return-slot" hidden></div>
     <div id="dash-today-slot" hidden></div>
     <div id="dash-habit-suggest-slot" hidden></div>
@@ -268,7 +273,7 @@
       <span class="dcc-title">Что тревожит вашу душу?</span>
       <span class="dcc-sub">Найдите ответ в Коране и Сунне</span>
     </button>
-    <div class="dash-quote" id="dash-quote" role="button" tabindex="0" data-click='[["dashQuoteTap"]]'></div>
+    <div class="dash-quote" id="dash-quote" role="button" tabindex="0" aria-label="Цитата и переход к материалу" data-click='[["dashQuoteTap"]]'></div>
     <div class="dash-grid-2x2">
       <button type="button" class="dash-grid-item" data-click='[["goNightList"]]'>
         <svg class="ico dgi-icon"><use href="#i-moon"/></svg>
@@ -631,8 +636,7 @@
       <button type="button" class="filter-chip" data-sg-jump="tasbih" data-click='[["jumpToSettingsGroup","tasbih"]]'>Тасбих</button>
       <button type="button" class="filter-chip" data-sg-jump="reminders" data-click='[["jumpToSettingsGroup","reminders"]]'>Напоминания</button>
       <button type="button" class="filter-chip" data-sg-jump="backup" data-click='[["jumpToSettingsGroup","backup"]]'>Копии</button>
-      <button type="button" class="filter-chip" data-sg-jump="home" data-click='[["jumpToSettingsGroup","home"]]'>Главная</button>
-      <button type="button" class="filter-chip" data-sg-jump="help" data-click='[["jumpToSettingsGroup","help"]]'>Помощь</button>
+      <button type="button" class="filter-chip" data-sg-jump="help" data-click='[["jumpToSettingsGroup","help"]]'>Помощь и Икра+</button>
     </div>
 
     <div class="settings-group" data-sg-key="look">
@@ -644,11 +648,9 @@
         </div>
         <div class="seg" id="theme-seg" role="group" aria-label="Выбор темы оформления">
           <button type="button" data-theme-opt="light" data-click='[["setTheme","light"]]'>Светлая</button>
-          <button type="button" data-theme-opt="sepia" data-click='[["setTheme","sepia"]]'>Бумага</button>
           <button type="button" data-theme-opt="dark" data-click='[["setTheme","dark"]]'>Тёмная</button>
           <button type="button" data-theme-opt="auto" data-click='[["setTheme","auto"]]'>Как в системе</button>
-          <button type="button" data-theme-opt="mono" data-click='[["setTheme","mono"]]'>Чёрно-белая</button>
-          <button type="button" data-theme-opt="eink" data-click='[["setTheme","eink"]]'>E-Ink (бумага)</button>
+          <button type="button" data-theme-opt="emerald" data-click='[["setTheme","emerald"]]'>Изумруд</button>
         </div>
       </div>
       <div class="setting-row setting-col">
@@ -731,29 +733,7 @@
     </div>
 
     <div class="settings-group" data-sg-key="reminders">
-      <div class="sg-title">Намаз и напоминания</div>
-      <div class="setting-row setting-col" data-draft="prayer-times" hidden>
-        <label class="lbl" for="prayer-city-select">Город для времени намаза</label>
-        <select id="prayer-city-select" class="prayer-select" data-change='[["setPrayerCityPreset",{"$":"value"}]]'></select>
-        <div class="settings-sub-actions">
-          <button type="button" class="btn secondary btn-inline settings-inline-btn" id="open-prayer-times-btn" hidden data-click='[["openPrayerTimesModal"]]'>Расписание на сегодня</button>
-        </div>
-      </div>
-      <div class="setting-row setting-col" data-draft="prayer-times" hidden>
-        <label class="lbl" for="prayer-method-select">Метод расчёта времени молитвы</label>
-        <select id="prayer-method-select" class="prayer-select" data-change='[["setPrayerPref","method",{"$":"value"}]]'></select>
-      </div>
-      <div class="setting-row setting-col" data-draft="prayer-times" hidden>
-        <label class="lbl" for="prayer-madhhab-select">Мазхаб для времени Аср</label>
-        <select id="prayer-madhhab-select" class="prayer-select" data-change='[["setPrayerPref","asrMadhhab",{"$":"value"}]]'></select>
-      </div>
-      <div class="setting-row" data-draft="prayer-times" hidden>
-        <div>
-          <div class="lbl">Напоминания о времени намаза</div>
-          <div class="sub">Напоминание за 10 минут до начала времени</div>
-        </div>
-        <label class="toggle"><input type="checkbox" role="switch" aria-label="Напоминания о времени намаза" id="opt-ret-prayer-notify" data-change='[["setRetentionPref","prayerNotify",{"$":"checked"}]]'><span class="slider"></span></label>
-      </div>
+      <div class="sg-title">Напоминания и календарь</div>
       <div class="setting-row">
         <div>
           <div class="lbl">Тихая карточка на главной</div>
@@ -895,37 +875,39 @@
 
     <div class="settings-group" data-sg-key="backup">
       <div class="sg-title">Данные и копии</div>
+      <div class="backup-freshness-box" id="backup-freshness-box" role="status" aria-live="polite">
+        <div class="bfb-title" id="backup-freshness-title">Локальная копия ещё не сохранялась</div>
+        <div class="bfb-sub" id="backup-freshness-sub">Сохраните файл, чтобы перенести закладки, заметки и историю на другой телефон.</div>
+      </div>
+      <div class="storage-health-box" id="storage-health-box" hidden>
+        <div class="shb-copy">
+          <div class="shb-title" id="storage-health-title">Проверка хранилища устройства…</div>
+          <div class="shb-sub" id="storage-health-sub"></div>
+        </div>
+        <button type="button" class="btn secondary btn-inline" id="storage-persist-btn" hidden data-click='[["requestPersistentStorageUI"]]'>Закрепить</button>
+      </div>
       <div class="settings-data-actions">
         <div id="settings-corrupted-recovery-slot"></div>
-        <button type="button" class="btn secondary" data-click='[["exportData"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg>Сохранить в файл</button>
-        <button type="button" class="btn secondary" data-click='[["exportCSV"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg>Экспорт статистики (CSV)</button>
-        <button type="button" class="btn secondary" data-click='[["@click","import-file"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"/></svg>Загрузить из файла</button>
+        <button type="button" class="btn primary" data-click='[["exportData"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg>Сохранить копию (JSON)</button>
+        <button type="button" class="btn secondary" data-click='[["@click","import-file"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"/></svg>Восстановить из файла</button>
         <input type="file" id="import-file" accept="application/json" hidden data-change='[["importData",{"$":"event"}]]'>
         <button type="button" class="btn secondary" id="settings-e2ee-backup-btn" data-click='[["openEncryptedBackupModal"]]' data-testid="settings-e2ee-backup-btn"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-shield"/></svg>Зашифрованная копия (E2EE)</button>
         <input type="file" id="e2ee-import-file" accept="application/json,.json" hidden data-change='[["importEncryptedBackupFile",{"$":"event"}]]'>
+        <button type="button" class="btn secondary" id="settings-cloud-sync-btn" data-click='[["openIqraPlusModal","sync"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"/></svg>Облачная синхронизация (Икра+)</button>
+        <button type="button" class="btn secondary" data-click='[["exportCSV"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg>Экспорт статистики (CSV)</button>
         <button type="button" class="btn danger" data-click='[["resetAll"]]'>Сбросить всё</button>
-      </div>
-      <div class="cloud-vault-box">
-        <div class="cloud-vault-warning"><strong>Файловая копия надёжнее.</strong> Облачный сейф использует сторонний сервис textdb.dev без сквозного шифрования; для важных данных сохраняйте локальный файл (JSON).</div>
-        <p class="cloud-vault-desc">Добровольное резервное копирование. Снимок прогресса (тасбих, закладки, настройки) передаётся по запросу на внешний сервис textdb.dev под случайным ключом без дополнительного шифрования. Требуется подтверждение.</p>
-        <div class="cloud-vault-actions">
-          <button type="button" class="btn secondary" id="cloud-vault-save-btn" data-click='[["saveToCloudVault"]]'>Сохранить в облако</button>
-          <button type="button" class="btn secondary" id="cloud-vault-new-btn" data-click='[["createNewCloudVault"]]'>Новый код</button>
-          <button type="button" class="btn secondary" id="cloud-vault-clear-btn" data-click='[["clearCloudVaultCode"]]'>Отвязать код</button>
-        </div>
-        <div class="cloud-vault-row">
-          <input type="text" id="cloud-vault-code-input" class="cloud-vault-input" aria-label="Код облачного сейфа или sync-код" placeholder="Код сейфа или sync-код" autocomplete="off" spellcheck="false">
-          <div class="cloud-vault-row-btns">
-            <button type="button" class="btn secondary btn-inline cloud-vault-load-btn" id="cloud-vault-load-btn" data-click='[["restoreFromCloudVault"]]'>Загрузить</button>
-            <button type="button" class="btn secondary btn-inline cloud-vault-copy-btn" id="cloud-vault-copy-btn" title="Копировать код" aria-label="Копировать код сейфа" data-click='[["copyCloudVaultCode"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-copy"/></svg></button>
-          </div>
-        </div>
-        <div id="cloud-vault-status" class="cloud-vault-status" role="status" aria-live="polite"></div>
       </div>
     </div>
 
-    <div class="settings-group" data-sg-key="home">
-      <div class="sg-title">Главная и ярлыки</div>
+    <div class="settings-group" data-sg-key="help">
+      <div class="sg-title">Помощь, ярлыки и Икра+</div>
+      <div class="setting-row">
+        <div>
+          <div class="lbl">Кабинет «Икра+»</div>
+          <div class="sub">Облачная синхронизация, Хифз-тренер, Када, Сунна-посты, курс чтения, духовный дневник и офлайн-джузы</div>
+        </div>
+        <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-iqra-plus-btn" data-click='[["openIqraPlusModal"]]'>Открыть</button>
+      </div>
       <div class="setting-row">
         <div>
           <div class="lbl">Карточки и ярлыки</div>
@@ -940,10 +922,6 @@
         </div>
         <button type="button" class="btn secondary btn-inline settings-share-btn" id="settings-share-app-btn" data-click='[["openShareAppModal"]]'><svg class="ico ico-sm" aria-hidden="true"><use href="#i-share"/></svg><span>Поделиться</span></button>
       </div>
-    </div>
-
-    <div class="settings-group" data-sg-key="help">
-      <div class="sg-title">Помощь и доверие</div>
       <div class="setting-row">
         <div>
           <div class="lbl">Экскурсия по Икра</div>
@@ -1080,6 +1058,8 @@
   </div>
 </div>
 
+<div id="global-mini-audio-bar" class="global-mini-audio-bar" hidden></div>
+
 <div class="nav" id="nav">
   <button class="active" data-tab="dashboard" data-click='[["switchTab","dashboard"]]' aria-label="Главная">
     <svg class="ico"><use href="#i-home"/></svg>
@@ -1172,10 +1152,9 @@
       <p class="ob-text">Можно изменить в любой момент в настройках.</p>
       <div class="ob-options">
         <button class="ob-option" data-ob-theme="light" data-click='[["setOnboardingTheme","light"]]'>Светлая</button>
-        <button class="ob-option" data-ob-theme="sepia" data-click='[["setOnboardingTheme","sepia"]]'>Бумага</button>
         <button class="ob-option" data-ob-theme="dark" data-click='[["setOnboardingTheme","dark"]]'>Тёмная</button>
         <button class="ob-option" data-ob-theme="auto" data-click='[["setOnboardingTheme","auto"]]'>Как в системе</button>
-        <button class="ob-option" data-ob-theme="mono" data-click='[["setOnboardingTheme","mono"]]'>Чёрно-белая</button>
+        <button class="ob-option" data-ob-theme="emerald" data-click='[["setOnboardingTheme","emerald"]]'>Изумруд</button>
       </div>
     </div>
     <div class="ob-slide" data-slide="3">
@@ -1221,6 +1200,17 @@
     <button class="btn secondary" data-click='[["@removeClass","debug-overlay","active"]]'>Закрыть</button>
   </div>
 </div>
+<aside class="sw-update-banner" id="sw-update-banner" role="status" aria-live="polite" hidden>
+  <div class="swub-copy">
+    <strong class="swub-title">Доступно обновление</strong>
+    <span class="swub-sub">Ваша позиция чтения сохранится</span>
+  </div>
+  <div class="swub-actions">
+    <button type="button" class="btn primary btn-inline" data-click='[["applyPendingSwUpdate"]]'>Обновить</button>
+    <button type="button" class="btn secondary btn-inline" data-click='[["openWhatsNewModal"]]'>Что нового</button>
+    <button type="button" class="icon-btn ghost" data-click='[["dismissSwUpdateBanner"]]' aria-label="Скрыть уведомление"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+  </div>
+</aside>
 <aside class="soft-dhikr-banner" id="soft-dhikr-banner" role="status" aria-live="polite" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1256,6 +1246,7 @@
 <script src="./js/components/night.js"></script>
 <script src="./js/components/memorize.js"></script>
 <script src="./js/components/progress.js"></script>
+<script src="./js/components/settings-backup.js"></script>
 <script src="./js/components/settings.js"></script>
 <script src="./js/graph-engine.js"></script>
 <script src="./js/components/path.js"></script>

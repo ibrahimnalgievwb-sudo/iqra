@@ -29,6 +29,9 @@
 
   var _audioEl = null;
   var _pauseTimer = null;
+  var _sleepTimer = null;
+  var _sleepTick = null;
+  var _sleepEndsAt = 0;
   var _suppressPauseUntil = 0;
   var _lastPlayedKey = '';
   var _lastScrolledKey = '';
@@ -44,6 +47,7 @@
     loading: false,
     loopMode: 'off', // 'off' | 'ayah' | 'surah' | 'range'
     pauseSec: 0, // 0 | 3 | 5
+    sleepMode: 0, // 0 | 15 | 30 | 45 | -1 (end of surah)
     rangeStart: 0,
     rangeEnd: 0,
     rangeRepeat: 3, // 3 | 5 | 0 (infinite)
@@ -62,6 +66,38 @@
   }
   function _clearPauseTimer() {
     if (_pauseTimer) { clearTimeout(_pauseTimer); _pauseTimer = null; }
+  }
+  function _clearSleepTimer() {
+    if (_sleepTimer) { clearTimeout(_sleepTimer); _sleepTimer = null; }
+    if (_sleepTick) { clearInterval(_sleepTick); _sleepTick = null; }
+    _sleepEndsAt = 0;
+    _state.sleepMode = 0;
+  }
+  function _sleepLabelShort() {
+    if (_state.sleepMode === -1) return 'Сон · конец суры';
+    if (_state.sleepMode > 0 && _sleepEndsAt > 0) {
+      var remMin = Math.max(1, Math.ceil((_sleepEndsAt - Date.now()) / 60000));
+      return 'Сон · ' + remMin + ' мин';
+    }
+    return '';
+  }
+  function _fireSleepTimerStop() {
+    _clearSleepTimer();
+    _clearPauseTimer();
+    if (_audioEl) {
+      try { _audioEl.pause(); } catch (e) {}
+    }
+    _state.playing = false;
+    _state.loading = false;
+    _syncAudioWakeLock(false);
+    _syncMediaSession();
+    _renderUI();
+    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') {
+      IqraPlatform.haptic('success');
+    }
+    if (typeof showMarkToast === 'function') {
+      showMarkToast('Таймер сна: чтение остановлено', 3500);
+    }
   }
 
   function _esc(s) {
@@ -356,14 +392,16 @@
     if (typeof document === 'undefined') return;
     var hlOn = _isHighlightEnabled();
     var host = document.getElementById('read-ayahs-host');
+    var activeVk = (_state.surahNumber && _state.ayahIdx >= 0) ? (_state.surahNumber + ':' + (_state.ayahIdx + 1)) : '';
     if (host) {
       host.querySelectorAll('.read-ayah.is-playing').forEach(function (n) {
         n.classList.remove('is-playing');
       });
       if (!hlOn || !_state.quranId) {
         _restoreArabicSegments(host);
-      } else if (typeof activeReadId !== 'undefined' && activeReadId === _state.quranId) {
-        var el = document.getElementById('ayah-' + _state.ayahIdx);
+      } else if (typeof activeReadId !== 'undefined' && (activeReadId === _state.quranId || String(activeReadId || '').indexOf('mushaf:') === 0)) {
+        var el = (activeReadId === _state.quranId) ? document.getElementById('ayah-' + _state.ayahIdx) : null;
+        if (!el && activeVk) el = host.querySelector('.read-ayah[data-verse-key="' + activeVk + '"]');
         host.querySelectorAll('.read-ayah-ar[data-audio-seg-orig]').forEach(function (ar) {
           if (!el || !el.contains(ar)) {
             ar.textContent = ar.getAttribute('data-audio-seg-orig');
@@ -394,10 +432,20 @@
     if (hlOn && _state.playing && _audioEl) _syncSegmentHighlight(_audioEl);
     var barActive = !!(_state.quranId && (_state.playing || _state.loading || _state.error));
     var readBtn = document.getElementById('read-audio-btn');
+    var isCur = !!(_state.quranId && typeof activeReadId !== 'undefined' && activeReadId === _state.quranId && barActive);
     if (readBtn) {
-      var isCur = _state.quranId && typeof activeReadId !== 'undefined' && activeReadId === _state.quranId && barActive;
-      readBtn.classList.toggle('active', !!isCur);
+      readBtn.classList.toggle('active', isCur);
       readBtn.setAttribute('aria-pressed', isCur ? 'true' : 'false');
+    }
+    var ctaBtn = document.getElementById('read-listen-cta');
+    if (ctaBtn) {
+      var ctaPlaying = !!(isCur && _state.playing);
+      ctaBtn.classList.toggle('is-playing', ctaPlaying);
+      ctaBtn.setAttribute('aria-pressed', ctaPlaying ? 'true' : 'false');
+      var ctaLbl = ctaBtn.querySelector('.rlc-label');
+      if (ctaLbl) ctaLbl.textContent = ctaPlaying ? 'Пауза' : 'Слушать суру';
+      var ctaUse = ctaBtn.querySelector('use');
+      if (ctaUse) ctaUse.setAttribute('href', ctaPlaying ? '#i-pause' : '#i-play');
     }
   }
 
@@ -410,6 +458,37 @@
     return 'Без повтора';
   }
 
+  function _renderMiniAudioBar(showMini) {
+    var mini = document.getElementById('global-mini-audio-bar');
+    if (!mini) return;
+    if (!showMini || !_state.quranId) {
+      mini.hidden = true;
+      mini.innerHTML = '';
+      if (document.body) document.body.classList.remove('has-mini-audio-bar');
+      return;
+    }
+    mini.hidden = false;
+    if (document.body) document.body.classList.add('has-mini-audio-bar');
+    var playIcon = _state.playing ? '#i-pause' : '#i-play';
+    var playLabel = _state.playing ? 'Пауза' : 'Воспроизвести';
+    var rec = _getReciterObj();
+    var sleepTag = _sleepLabelShort();
+    var miniSub = _state.loading ? 'Загрузка…' : (rec.name + (sleepTag ? (' · ' + sleepTag) : ''));
+    mini.innerHTML =
+      '<div class="gma-row">' +
+        '<button type="button" class="gma-btn gma-play" data-click=\'[["toggleAudioPlayPause"]]\' aria-label="' + playLabel + '">' +
+          '<svg class="ico ico-sm"><use href="' + playIcon + '"/></svg>' +
+        '</button>' +
+        '<button type="button" class="gma-meta" data-click=\'[["openReaderFromMiniAudio"]]\'>' +
+          '<span class="gma-title">' + _esc(_state.surahTitle) + ' · аят ' + (_state.ayahIdx + 1) + '/' + _state.totalAyahs + '</span>' +
+          '<span class="gma-sub">' + _esc(miniSub) + '</span>' +
+        '</button>' +
+        '<button type="button" class="gma-btn gma-close" data-click=\'[["stopAudioPlayer"]]\' aria-label="Остановить и закрыть">' +
+          '<svg class="ico ico-sm"><use href="#i-x"/></svg>' +
+        '</button>' +
+      '</div>';
+  }
+
   function _renderUI() {
     _highlightActiveAyah();
     if (typeof document === 'undefined') return;
@@ -417,8 +496,11 @@
     if (!bar) return;
 
     var readMode = document.getElementById('read-mode');
-    var inCurrentReader = !!(readMode && readMode.classList.contains('active') &&
-      _state.quranId && typeof activeReadId !== 'undefined' && activeReadId === _state.quranId);
+    var isReaderOpen = !!(readMode && readMode.classList.contains('active'));
+    var isMushafOpen = typeof activeReadId === 'string' && activeReadId.indexOf('mushaf:') === 0;
+    var inCurrentReader = !!(isReaderOpen && _state.quranId && (isMushafOpen || (typeof activeReadId !== 'undefined' && activeReadId === _state.quranId)));
+
+    _renderMiniAudioBar(!!(_state.quranId && !isReaderOpen));
 
     if (!_state.quranId || !inCurrentReader) {
       bar.hidden = true;
@@ -434,10 +516,11 @@
     var playLabel = _state.playing ? 'Пауза' : 'Воспроизвести';
     var rec = _getReciterObj();
     var pauseTag = _state.pauseSec > 0 ? (' · пауза ' + _state.pauseSec + ' с') : '';
+    var sleepTag = _sleepLabelShort();
     var hlOn = _isHighlightEnabled();
     var subText = _state.error
       ? 'Нет сети · нажмите чтобы повторить'
-      : (_state.loading ? 'Загрузка аята…' : (rec.name + ' · ' + _loopLabel() + pauseTag));
+      : (_state.loading ? 'Загрузка аята…' : (rec.name + ' · ' + _loopLabel() + pauseTag + (sleepTag ? (' · ' + sleepTag) : '')));
 
     var ratio = (_audioEl && isFinite(_audioEl.duration) && _audioEl.duration > 0)
       ? Math.max(0, Math.min(1, (_audioEl.currentTime || 0) / _audioEl.duration))
@@ -467,8 +550,12 @@
           '</button>' +
         '</div>' +
         '<div class="rab-utils">' +
+          '<button type="button" class="rab-btn rab-ab-btn' + (_state.loopMode === 'range' ? ' active' : '') + '" data-click=\'[["openAudioRangeShortcut"]]\' aria-label="Повтор диапазона A-B" aria-pressed="' + (_state.loopMode === 'range' ? 'true' : 'false') + '" title="Повтор диапазона A–B">A–B</button>' +
           '<button type="button" class="rab-btn rab-hl-btn' + (hlOn ? ' active' : '') + '" data-click=\'[["toggleAudioHighlight"]]\' aria-label="Подсветка текущего аята" aria-pressed="' + (hlOn ? 'true' : 'false') + '" title="' + (hlOn ? 'Подсветка аята включена' : 'Подсветка аята выключена') + '">' +
             '<svg class="ico ico-sm"><use href="#i-eye"/></svg>' +
+          '</button>' +
+          '<button type="button" class="rab-btn rab-scroll-btn' + (_isAutoScrollEnabled() ? ' active' : '') + '" data-click=\'[["toggleAudioAutoScroll"]]\' aria-label="Автопрокрутка к активному аяту" aria-pressed="' + (_isAutoScrollEnabled() ? 'true' : 'false') + '" title="' + (_isAutoScrollEnabled() ? 'Автопрокрутка включена' : 'Автопрокрутка на паузе') + '">' +
+            '<svg class="ico ico-sm"><use href="#i-scroll"/></svg>' +
           '</button>' +
           '<button type="button" class="rab-btn rab-loop' + (_state.loopMode !== 'off' ? ' active' : '') + '" data-click=\'[["cycleAudioLoop"]]\' aria-label="Повтор: ' + _loopLabel() + '" title="' + _loopLabel() + '">' +
             '<svg class="ico ico-sm"><use href="#i-repeat"/></svg>' +
@@ -492,8 +579,28 @@
     }
   }
 
+  function _isAutoScrollEnabled() {
+    if (typeof state === 'undefined' || !state || !state.settings) return true;
+    return state.settings.audioAutoScroll !== false;
+  }
+
+  function toggleAudioAutoScroll() {
+    if (typeof state === 'undefined' || !state) return false;
+    if (!state.settings) state.settings = {};
+    state.settings.audioAutoScroll = !_isAutoScrollEnabled();
+    if (typeof save === 'function') save();
+    if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') IqraPlatform.haptic('selection');
+    _renderUI();
+    if (document.getElementById('audio-opts-sheet')) openAudioOptionsSheet();
+    if (typeof showMarkToast === 'function') {
+      showMarkToast(state.settings.audioAutoScroll ? 'Автопрокрутка к аяту включена' : 'Автопрокрутка на паузе — можно листать свободно');
+    }
+    return state.settings.audioAutoScroll;
+  }
+
   async function _ensureAyahVisibleInReader(idx) {
     if (typeof document === 'undefined' || !_isHighlightEnabled()) return;
+    if (!_isAutoScrollEnabled()) return;
     if (typeof _readRenderState !== 'undefined' && _readRenderState &&
         _readRenderState.id === _state.quranId &&
         idx >= _readRenderState.renderedCount &&
@@ -609,6 +716,10 @@
       _scheduleNextAyah(_state.ayahIdx + 1);
       return;
     }
+    if (_state.sleepMode === -1) {
+      _fireSleepTimerStop();
+      return;
+    }
     if (_state.loopMode === 'surah') {
       _scheduleNextAyah(0);
       return;
@@ -721,6 +832,28 @@
     if (document.getElementById('audio-opts-sheet')) openAudioOptionsSheet();
   }
 
+  function setAudioSleepTimer(mode) {
+    var v = Number(mode);
+    if ([0, 15, 30, 45, -1].indexOf(v) === -1) v = 0;
+    _clearSleepTimer();
+    _state.sleepMode = v;
+    if (v > 0) {
+      _sleepEndsAt = Date.now() + v * 60000;
+      _sleepTimer = setTimeout(_fireSleepTimerStop, v * 60000);
+      _sleepTick = setInterval(function () {
+        if (!_sleepEndsAt) return;
+        _renderUI();
+      }, 30000);
+      if (typeof showMarkToast === 'function') showMarkToast('Таймер сна: ' + v + ' мин');
+    } else if (v === -1) {
+      if (typeof showMarkToast === 'function') showMarkToast('Таймер сна: до конца суры');
+    } else {
+      if (typeof showMarkToast === 'function') showMarkToast('Таймер сна выключен');
+    }
+    _renderUI();
+    if (document.getElementById('audio-opts-sheet')) openAudioOptionsSheet();
+  }
+
   function applyAudioRangeLoop() {
     var aEl = document.getElementById('aud-range-a');
     var bEl = document.getElementById('aud-range-b');
@@ -808,13 +941,31 @@
       var act = _state.pauseSec === sec ? ' active' : '';
       return '<button type="button" class="filter-chip' + act + '" data-click=\'' + JSON.stringify([['setAudioPauseSec', sec]]) + '\'>' + (sec === 0 ? 'Без паузы' : (sec + ' с')) + '</button>';
     }).join('');
+    var sleepModes = [
+      { id: 0, label: 'Выкл' },
+      { id: 15, label: '15 мин' },
+      { id: 30, label: '30 мин' },
+      { id: 45, label: '45 мин' },
+      { id: -1, label: 'Конец суры' }
+    ];
+    var sleepBtns = sleepModes.map(function (sm) {
+      var act = _state.sleepMode === sm.id ? ' active' : '';
+      return '<button type="button" class="filter-chip' + act + '" data-click=\'' + JSON.stringify([['setAudioSleepTimer', sm.id]]) + '\'>' + sm.label + '</button>';
+    }).join('');
+    var sleepHint = _sleepLabelShort().replace(/^Сон · /, '');
     var html =
       '<div id="audio-opts-sheet" class="aud-opts">' +
         '<div class="modal-h"><h3>Настройки аудио</h3><button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>' +
         '<div class="aud-opt-label">Чтец (скорость строго 1.0× для чистоты таджвида)</div>' +
         '<div class="aud-opt-list">' + recHtml + '</div>' +
+        '<div class="aud-opt-label">Таймер сна' + (sleepHint ? (' · ' + _esc(sleepHint)) : '') + '</div>' +
+        '<div class="aud-opt-chips">' + sleepBtns + '</div>' +
         '<div class="aud-opt-label">Пауза после аята (для повторения вслух)</div>' +
         '<div class="aud-opt-chips">' + pauseBtns + '</div>' +
+        '<div class="aud-opt-label">Следование за чтецом</div>' +
+        '<div class="aud-opt-chips">' +
+          '<button type="button" class="filter-chip' + (_isAutoScrollEnabled() ? ' active' : '') + '" aria-pressed="' + (_isAutoScrollEnabled() ? 'true' : 'false') + '" data-click=\'[["toggleAudioAutoScroll"]]\'>' + (_isAutoScrollEnabled() ? 'Автопрокрутка: вкл' : 'Автопрокрутка: пауза') + '</button>' +
+        '</div>' +
         '<div class="aud-opt-label">Повтор диапазона A–B</div>' +
         '<div class="aud-range-row">' +
           '<label><span>С</span><input id="aud-range-a" type="number" min="1" max="' + maxA + '" value="' + rA + '"></label>' +
@@ -837,6 +988,7 @@
 
   function stopAudioPlayer() {
     _clearPauseTimer();
+    _clearSleepTimer();
     _stopProgressRaf();
     _suppressPauseUntil = Date.now() + 200;
     _lastPlayedKey = '';
@@ -864,6 +1016,26 @@
     _renderUI();
   }
 
+  function openAudioRangeShortcut() {
+    openAudioOptionsSheet();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () {
+        var inp = document.getElementById('aud-range-a');
+        if (inp) {
+          try { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+          try { inp.focus(); inp.select(); } catch (e) {}
+        }
+      });
+    }
+  }
+
+  function openReaderFromMiniAudio() {
+    if (!_state.quranId) return;
+    if (typeof openRead === 'function') {
+      openRead(_state.quranId, _state.ayahIdx || 0);
+    }
+  }
+
   if (root) {
     root.playSurahAudio = playSurahAudio;
     root.playAyahAudio = playAyahAudio;
@@ -873,13 +1045,17 @@
     root.prevAudioAyah = prevAudioAyah;
     root.nextAudioAyah = nextAudioAyah;
     root.openAudioOptionsSheet = openAudioOptionsSheet;
+    root.openAudioRangeShortcut = openAudioRangeShortcut;
+    root.openReaderFromMiniAudio = openReaderFromMiniAudio;
     root.setAudioReciter = setAudioReciter;
     root.setAudioPauseSec = setAudioPauseSec;
+    root.setAudioSleepTimer = setAudioSleepTimer;
     root.applyAudioRangeLoop = applyAudioRangeLoop;
     root.clearAudioRangeLoop = clearAudioRangeLoop;
     root.cacheCurrentSurahAudio = cacheCurrentSurahAudio;
     root.clearSurahAudioCache = clearSurahAudioCache;
     root.toggleAudioHighlight = toggleAudioHighlight;
+    root.toggleAudioAutoScroll = toggleAudioAutoScroll;
   }
 
   return {
@@ -896,13 +1072,17 @@
     prevAudioAyah: prevAudioAyah,
     nextAudioAyah: nextAudioAyah,
     openAudioOptionsSheet: openAudioOptionsSheet,
+    openAudioRangeShortcut: openAudioRangeShortcut,
+    openReaderFromMiniAudio: openReaderFromMiniAudio,
     setAudioReciter: setAudioReciter,
     setAudioPauseSec: setAudioPauseSec,
+    setAudioSleepTimer: setAudioSleepTimer,
     applyAudioRangeLoop: applyAudioRangeLoop,
     clearAudioRangeLoop: clearAudioRangeLoop,
     cacheCurrentSurahAudio: cacheCurrentSurahAudio,
     clearSurahAudioCache: clearSurahAudioCache,
     toggleAudioHighlight: toggleAudioHighlight,
+    toggleAudioAutoScroll: toggleAudioAutoScroll,
     setAyahTimestamps: setAyahTimestamps,
     syncReaderBar: syncReaderBar,
     getState: getState

@@ -20,9 +20,7 @@ function _linkifyAyahCitations(text) {
     var s = parseInt(sStr, 10);
     var a = parseInt(aStr, 10);
     if (s < 1 || s > 114 || a < 1 || a > 300) return match;
-    var surahId = 'q' + s;
-    var ayahIdx = a - 1;
-    return '<button type="button" class="tafsir-ayah-link" onclick="event.stopPropagation();if(typeof navigateToAyahFromTafsir===\'function\'){navigateToAyahFromTafsir(' + s + ',' + a + ');}else{openQuran(\'' + surahId + '\',' + ayahIdx + ');}" title="Открыть аят ' + s + ':' + a + ' в Коране">' + match + '</button>';
+    return '<button type="button" class="tafsir-ayah-link" data-click="' + escAttr(JSON.stringify(['@stop', ['navigateToAyahFromTafsir', s, a]])) + '" title="Открыть аят ' + s + ':' + a + ' в Коране">' + match + '</button>';
   });
 }
 
@@ -327,7 +325,7 @@ function getSmartTafsirHtml(item, ayahNum, opts) {
     }
     var phPrefix = 'tt_' + ctxPrefix + '_' + Number(surah) + '_' + Number(ayah) + '_';
     return '<details class="tafsir-card tafsir-placeholder" data-anchor="tafsir-' + Number(surah) + '-' + Number(ayah) + '">' +
-      '<summary class="tafsir-summary" aria-expanded="false" onclick="toggleTafsirDisclosure(this,event)">' +
+      '<summary class="tafsir-summary" aria-expanded="false" data-click=\'[["toggleTafsirDisclosure",{"$":"el"},{"$":"event"}]]\'>' +
         '<span class="tafsir-arrow" aria-hidden="true"></span>' +
         '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg>' +
         '<span class="tafsir-summary-label">Тафсир</span>' +
@@ -350,7 +348,7 @@ function getSmartTafsirHtml(item, ayahNum, opts) {
   }
 
   var summaryHtml =
-    '<summary class="tafsir-summary" aria-expanded="false" onclick="toggleTafsirDisclosure(this,event)">' +
+    '<summary class="tafsir-summary" aria-expanded="false" data-click=\'[["toggleTafsirDisclosure",{"$":"el"},{"$":"event"}]]\'>' +
       '<span class="tafsir-arrow" aria-hidden="true"></span>' +
       '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-book"/></svg>' +
       '<span class="tafsir-summary-label">Тафсир</span>' +

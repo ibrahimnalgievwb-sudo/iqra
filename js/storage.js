@@ -63,13 +63,15 @@ function defaultSettings() {
     goalNotify: false,
     badgeNotify: false,
     tajweedMode: false,
+    audioAutoScroll: true,
     analytics: true,
     lastRead: null,
     lastScreen: null,
+    lastScreenContext: null,
     readScrolls: {},
     readAyah: {},
     seenGuides: {},
-    readerPrefs: { showTranscription: true, pageBatch: 40 },
+    readerPrefs: { showTranscription: true, pageBatch: 40, lineSpacing: 'normal' },
     prayerPrefs: { method: 'dum_rf', asrMadhhab: 'shafii', city: '', lat: null, lng: null, timezone: '' },
     syncPrefs: { autoBackupHint: false, lastLocalSyncAt: 0 },
     smartReminders: (typeof IqraSmartReminders !== 'undefined') ? IqraSmartReminders.defaultPrefs() : {
@@ -87,7 +89,7 @@ function defaultSettings() {
     nightChecklist: { date: '', done: [] },
     widgetPrefs: { enabled: ['goal_ring', 'night_check', 'mini_tasbih', 'daily_dhikr'] },
     khatmPlan: { targetDays: 30, currentPage: 1, paused: false, pausedReason: '', pausedAt: 0, completedPages: [] },
-    adabPrefs: { silenceMode: false, preEinkTheme: 'light' },
+    adabPrefs: { silenceMode: false },
     myDhikrPrefs: (typeof IqraPersonalDhikr !== 'undefined')
       ? IqraPersonalDhikr.defaultMyDhikrPrefs()
       : { touched: false, selectedTasbihIds: [], selectedAdhkarIds: [] },
@@ -164,6 +166,10 @@ function serializeCompactState(appState) {
     srsCards: (st.srsCards && typeof st.srsCards === 'object' && !Array.isArray(st.srsCards)) ? st.srsCards : {},
     tadabburNotes: (st.tadabburNotes && typeof st.tadabburNotes === 'object' && !Array.isArray(st.tadabburNotes)) ? st.tadabburNotes : {},
     hifzWeakSpots: (st.hifzWeakSpots && typeof st.hifzWeakSpots === 'object' && !Array.isArray(st.hifzWeakSpots)) ? st.hifzWeakSpots : {},
+    qadaTracker: (st.qadaTracker && typeof st.qadaTracker === 'object' && !Array.isArray(st.qadaTracker)) ? st.qadaTracker : { fastsOwed: 0, fastsDone: 0, updatedAt: 0 },
+    courseProgress: (st.courseProgress && typeof st.courseProgress === 'object' && !Array.isArray(st.courseProgress)) ? st.courseProgress : { completedLessons: [], quizScores: {}, updatedAt: 0 },
+    spiritualDiary: Array.isArray(st.spiritualDiary) ? st.spiritualDiary.slice(0, 200) : [],
+    diaryPinHash: typeof st.diaryPinHash === 'string' ? st.diaryPinHash.slice(0, 140) : '',
     migrations: st.migrations || {},
     updatedAt: Date.now()
   };
@@ -371,6 +377,10 @@ function load() {
       hadiths: cloneData(DEFAULT_HADITHS),
       quranProgress: {},
       quran: hydrateQuranFromProgress({}),
+      qadaTracker: { fastsOwed: 0, fastsDone: 0, updatedAt: 0 },
+      courseProgress: { completedLessons: [], quizScores: {}, updatedAt: 0 },
+      spiritualDiary: [],
+      diaryPinHash: '',
       migrations: {}
     };
   }
@@ -429,6 +439,43 @@ function load() {
   s.srsCards = (s.srsCards && typeof s.srsCards === 'object' && !Array.isArray(s.srsCards)) ? s.srsCards : {};
   s.tadabburNotes = (s.tadabburNotes && typeof s.tadabburNotes === 'object' && !Array.isArray(s.tadabburNotes)) ? s.tadabburNotes : {};
   s.hifzWeakSpots = (s.hifzWeakSpots && typeof s.hifzWeakSpots === 'object' && !Array.isArray(s.hifzWeakSpots)) ? s.hifzWeakSpots : {};
+  var qt = (s.qadaTracker && typeof s.qadaTracker === 'object' && !Array.isArray(s.qadaTracker)) ? s.qadaTracker : {};
+  s.qadaTracker = {
+    fastsOwed: Math.max(0, Math.min(5000, Math.floor(Number(qt.fastsOwed) || 0))),
+    fastsDone: Math.max(0, Math.min(5000, Math.floor(Number(qt.fastsDone) || 0))),
+    updatedAt: (typeof qt.updatedAt === 'number' && isFinite(qt.updatedAt) && qt.updatedAt >= 0) ? Math.floor(qt.updatedAt) : 0
+  };
+  var cp = (s.courseProgress && typeof s.courseProgress === 'object' && !Array.isArray(s.courseProgress)) ? s.courseProgress : {};
+  var cleanLessons = Array.isArray(cp.completedLessons)
+    ? Array.from(new Set(cp.completedLessons.filter(function (x) { return typeof x === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(x); }))).slice(0, 100)
+    : [];
+  var cleanQuiz = {};
+  if (cp.quizScores && typeof cp.quizScores === 'object' && !Array.isArray(cp.quizScores)) {
+    Object.keys(cp.quizScores).slice(0, 100).forEach(function (k) {
+      if (/^[a-zA-Z0-9_-]{1,64}$/.test(k)) {
+        var v = Math.floor(Number(cp.quizScores[k]) || 0);
+        cleanQuiz[k] = Math.max(0, Math.min(100, v));
+      }
+    });
+  }
+  s.courseProgress = {
+    completedLessons: cleanLessons,
+    quizScores: cleanQuiz,
+    updatedAt: (typeof cp.updatedAt === 'number' && isFinite(cp.updatedAt) && cp.updatedAt >= 0) ? Math.floor(cp.updatedAt) : 0
+  };
+  s.spiritualDiary = Array.isArray(s.spiritualDiary)
+    ? s.spiritualDiary.filter(function (d) { return d && typeof d === 'object' && typeof d.id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(d.id); }).slice(0, 200).map(function (d) {
+        return {
+          id: d.id,
+          ts: (typeof d.ts === 'number' && isFinite(d.ts) && d.ts > 0) ? Math.floor(d.ts) : Date.now(),
+          updatedAt: (typeof d.updatedAt === 'number' && isFinite(d.updatedAt) && d.updatedAt >= 0) ? Math.floor(d.updatedAt) : 0,
+          category: (['gratitude', 'reflection', 'dua', 'sabr'].indexOf(d.category) >= 0) ? d.category : 'reflection',
+          title: typeof d.title === 'string' ? d.title.slice(0, 160) : '',
+          text: typeof d.text === 'string' ? d.text.slice(0, 4000) : ''
+        };
+      })
+    : [];
+  s.diaryPinHash = (typeof s.diaryPinHash === 'string' && /^v1:[a-f0-9]{16,64}:[a-f0-9]{64}$/.test(s.diaryPinHash)) ? s.diaryPinHash : '';
 
   // Миграция устаревшего полного массива s.quran -> компактный quranProgress + свежая гидратация из DEFAULT_QURAN
   var extractedProgress = {};

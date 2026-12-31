@@ -130,7 +130,13 @@
   }
 
   function normalizeSearchText(s) {
-    return normalizeArabicText(String(s || '').toLowerCase().replace(/ё/g, 'е'));
+    return normalizeArabicText(
+      String(s || '')
+        .toLowerCase()
+        .replace(/[\u0300-\u036F]/g, '')
+        .replace(/ё/g, 'е')
+        .replace(/['’‘ʻʼ`´\-–—]/g, ' ')
+    );
   }
 
   function defaultParseAyahs(item) {

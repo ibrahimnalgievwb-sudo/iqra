@@ -250,7 +250,7 @@
     if (typeof state === 'undefined' || !state) return null;
     if (!state.settings) state.settings = {};
     if (!state.settings.adabPrefs || typeof state.settings.adabPrefs !== 'object') {
-      state.settings.adabPrefs = { silenceMode: false, preEinkTheme: 'light' };
+      state.settings.adabPrefs = { silenceMode: false };
     }
     return state.settings.adabPrefs;
   }
@@ -400,6 +400,7 @@
     var days = Math.max(7, Math.min(365, parseInt(rawVal, 10) || 30));
     kp.targetDays = days;
     if (typeof save === 'function') save();
+    if (typeof renderDashKhatmWirdCard === 'function') renderDashKhatmWirdCard();
     if (_caches.mushaf) _renderMushafNavModal(_caches.mushaf);
   }
 
@@ -413,6 +414,7 @@
     if (cur < 604) kp.currentPage = cur + 1;
     _vibrate(15);
     if (typeof save === 'function') save();
+    if (typeof renderDashKhatmWirdCard === 'function') renderDashKhatmWirdCard();
     if (_caches.mushaf) _renderMushafNavModal(_caches.mushaf);
   }
 
@@ -421,6 +423,7 @@
     if (!kp) return;
     state.settings.khatmPlan = toggleUdhrState(kp, !kp.paused, 'Уважительная причина (Узр)');
     if (typeof save === 'function') save();
+    if (typeof renderDashKhatmWirdCard === 'function') renderDashKhatmWirdCard();
     if (_caches.mushaf) _renderMushafNavModal(_caches.mushaf);
   }
 
@@ -692,12 +695,6 @@
       silenceBtn.classList.toggle('active', on);
       silenceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
-    var einkBtn = document.getElementById('read-eink-btn');
-    if (einkBtn) {
-      var isEink = !!(typeof state !== 'undefined' && state && state.settings && state.settings.theme === 'eink');
-      einkBtn.classList.toggle('active', isEink);
-      einkBtn.setAttribute('aria-pressed', isEink ? 'true' : 'false');
-    }
   }
 
   function toggleAdabSilence() {
@@ -732,25 +729,12 @@
     _vibrate(15);
   }
 
-  function toggleAdabEink() {
-    if (typeof state === 'undefined' || !state || !state.settings) return;
-    var ap = _ensureAdabPrefs();
-    if (state.settings.theme === 'eink') {
-      var prev = (ap && ap.preEinkTheme) ? ap.preEinkTheme : 'light';
-      if (typeof setTheme === 'function') setTheme(prev);
-    } else {
-      if (ap) ap.preEinkTheme = state.settings.theme || 'light';
-      if (typeof setTheme === 'function') setTheme('eink');
-    }
-    _syncAdabToolbarButtons();
-  }
-
   function openAdabInfoModal() {
     var html = '<div class="x-modal-stack">' +
       '<h2>Адаб при чтении и статус экрана</h2>' +
       '<div class="khatm-card">' +
         '<div><strong>Добровольный адаб, а не фард</strong></div>' +
-        '<div class="x-note-muted">«Тишина», «Шторка экрана» и тема E-Ink помогают не отвлекаться. Это рекомендуемый этикет (адаб), а не обязательное условие.</div>' +
+        '<div class="x-note-muted">«Тишина» и «Шторка экрана» помогают не отвлекаться. Это рекомендуемый этикет (адаб), а не обязательное условие.</div>' +
       '</div>' +
       '<div class="khatm-card">' +
         '<div><strong>Электронный экран и омовение (вуду)</strong></div>' +
@@ -809,7 +793,6 @@
       nextHisnStep: nextHisnStep,
       toggleAdabSilence: toggleAdabSilence,
       toggleAdabCurtain: toggleAdabCurtain,
-      toggleAdabEink: toggleAdabEink,
       openAdabInfoModal: openAdabInfoModal,
       hydrateAdvancedReaderFeatures: hydrateAdvancedReaderFeatures,
       loadAsbabForTafsir: loadAsbabForTafsir,

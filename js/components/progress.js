@@ -22,29 +22,176 @@ function setProgFilter(v) {
   var newInp = document.getElementById('prog-search-input');
   if (newInp && typeof newInp.focus === 'function') { newInp.focus(); try { newInp.setSelectionRange(pos, pos); } catch(e){} }
 }
-function _progMatch(title) {
-  if (!_progFilter) return true;
-  return String(title || '').toLowerCase().indexOf(_progFilter) >= 0;
+var _progNotesOnly = false;
+
+function toggleProgNotesOnly() {
+  _progNotesOnly = !_progNotesOnly;
+  renderProgress();
 }
+window.toggleProgNotesOnly = toggleProgNotesOnly;
+
+function _progMatch(title, extra) {
+  if (!_progFilter) return true;
+  var hay = (String(title || '') + ' ' + String(extra || '')).toLowerCase();
+  if (typeof IqraGraph !== 'undefined' && typeof IqraGraph.normalizeSearchText === 'function') {
+    return IqraGraph.normalizeSearchText(hay).indexOf(IqraGraph.normalizeSearchText(_progFilter)) >= 0;
+  }
+  return hay.indexOf(_progFilter) >= 0;
+}
+
 function clearProgFilter() {
   _progFilter = '';
+  _progNotesOnly = false;
   renderProgress();
   var newInp = document.getElementById('prog-search-input');
   if (newInp && typeof newInp.focus === 'function') newInp.focus();
 }
 window.clearProgFilter = clearProgFilter;
 
-function _progSearchHtml() {
-  return '<div class="prog-search-row"><div class="search-wrap"><input type="text" id="prog-search-input" placeholder="Поиск по списку…" value="' + escAttr(_progFilter) + '" oninput="setProgFilter(this.value)"></div></div>';
+function _collectTadabburEntries() {
+  var out = [];
+  var raw = (state && state.settings && state.settings.tadabburNotes && typeof state.settings.tadabburNotes === 'object')
+    ? state.settings.tadabburNotes
+    : ((state && state.tadabburNotes && typeof state.tadabburNotes === 'object') ? state.tadabburNotes : {});
+  Object.keys(raw).forEach(function (k) {
+    var val = raw[k];
+    var text = (typeof val === 'string') ? val.trim() : ((val && typeof val.text === 'string') ? val.text.trim() : '');
+    if (!text) return;
+    var parts = String(k).split(':');
+    var qId = parts[0] || '';
+    var aIdx = parseInt(parts[1], 10);
+    if (!isFinite(aIdx) || aIdx < 0) aIdx = 0;
+    var qItem = (typeof getQuranById === 'function') ? getQuranById(qId) : null;
+    if (!qItem && /^\d+$/.test(qId) && typeof getQuranById === 'function') {
+      qId = 'q' + qId;
+      qItem = getQuranById(qId);
+    }
+    var title = qItem ? (qItem.title + ' · аят ' + (aIdx + 1)) : ('Заметка · ' + k);
+    out.push({
+      key: k,
+      quranId: qId,
+      ayahIdx: aIdx,
+      title: title,
+      text: text,
+      ts: (val && typeof val.ts === 'number') ? val.ts : 0
+    });
+  });
+  out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  return out;
+}
+
+function _buildNotesExportText(format) {
+  var isMd = format !== 'txt';
+  var lines = [];
+  var today = (typeof todayKey === 'function') ? todayKey() : new Date().toISOString().slice(0, 10);
+  lines.push(isMd ? '# Икра — Закладки и личные заметки' : 'Икра — Закладки и личные заметки');
+  lines.push((isMd ? '_Экспорт от ' : 'Экспорт от ') + today + (isMd ? '_' : ''));
+  lines.push('');
+
+  var notes = _collectTadabburEntries();
+  if (notes.length) {
+    lines.push(isMd ? '## Личные заметки (тадаббур)' : '=== ЛИЧНЫЕ ЗАМЕТКИ (ТАДАББУР) ===');
+    lines.push('');
+    notes.forEach(function (n) {
+      lines.push(isMd ? ('### ' + n.title) : n.title);
+      lines.push(n.text);
+      lines.push('');
+    });
+  }
+
+  var bms = (state && Array.isArray(state.bookmarks)) ? state.bookmarks.slice().reverse() : [];
+  if (bms.length) {
+    lines.push(isMd ? '## Закладки' : '=== ЗАКЛАДКИ ===');
+    lines.push('');
+    bms.forEach(function (b) {
+      var dStr = b.ts ? new Date(b.ts).toLocaleDateString('ru-RU') : '';
+      lines.push((isMd ? '- **' : '• ') + (b.label || 'Закладка') + (isMd ? '**' : '') + (dStr ? (' (' + dStr + ')') : ''));
+    });
+    lines.push('');
+  }
+
+  var favTitles = [];
+  if (state) {
+    (state.quran || []).filter(function (q) { return isFavorite(q.id); }).forEach(function (q) { favTitles.push(q.title); });
+    (state.duas || []).filter(function (d) { return isFavorite(d.id); }).forEach(function (d) { favTitles.push('Дуа: ' + d.title); });
+    (state.hadiths || []).filter(function (h) { return isFavorite(h.id); }).forEach(function (h) { favTitles.push('Хадис: ' + h.title); });
+  }
+  if (favTitles.length) {
+    lines.push(isMd ? '## Избранное' : '=== ИЗБРАННОЕ ===');
+    lines.push('');
+    favTitles.forEach(function (t) {
+      lines.push((isMd ? '- ' : '• ') + t);
+    });
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+function exportNotesDocument(format) {
+  var fmt = format === 'txt' ? 'txt' : 'md';
+  var notes = _collectTadabburEntries();
+  var bms = (state && Array.isArray(state.bookmarks)) ? state.bookmarks : [];
+  var hasFav = state && ((state.quran || []).some(function (q) { return isFavorite(q.id); }) || (state.duas || []).some(function (d) { return isFavorite(d.id); }) || (state.hadiths || []).some(function (h) { return isFavorite(h.id); }));
+  if (!notes.length && !bms.length && !hasFav) {
+    if (typeof showMarkToast === 'function') showMarkToast('Пока нечего экспортировать');
+    return false;
+  }
+  var content = _buildNotesExportText(fmt);
+  var mime = fmt === 'md' ? 'text/markdown;charset=utf-8;' : 'text/plain;charset=utf-8;';
+  var blob = new Blob([content], { type: mime });
+  var a = document.createElement('a');
+  var today = (typeof todayKey === 'function') ? todayKey() : 'export';
+  a.href = URL.createObjectURL(blob);
+  a.download = 'iqra-notes-' + today + '.' + fmt;
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') IqraPlatform.haptic('success');
+  if (typeof showMarkToast === 'function') showMarkToast('Файл заметок сохранён (.' + fmt + ')');
+  return true;
+}
+window.exportNotesDocument = exportNotesDocument;
+
+function _progSearchHtml(showFavTools) {
+  var extra = '';
+  if (showFavTools) {
+    extra = '<div class="prog-fav-toolbar">' +
+      '<button type="button" class="filter-chip' + (_progNotesOnly ? ' active' : '') + '" id="prog-notes-only-chip" aria-pressed="' + (_progNotesOnly ? 'true' : 'false') + '" data-click=\'[["toggleProgNotesOnly"]]\'>Только с заметками</button>' +
+      '<div class="prog-export-btns">' +
+        '<button type="button" class="btn secondary btn-inline prog-export-btn" data-click=\'[["exportNotesDocument","md"]]\'>Экспорт .md</button>' +
+        '<button type="button" class="btn secondary btn-inline prog-export-btn" data-click=\'[["exportNotesDocument","txt"]]\'>.txt</button>' +
+      '</div>' +
+    '</div>';
+  }
+  return '<div class="prog-search-row"><div class="search-wrap"><input type="text" id="prog-search-input" placeholder="Поиск по закладкам, заметкам и избранному…" value="' + escAttr(_progFilter) + '" data-input=\'[["setProgFilter",{"$":"value"}]]\'></div>' + extra + '</div>';
 }
 
 function renderProgressFavorites() {
   const body = document.getElementById('prog-body');
-  const favQ = state.quran.filter(q=>isFavorite(q.id) && _progMatch(q.title));
-  const favD = state.duas.filter(d=>isFavorite(d.id) && _progMatch(d.title));
-  const favH = state.hadiths.filter(h=>isFavorite(h.id) && _progMatch(h.title));
-  const bms = Array.isArray(state.bookmarks) ? state.bookmarks.slice().reverse() : [];
-  let html = _progSearchHtml();
+  const notes = _collectTadabburEntries().filter(n => _progMatch(n.title, n.text));
+  const noteKeys = {};
+  notes.forEach(n => { noteKeys[n.quranId + ':' + n.ayahIdx] = true; });
+  const rawBms = Array.isArray(state.bookmarks) ? state.bookmarks.slice().reverse() : [];
+  const bms = rawBms.filter(b => {
+    const hasNote = !!noteKeys[b.quranId + ':' + b.ayahIdx];
+    if (_progNotesOnly && !hasNote) return false;
+    return _progMatch(b.label, hasNote ? 'заметка' : '');
+  });
+  const favQ = _progNotesOnly ? [] : state.quran.filter(q => isFavorite(q.id) && _progMatch(q.title, q.subtitle));
+  const favD = _progNotesOnly ? [] : state.duas.filter(d => isFavorite(d.id) && _progMatch(d.title, d.subtitle));
+  const favH = _progNotesOnly ? [] : state.hadiths.filter(h => isFavorite(h.id) && _progMatch(h.title, h.subtitle));
+
+  let html = _progSearchHtml(true);
+  if (notes.length) {
+    html += '<div class="settings-group"><div class="progress-section-title">Личные заметки (тадаббур)</div>';
+    notes.forEach(n => {
+      const clickPayload = n.quranId ? JSON.stringify([['openRead', String(n.quranId), n.ayahIdx]]) : '';
+      const snippet = n.text.length > 140 ? (n.text.slice(0, 140).trim() + '…') : n.text;
+      html += '<button type="button" class="learned-item learned-item-fullbtn prog-note-item"' + (clickPayload ? (' data-click="' + escAttr(clickPayload) + '"') : '') + '>' +
+        '<div><div class="li-title">' + esc(n.title) + '</div><div class="li-sub">' + esc(snippet) + '</div></div>' +
+        '<div class="li-check"><svg class="ico ico-sm"><use href="#i-edit"/></svg></div></button>';
+    });
+    html += '</div>';
+  }
   if (bms.length) {
     html += '<div class="settings-group"><div class="progress-section-title">Закладки</div>';
     bms.forEach(b => {
@@ -55,10 +202,10 @@ function renderProgressFavorites() {
   if (favQ.length) { html += `<div class="settings-group"><div class="progress-section-title">Суры и аяты</div>`; favQ.forEach(q => { html += `<button type="button" class="learned-item learned-item-fullbtn" data-click="${escAttr(JSON.stringify([['openQuran', String(q.id)]]))}"><div><div class="li-title">${esc(q.title)}</div><div class="li-sub">${esc(q.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-star-filled"/></svg></div></button>`; }); html += `</div>`; }
   if (favD.length) { html += `<div class="settings-group"><div class="progress-section-title">Дуа</div>`; favD.forEach(d => { html += `<button type="button" class="learned-item learned-item-fullbtn" data-click="${escAttr(JSON.stringify([['openDua', String(d.id)]]))}"><div><div class="li-title">${esc(d.title)}</div><div class="li-sub">${esc(d.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-star-filled"/></svg></div></button>`; }); html += `</div>`; }
   if (favH.length) { html += `<div class="settings-group"><div class="progress-section-title">Хадисы</div>`; favH.forEach(h => { html += `<button type="button" class="learned-item learned-item-fullbtn" data-click="${escAttr(JSON.stringify([['openHadith', String(h.id)]]))}"><div><div class="li-title">${esc(h.title)}</div><div class="li-sub">${esc(h.subtitle||'')}</div></div><div class="li-check"><svg class="ico ico-sm"><use href="#i-star-filled"/></svg></div></button>`; }); html += `</div>`; }
-  if (!bms.length && !favQ.length && !favD.length && !favH.length) {
-    html += _progFilter
-      ? '<div class="empty">По запросу ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" data-click=\'[[\"clearProgFilter\"]]\'>Сбросить поиск</button></div>'
-      : '<div class="empty">Пока пусто.<br>Нажимайте на звезду на карточках и добавляйте закладки в режиме чтения.</div>';
+  if (!notes.length && !bms.length && !favQ.length && !favD.length && !favH.length) {
+    html += (_progFilter || _progNotesOnly)
+      ? '<div class="empty">По выбранному фильтру ничего не найдено<div class="spacer-sm"></div><button type="button" class="btn secondary btn-inline" data-click=\'[["clearProgFilter"]]\'>Сбросить фильтр</button></div>'
+      : '<div class="empty">Пока пусто.<br>Нажимайте на звезду на карточках и добавляйте закладки или заметки в режиме чтения.</div>';
   }
   body.innerHTML = html;
 }

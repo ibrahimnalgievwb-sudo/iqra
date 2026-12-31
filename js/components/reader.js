@@ -13,6 +13,21 @@ var _readOpenSeq = 0;
 var _readAbortCtrl = null;
 var _readSentinelObs = null;
 var _readPrefetchIdleId = 0;
+var _readerViewMode = 'surah';
+var _activeMushafPage = 1;
+var _mushafMetaCache = null;
+var _mushafMetaPromise = null;
+
+function _loadMushafMeta() {
+  if (_mushafMetaCache) return Promise.resolve(_mushafMetaCache);
+  if (_mushafMetaPromise) return _mushafMetaPromise;
+  var url = (typeof iqraResolveUrl === 'function') ? iqraResolveUrl('data/mushaf_meta.json') : './data/mushaf_meta.json';
+  _mushafMetaPromise = fetch(url)
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { _mushafMetaCache = d; _mushafMetaPromise = null; return d; })
+    .catch(function () { _mushafMetaPromise = null; return null; });
+  return _mushafMetaPromise;
+}
 
 function _disconnectReaderAsync() {
   if (_readSentinelObs) {
@@ -134,11 +149,13 @@ function stepReaderArSize(delta) {
 }
 
 function readPrevSurah() {
+  if (_readerViewMode === 'mushaf') { prevMushafPage(); return; }
   if (!activeReadId) return;
   var idx = state.quran.findIndex(function (q) { return q.id === activeReadId; });
   if (idx > 0) { openRead(state.quran[idx - 1].id, null, 'prev'); }
 }
 function readNextSurah() {
+  if (_readerViewMode === 'mushaf') { nextMushafPage(); return; }
   if (!activeReadId) return;
   var idx = state.quran.findIndex(function (q) { return q.id === activeReadId; });
   if (idx > -1 && idx < state.quran.length - 1) { openRead(state.quran[idx + 1].id, null, 'next'); }
@@ -339,7 +356,7 @@ function toggleAyahTrDisclosure(summaryEl, ev) {
 function buildAyahTranscriptionDisclosureHtml(trText) {
   if (!trText) return '';
   return '<details class="ayah-tr-disclosure">' +
-    '<summary class="ayah-tr-summary" onclick="return (typeof toggleAyahTrDisclosure===\'function\')?toggleAyahTrDisclosure(this,event):true" aria-expanded="false">' +
+    '<summary class="ayah-tr-summary" data-click=\'[["toggleAyahTrDisclosure",{"$":"el"},{"$":"event"}]]\' aria-expanded="false">' +
       '<span class="ayah-tr-arrow" aria-hidden="true"></span>' +
       '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-eye"/></svg>' +
       '<span class="ayah-tr-label">Транскрипция</span>' +
@@ -359,7 +376,7 @@ function _getTadabburNote(itemId, idx) {
   return typeof v === 'string' ? v : '';
 }
 
-function _buildReadAyahHtml(item, a, idx) {
+function _buildReadAyahHtml(item, a, idx, idPrefix) {
   var core = (typeof buildSharedAyahCoreParts === 'function')
     ? buildSharedAyahCoreParts(item, a, idx, { inReader: true })
     : {
@@ -392,11 +409,12 @@ function _buildReadAyahHtml(item, a, idx) {
     ? '<div class="tadabbur-preview" data-click=\'' + escAttr(JSON.stringify([['openTadabburNote', item.id, idx]])) + '\'><span class="tadabbur-preview-lbl">Личная заметка</span><span>' + esc(noteVal) + '</span></div>'
     : '';
 
-  var trayId = 'ayah-more-' + idx;
+  var trayId = (idPrefix || '') + 'ayah-more-' + idx;
   var hasNoteBadge = noteVal ? '<span class="ayah-more-badge" title="Есть заметка">*</span>' : '';
   var isBm = (typeof IqraPersonalDhikr !== 'undefined') && IqraPersonalDhikr.isAyahBookmarked(state, item.id, idx);
+  var blockId = (idPrefix || '') + 'ayah-' + idx;
 
-  return '<div class="read-ayah ' + (item.type === 'ayat' || item.type === 'ruqyah' ? 'ayat-mode' : '') + '" id="ayah-' + idx + '" data-verse-key="' + escAttr(core.verseKey) + '" data-anchor="read-ayah-' + escAttr(core.verseKey || ('idx-' + idx)) + '">' +
+  return '<div class="read-ayah ' + (item.type === 'ayat' || item.type === 'ruqyah' ? 'ayat-mode' : '') + '" id="' + escAttr(blockId) + '" data-verse-key="' + escAttr(core.verseKey) + '" data-anchor="read-ayah-' + escAttr(core.verseKey || ('idx-' + idx)) + '">' +
     '<div class="read-ayah-head-row">' +
       '<div class="read-ayah-num">' + esc(a.num) + '</div>' +
       (metaBadges ? '<div class="read-ayah-badges">' + metaBadges + '</div>' : '') +
@@ -410,14 +428,14 @@ function _buildReadAyahHtml(item, a, idx) {
     '<div class="ayah-actions-row">' +
       playBtnHtml +
       '<button type="button" class="ayah-copy-btn ayah-bookmark-btn' + (isBm ? ' is-active' : '') + '" data-bm-key="' + escAttr(item.id + ':' + idx) + '" data-click="' + escAttr(JSON.stringify([['toggleAyahBookmark', String(item.id), idx]])) + '" aria-pressed="' + (isBm ? 'true' : 'false') + '"><svg class="ico ico-sm"><use href="#i-bookmark"/></svg>' + (isBm ? 'В метках' : 'Метка') + '</button>' +
-      '<button type="button" class="ayah-copy-btn" onclick="copyAyah(\'' + escAttr(item.id) + '\',' + idx + ')" aria-label="Скопировать аят ' + escAttr(a.num) + '">' +
+      '<button type="button" class="ayah-copy-btn" data-click="' + escAttr(JSON.stringify([['copyAyah', String(item.id), idx]])) + '" aria-label="Скопировать аят ' + escAttr(a.num) + '">' +
         '<svg class="ico ico-sm"><use href="#i-copy"/></svg>Копия' +
       '</button>' +
       '<button type="button" class="ayah-copy-btn ayah-more-btn" data-click=\'[["toggleAyahMoreActions",{"$":"el"}]]\' aria-expanded="false" aria-controls="' + escAttr(trayId) + '" aria-label="Ещё действия для аята ' + escAttr(a.num) + '">' +
         '<span>Ещё</span>' + hasNoteBadge +
       '</button>' +
       '<div class="ayah-more-actions" id="' + escAttr(trayId) + '" hidden>' +
-        '<button class="ayah-tajweed-btn" type="button" onclick="openTajweedInfo(this.closest(\'.read-ayah\'))" aria-label="Справка по таджвиду">' +
+        '<button class="ayah-tajweed-btn" type="button" data-click=\'[["openTajweedInfoForEl",{"$":"el"}]]\' aria-label="Справка по таджвиду">' +
           '<svg class="ico ico-sm"><use href="#i-info"/></svg>Таджвид' +
         '</button>' +
         '<button type="button" class="ayah-copy-btn" data-click=\'' + escAttr(JSON.stringify([['openTadabburNote', item.id, idx]])) + '\' aria-label="Личная заметка к аяту">' +
@@ -686,7 +704,7 @@ function generateSurahTocModalHtml(tocData) {
       '<div class="stoc-search-wrap">' +
         '<svg class="ico ico-sm stoc-search-ico"><use href="#i-search"/></svg>' +
         '<input type="search" id="surah-toc-search" class="stoc-search-input" placeholder="Номер аята или слово из перевода…" ' +
-          'aria-label="Поиск по аятам суры" oninput="filterSurahToc(this.value)">' +
+          'aria-label="Поиск по аятам суры" data-input=\'[["filterSurahToc",{"$":"value"}]]\'>' +
       '</div>' +
       (tocData.ranges.length > 1 ? '<div class="stoc-ranges" id="stoc-ranges">' + rangesHtml + '</div>' : '') +
     '</div>' +
@@ -789,8 +807,121 @@ function selectSurahTocAyah(ayahNum) {
   return jumpToReadAyah(ayahNum);
 }
 
-async function openRead(id, targetAyahIdx, dir) {
+function _readViewSegHtml(mode) {
+  var m = mode === 'mushaf' ? 'mushaf' : 'surah';
+  return '<div class="seg read-view-seg" role="group" aria-label="Формат чтения">' +
+    '<button type="button" data-read-view="surah" class="' + (m === 'surah' ? 'active' : '') + '" data-click=\'[["setReaderViewMode","surah"]]\'>По аятам</button>' +
+    '<button type="button" data-read-view="mushaf" class="' + (m === 'mushaf' ? 'active' : '') + '" data-click=\'[["setReaderViewMode","mushaf"]]\'>Мусхаф (стр. 1–604)</button>' +
+  '</div>';
+}
+
+function _buildToolbarAndDrawerHtml(audioSurahId, tocCount, allowTranslator) {
+  var showTr = _shouldShowReaderTranscription();
+  var curScale = _getReaderArSize();
+  var curIdx = _READER_AR_SIZES.indexOf(curScale);
+  var scaleLabel = _READER_AR_LABELS[String(curScale)] || 'M';
+  var audioToolbarBtn = audioSurahId
+    ? '<button type="button" class="rt-btn rt-audio" id="read-audio-btn" data-click="' + escAttr(JSON.stringify([['playSurahAudio', audioSurahId]])) + '" aria-label="Слушать суру" aria-pressed="false"><svg class="ico ico-sm"><use href="#i-volume"/></svg>Аудио</button>'
+    : '';
+  var tocToolbarBtn = tocCount >= 15
+    ? '<button type="button" class="rt-btn rt-toc" id="read-toc-btn" data-click=\'[["openSurahToc"]]\' aria-label="Оглавление суры"><svg class="ico ico-sm"><use href="#i-scroll"/></svg>Оглавление</button>'
+    : '';
+  var activeTr = (typeof IqraTranslations !== 'undefined') ? IqraTranslations.getActiveTranslator() : 'kuliev';
+  var lineSpacing = _getReaderLineSpacing();
+  var spacingSegHtml =
+    '<div class="seg read-spacing-seg" role="group" aria-label="Межстрочный интервал">' +
+      '<button type="button" data-spacing-opt="normal" class="' + (lineSpacing === 'normal' ? 'active' : '') + '" data-click=\'[["setReaderLineSpacing","normal"]]\'>Обычный</button>' +
+      '<button type="button" data-spacing-opt="relaxed" class="' + (lineSpacing === 'relaxed' ? 'active' : '') + '" data-click=\'[["setReaderLineSpacing","relaxed"]]\'>Свободный</button>' +
+    '</div>';
+  var adabBtnsHtml =
+    '<button type="button" class="rt-btn" id="read-silence-btn" data-click=\'[["toggleAdabSilence"]]\' aria-pressed="false">Тишина</button>' +
+    '<button type="button" class="rt-btn" id="read-curtain-btn" data-click=\'[["toggleAdabCurtain"]]\'>Шторка</button>' +
+    '<button type="button" class="rt-btn" id="read-adab-info-btn" data-click=\'[["openAdabInfoModal"]]\'>Адаб</button>';
+  var translatorBarHtml = allowTranslator
+    ? '<div class="read-sub-toolbar">' +
+        '<div class="seg read-tr-seg" role="group" aria-label="Выбор перевода смыслов">' +
+          '<button type="button" data-translator-opt="kuliev" class="' + (activeTr === 'kuliev' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","kuliev"]]\'>Э. Кулиев</button>' +
+          '<button type="button" data-translator-opt="abuadel" class="' + (activeTr === 'abuadel' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","abuadel"]]\'>Абу Адель</button>' +
+        '</div>' +
+        spacingSegHtml +
+        adabBtnsHtml +
+        '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-pressed="false" aria-label="Скрыть панели для спокойного чтения"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Фокус</button>' +
+      '</div>'
+    : '<div class="read-sub-toolbar">' + spacingSegHtml + adabBtnsHtml + '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-pressed="false" aria-label="Скрыть панели для спокойного чтения"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Фокус</button></div>';
+  var toolsOpen = !!_readerToolsExpanded;
+  return '<div class="read-toolbar" id="read-toolbar" role="toolbar" aria-label="Настройки чтения">' +
+      '<div class="rt-size-group" aria-label="Размер арабского шрифта">' +
+        '<button type="button" class="rt-btn rt-step" id="read-size-dec" data-click=\'[["stepReaderArSize",-1]]\' aria-label="Уменьшить арабский шрифт"' + (curIdx <= 0 ? ' disabled' : '') + '>A-</button>' +
+        '<span class="rt-size-val" id="read-size-val">' + scaleLabel + '</span>' +
+        '<button type="button" class="rt-btn rt-step" id="read-size-inc" data-click=\'[["stepReaderArSize",1]]\' aria-label="Увеличить арабский шрифт"' + (curIdx >= _READER_AR_SIZES.length - 1 ? ' disabled' : '') + '>A+</button>' +
+      '</div>' +
+      '<button type="button" class="rt-btn rt-toggle' + (showTr ? ' active' : '') + '" id="read-tr-btn" aria-pressed="' + (showTr ? 'true' : 'false') + '" data-click=\'[["toggleReaderTranscription"]]\'>Транскр.</button>' +
+      '<button type="button" class="rt-btn rt-guide" data-click=\'[["openTajweedGuide"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
+      tocToolbarBtn +
+      audioToolbarBtn +
+      '<button type="button" class="rt-btn rt-tools-btn' + (toolsOpen ? ' active' : '') + '" id="read-tools-toggle-btn" data-click=\'[["toggleReaderToolsPanel"]]\' aria-expanded="' + (toolsOpen ? 'true' : 'false') + '" aria-controls="read-tools-drawer">Вид и перевод</button>' +
+    '</div>' +
+    '<div class="read-tools-drawer" id="read-tools-drawer"' + (toolsOpen ? '' : ' hidden') + '>' + translatorBarHtml + '</div>';
+}
+
+var _savedUnderScreenScroll = null;
+function _captureUnderScreenScroll() {
+  try {
+    var rm = document.getElementById('read-mode');
+    if (rm && rm.classList && rm.classList.contains('active')) return;
+    var activeScr = document.querySelector('.screen.active');
+    if (!activeScr) return;
+    var scroller = activeScr.querySelector('.list, .content-list, .detail-body, .cal, .settings, .form') || activeScr;
+    _savedUnderScreenScroll = { el: scroller, top: scroller.scrollTop || 0 };
+  } catch (e) {}
+}
+function _restoreUnderScreenScroll() {
+  try {
+    if (!_savedUnderScreenScroll || !_savedUnderScreenScroll.el) return;
+    var info = _savedUnderScreenScroll;
+    _savedUnderScreenScroll = null;
+    if (info.el.isConnected) {
+      info.el.scrollTop = info.top;
+    }
+  } catch (e) {}
+}
+
+function _getReaderLineSpacing() {
+  var v = (typeof state !== 'undefined' && state && state.settings && state.settings.readerPrefs)
+    ? state.settings.readerPrefs.lineSpacing
+    : 'normal';
+  return v === 'relaxed' ? 'relaxed' : 'normal';
+}
+
+function setReaderLineSpacing(mode) {
+  var val = mode === 'relaxed' ? 'relaxed' : 'normal';
+  if (typeof state !== 'undefined' && state && state.settings) {
+    if (!state.settings.readerPrefs || typeof state.settings.readerPrefs !== 'object') {
+      state.settings.readerPrefs = { showTranscription: true, pageBatch: 40, lineSpacing: val };
+    } else {
+      state.settings.readerPrefs.lineSpacing = val;
+    }
+    if (typeof save === 'function') save();
+  }
+  if (typeof document !== 'undefined') {
+    var body = document.getElementById('read-body');
+    if (body) body.classList.toggle('is-spacious-reading', val === 'relaxed');
+    document.querySelectorAll('[data-spacing-opt]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-spacing-opt') === val);
+    });
+  }
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') IqraPlatform.haptic('selection');
+  if (typeof showMarkToast === 'function') {
+    showMarkToast(val === 'relaxed' ? 'Свободный межстрочный интервал' : 'Обычный межстрочный интервал');
+  }
+  return val;
+}
+
+async function openRead(id, targetAyahIdx, dir, opts) {
   var item = getQuranById(id); if (!item) return;
+  var rOpts = (opts && typeof opts === 'object') ? opts : {};
+  _captureUnderScreenScroll();
+  _readerViewMode = 'surah';
   var seq = ++_readOpenSeq;
   _disconnectReaderAsync();
   if (typeof AbortController === 'function') _readAbortCtrl = new AbortController();
@@ -834,8 +965,8 @@ async function openRead(id, targetAyahIdx, dir) {
   if (ayahs.length >= 15) {
     jumpHtml = '<div class="ayah-jumper">' +
       '<label for="rm-ayah-jump" class="aj-label">К аяту (1–' + ayahs.length + ')</label>' +
-      '<input id="rm-ayah-jump" class="aj-input" type="number" min="1" max="' + ayahs.length + '" inputmode="numeric" placeholder="№" onkeydown="if(event.key===\'Enter\'){event.preventDefault();jumpToReadAyah(this.value);}">' +
-      '<button type="button" class="btn secondary btn-inline aj-btn" onclick="jumpToReadAyah(document.getElementById(\'rm-ayah-jump\').value)">Перейти</button>' +
+      '<input id="rm-ayah-jump" class="aj-input" type="number" min="1" max="' + ayahs.length + '" inputmode="numeric" placeholder="№" data-enter=\'[["jumpToReadAyah",{"$":"value"}]]\'>' +
+      '<button type="button" class="btn secondary btn-inline aj-btn" data-click=\'[["jumpReadAyahFromInput"]]\'>Перейти</button>' +
       '<div class="aj-slider-row"><input id="rm-ayah-slider" class="aj-slider" type="range" min="1" max="' + ayahs.length + '" value="1" aria-label="Быстрый переход к аяту" data-change=\'' + escAttr('[["jumpToReadAyah",{"$":"value"}]]') + '\'></div>' +
     '</div>';
   }
@@ -862,49 +993,10 @@ async function openRead(id, targetAyahIdx, dir) {
     : '';
 
   var showTr = _shouldShowReaderTranscription();
-  var curScale = _getReaderArSize();
-  var curIdx = _READER_AR_SIZES.indexOf(curScale);
-  var scaleLabel = _READER_AR_LABELS[String(curScale)] || 'M';
-  var audioToolbarBtn = item.type === 'surah'
-    ? '<button type="button" class="rt-btn rt-audio" id="read-audio-btn" data-click="' + escAttr(JSON.stringify([['playSurahAudio', item.id]])) + '" aria-label="Слушать суру" aria-pressed="false"><svg class="ico ico-sm"><use href="#i-volume"/></svg>Аудио</button>'
+  var toolbarHtml = _buildToolbarAndDrawerHtml(item.type === 'surah' ? item.id : '', ayahs.length, item.type === 'surah');
+  var listenCtaHtml = item.type === 'surah'
+    ? '<div class="read-hero-cta-row"><button type="button" class="btn secondary btn-inline read-listen-cta" id="read-listen-cta" data-click="' + escAttr(JSON.stringify([['playSurahAudio', item.id]])) + '" aria-pressed="false"><svg class="ico ico-sm"><use href="#i-play"/></svg><span class="rlc-label">Слушать суру</span></button></div>'
     : '';
-  var tocToolbarBtn = ayahs.length >= 15
-    ? '<button type="button" class="rt-btn rt-toc" id="read-toc-btn" data-click=\'[["openSurahToc"]]\' aria-label="Оглавление суры"><svg class="ico ico-sm"><use href="#i-scroll"/></svg>Оглавление</button>'
-    : '';
-  var activeTr = (typeof IqraTranslations !== 'undefined') ? IqraTranslations.getActiveTranslator() : 'kuliev';
-  var adabBtnsHtml =
-    '<button type="button" class="rt-btn" id="read-silence-btn" data-click=\'[["toggleAdabSilence"]]\' aria-pressed="false">Тишина</button>' +
-    '<button type="button" class="rt-btn" id="read-curtain-btn" data-click=\'[["toggleAdabCurtain"]]\'>Шторка</button>' +
-    '<button type="button" class="rt-btn" id="read-eink-btn" data-click=\'[["toggleAdabEink"]]\' aria-pressed="false">E-Ink</button>' +
-    '<button type="button" class="rt-btn" id="read-adab-info-btn" data-click=\'[["openAdabInfoModal"]]\'>Адаб</button>';
-  var translatorBarHtml = item.type === 'surah'
-    ? '<div class="read-sub-toolbar">' +
-        '<div class="seg read-tr-seg" role="group" aria-label="Выбор перевода смыслов">' +
-          '<button type="button" data-translator-opt="kuliev" class="' + (activeTr === 'kuliev' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","kuliev"]]\'>Э. Кулиев</button>' +
-          '<button type="button" data-translator-opt="abuadel" class="' + (activeTr === 'abuadel' ? 'active' : '') + '" data-click=\'[["setReaderTranslator","abuadel"]]\'>Абу Адель</button>' +
-        '</div>' +
-        adabBtnsHtml +
-        '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-pressed="false" aria-label="Скрыть панели для спокойного чтения"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Фокус</button>' +
-      '</div>'
-    : '<div class="read-sub-toolbar">' + adabBtnsHtml + '<button type="button" class="rt-btn rt-zen" id="read-zen-btn" data-click=\'[["toggleZenReader"]]\' aria-pressed="false" aria-label="Скрыть панели для спокойного чтения"><svg class="ico ico-sm"><use href="#i-eye"/></svg>Фокус</button></div>';
-  var toolsOpen = !!_readerToolsExpanded;
-  var toolsDrawerHtml =
-    '<div class="read-tools-drawer" id="read-tools-drawer"' + (toolsOpen ? '' : ' hidden') + '>' +
-      translatorBarHtml +
-    '</div>';
-  var toolbarHtml =
-    '<div class="read-toolbar" id="read-toolbar" role="toolbar" aria-label="Настройки чтения">' +
-      '<div class="rt-size-group" aria-label="Размер арабского шрифта">' +
-        '<button type="button" class="rt-btn rt-step" id="read-size-dec" data-click=\'[["stepReaderArSize",-1]]\' aria-label="Уменьшить арабский шрифт"' + (curIdx <= 0 ? ' disabled' : '') + '>A-</button>' +
-        '<span class="rt-size-val" id="read-size-val">' + scaleLabel + '</span>' +
-        '<button type="button" class="rt-btn rt-step" id="read-size-inc" data-click=\'[["stepReaderArSize",1]]\' aria-label="Увеличить арабский шрифт"' + (curIdx >= _READER_AR_SIZES.length - 1 ? ' disabled' : '') + '>A+</button>' +
-      '</div>' +
-      '<button type="button" class="rt-btn rt-toggle' + (showTr ? ' active' : '') + '" id="read-tr-btn" aria-pressed="' + (showTr ? 'true' : 'false') + '" data-click=\'[["toggleReaderTranscription"]]\'>Транскр.</button>' +
-      '<button type="button" class="rt-btn rt-guide" data-click=\'[["openTajweedGuide"]]\'><svg class="ico ico-sm"><use href="#i-book"/></svg>Таджвид</button>' +
-      tocToolbarBtn +
-      audioToolbarBtn +
-      '<button type="button" class="rt-btn rt-tools-btn' + (toolsOpen ? ' active' : '') + '" id="read-tools-toggle-btn" data-click=\'[["toggleReaderToolsPanel"]]\' aria-expanded="' + (toolsOpen ? 'true' : 'false') + '" aria-controls="read-tools-drawer">Вид и перевод</button>' +
-    '</div>' + toolsDrawerHtml;
 
   var readSub = (typeof formatSurahSubtitle === 'function') ? formatSurahSubtitle(item) : (item.subtitle || '');
   var readKicker = item.type === 'surah' ? ('Сура ' + item.number + ' из 114') : (item.number ? ('Аяты · ' + item.number) : '');
@@ -932,12 +1024,15 @@ async function openRead(id, targetAyahIdx, dir) {
     : '';
 
   container.classList.toggle('is-hide-transcription', !showTr);
+  container.classList.toggle('is-spacious-reading', _getReaderLineSpacing() === 'relaxed');
   container.innerHTML =
     '<div id="guide-slot-read-mode"></div>' +
+    (item.type === 'surah' ? _readViewSegHtml('surah') : '') +
     '<div class="detail-hero read-hero-title">' +
       readHeroTop +
       '<div class="dh-title read-hero-heading">' + esc(item.title) + '</div>' +
       (readSub ? '<div class="dh-sub read-hero-sub">' + esc(readSub) + '</div>' : '') +
+      listenCtaHtml +
     '</div>' +
     toolbarHtml +
     legendHtml +
@@ -982,6 +1077,18 @@ async function openRead(id, targetAyahIdx, dir) {
   }
   document.getElementById('btn-scroll-top').classList.remove('visible');
 
+  if (typeof rOpts.exactScroll === 'number' && isFinite(rOpts.exactScroll) && rOpts.exactScroll >= 0) {
+    try { container.scrollTop = rOpts.exactScroll; } catch (e) {}
+  } else if (rOpts.instant && typeof targetAyahIdx === 'number' && targetAyahIdx > 0) {
+    var _immTargetEl = document.getElementById('ayah-' + targetAyahIdx);
+    if (_immTargetEl) {
+      _immTargetEl.classList.add('is-target-ayah');
+      try { _immTargetEl.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) {}
+    }
+  } else if (targetAyahIdx !== 0 && state.settings.readScrolls && state.settings.readScrolls[id]) {
+    try { container.scrollTop = state.settings.readScrolls[id]; } catch (e) {}
+  }
+
   if (typeof IqraAudio !== 'undefined' && typeof IqraAudio.syncReaderBar === 'function') {
     IqraAudio.syncReaderBar();
   }
@@ -1025,22 +1132,54 @@ async function openRead(id, targetAyahIdx, dir) {
     }
   } catch (e) {}
 
-  if (typeof targetAyahIdx === 'number' && targetAyahIdx > 0) {
-    requestAnimationFrame(function () {
+  var _deferredScroll = false;
+  if (typeof rOpts.exactScroll === 'number' && isFinite(rOpts.exactScroll) && rOpts.exactScroll >= 0) {
+    _deferredScroll = true;
+    var exactTop = rOpts.exactScroll;
+    var applyExactTop = function () {
+      if (seq !== _readOpenSeq) return;
+      if (typeof window.__iqraSuppressFocusHide === 'function') window.__iqraSuppressFocusHide(700);
+      try { container.scrollTo({ top: exactTop, behavior: 'auto' }); } catch (e) { container.scrollTop = exactTop; }
+      if (typeof saveNavContext === 'function') saveNavContext();
+    };
+    try { container.scrollTop = exactTop; } catch (e) {}
+    requestAnimationFrame(applyExactTop);
+    if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        if (seq !== _readOpenSeq) return;
+        requestAnimationFrame(applyExactTop);
+      }).catch(function () {});
+    }
+  } else if (typeof targetAyahIdx === 'number' && targetAyahIdx > 0) {
+    _deferredScroll = true;
+    var scrollToTargetAyah = function (beh) {
       if (seq !== _readOpenSeq) return;
       if (typeof window.__iqraSuppressFocusHide === 'function') window.__iqraSuppressFocusHide(1100);
       var targetEl = document.getElementById('ayah-' + targetAyahIdx);
       if (targetEl) {
         targetEl.classList.add('is-target-ayah');
-        targetEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        targetEl.scrollIntoView({ block: 'start', behavior: beh });
       }
+      if (typeof saveNavContext === 'function') saveNavContext();
+    };
+    if (rOpts.instant) scrollToTargetAyah('auto');
+    requestAnimationFrame(function () {
+      scrollToTargetAyah(rOpts.instant ? 'auto' : 'smooth');
     });
+    if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        if (seq !== _readOpenSeq) return;
+        requestAnimationFrame(function () { scrollToTargetAyah('auto'); });
+      }).catch(function () {});
+    }
   } else if (targetAyahIdx !== 0 && state.settings.readScrolls && state.settings.readScrolls[id]) {
+    _deferredScroll = true;
     var targetScroll = state.settings.readScrolls[id];
     requestAnimationFrame(function () {
       if (seq !== _readOpenSeq) return;
       if (typeof window.__iqraSuppressFocusHide === 'function') window.__iqraSuppressFocusHide(600);
       try { container.scrollTo({ top: targetScroll, behavior: 'auto' }); } catch (e) { container.scrollTop = targetScroll; }
+      if (typeof saveNavContext === 'function') saveNavContext();
     });
   } else {
     if (typeof window.__iqraSuppressFocusHide === 'function') window.__iqraSuppressFocusHide(600);
@@ -1060,7 +1199,7 @@ async function openRead(id, targetAyahIdx, dir) {
     }
   }
 
-  saveNavContext();
+  if (!_deferredScroll) saveNavContext();
 }
 
 function closeRead() {
@@ -1088,7 +1227,10 @@ function closeRead() {
   }
   document.getElementById('btn-scroll-top').classList.remove('visible');
   activeReadId = null;
-  if (typeof stopAudioPlayer === 'function') stopAudioPlayer();
+  _restoreUnderScreenScroll();
+  if (typeof IqraAudio !== 'undefined' && typeof IqraAudio.syncReaderBar === 'function') {
+    IqraAudio.syncReaderBar();
+  }
   saveNavContext();
 }
 
@@ -1309,12 +1451,189 @@ function deleteTadabburNote() {
   saveTadabburNote();
 }
 
+function openTajweedInfoForEl(el) {
+  var card = el && typeof el.closest === 'function' ? el.closest('.read-ayah') : null;
+  if (card && typeof openTajweedInfo === 'function') openTajweedInfo(card);
+}
+
+function jumpReadAyahFromInput() {
+  var inp = typeof document !== 'undefined' ? document.getElementById('rm-ayah-jump') : null;
+  if (inp && typeof jumpToReadAyah === 'function') jumpToReadAyah(inp.value);
+}
+
+async function openMushafPage(pageNum, dir, opts) {
+  var mOpts = (opts && typeof opts === 'object') ? opts : {};
+  var p = Math.max(1, Math.min(604, parseInt(pageNum, 10) || _activeMushafPage || 1));
+  var seq = ++_readOpenSeq;
+  _disconnectReaderAsync();
+  var meta = await _loadMushafMeta();
+  if (!meta || seq !== _readOpenSeq) {
+    if (!meta && typeof showMarkToast === 'function') showMarkToast('Навигация мусхафа недоступна офлайн');
+    return false;
+  }
+  var slice = (typeof IqraArchitecture !== 'undefined' && typeof IqraArchitecture.computeMushafPageSlice === 'function')
+    ? IqraArchitecture.computeMushafPageSlice(meta, state.quran, p, parseAyahs)
+    : null;
+  if (!slice || !slice.sections.length) return false;
+  _readerViewMode = 'mushaf';
+  _activeMushafPage = slice.page;
+  activeReadId = 'mushaf:p' + slice.page;
+  if (state && state.settings) {
+    if (!state.settings.khatmPlan || typeof state.settings.khatmPlan !== 'object') {
+      state.settings.khatmPlan = { targetDays: 30, currentPage: slice.page, paused: false, pausedReason: '', pausedAt: 0, completedPages: [] };
+    } else {
+      state.settings.khatmPlan.currentPage = slice.page;
+    }
+    if (typeof save === 'function') save();
+    if (typeof renderDashKhatmWirdCard === 'function') renderDashKhatmWirdCard();
+  }
+  var firstSec = slice.sections[0];
+  _readRenderState = {
+    id: activeReadId,
+    item: firstSec.item,
+    ayahs: parseAyahs(firstSec.item),
+    renderedCount: firstSec.ayahs.length,
+    surahMap: null,
+    mushafPage: slice.page,
+    mushafSurahId: firstSec.quranId,
+    mushafStartIdx: firstSec.fromAyah - 1
+  };
+
+  var titleEl = document.getElementById('read-title');
+  if (titleEl) titleEl.textContent = 'Мусхаф · Стр. ' + slice.page + ' / 604';
+
+  var khatm = (typeof IqraArchitecture !== 'undefined' && IqraArchitecture.computeKhatmWirdSummary)
+    ? IqraArchitecture.computeKhatmWirdSummary(state && state.settings ? state.settings.khatmPlan : null)
+    : { completedCount: 0, pct: 0 };
+  var completedArr = (state && state.settings && state.settings.khatmPlan && Array.isArray(state.settings.khatmPlan.completedPages))
+    ? state.settings.khatmPlan.completedPages
+    : [];
+  var isPageDone = completedArr.indexOf(slice.page) !== -1;
+
+  var sectionsHtml = slice.sections.map(function (sec) {
+    var banner = sec.startsOnPage
+      ? '<div class="mushaf-surah-banner"><span class="msb-title">Сура ' + sec.surahNumber + ' · ' + esc(sec.item.title) + '</span>' +
+        (sec.item.name_ar ? '<span class="msb-ar ar-font" dir="rtl" lang="ar">' + esc(sec.item.name_ar) + '</span>' : '') + '</div>' +
+        (sec.item.bismillah ? '<div class="bismillah-card"><div class="b-ar ar-font" dir="rtl" lang="ar">' + esc(sec.item.bismillah.arabic) + '</div><div class="b-trn">' + esc(sec.item.bismillah.translation) + '</div></div>' : '')
+      : '<div class="mushaf-surah-cont">Сура ' + sec.surahNumber + ' · ' + esc(sec.item.title) + ' (аяты ' + sec.fromAyah + '–' + sec.toAyah + ')</div>';
+    var ayahsHtml = sec.ayahs.map(function (aObj) {
+      return _buildReadAyahHtml(sec.item, aObj.data, aObj.idx, 'm-' + sec.surahNumber + '-');
+    }).join('');
+    return '<section class="mushaf-surah-section">' + banner + ayahsHtml + '</section>';
+  }).join('');
+
+  var navBar =
+    '<div class="mushaf-sheet-bar">' +
+      '<div class="mushaf-nav-row">' +
+        '<button type="button" class="rt-btn" data-click=\'[["prevMushafPage"]]\'' + (slice.page <= 1 ? ' disabled' : '') + '>← Стр.</button>' +
+        '<span class="mushaf-juz-badge">Джуз ' + slice.juz + ' · Стр. ' + slice.page + '/604</span>' +
+        '<button type="button" class="rt-btn" data-click=\'[["nextMushafPage"]]\'' + (slice.page >= 604 ? ' disabled' : '') + '>Стр. →</button>' +
+      '</div>' +
+      '<div class="mushaf-jump-wrap">' +
+        '<span class="mushaf-jump-lbl">Перейти к стр.:</span>' +
+        '<input id="mushaf-page-jump" class="aj-input" type="number" min="1" max="604" value="' + slice.page + '" inputmode="numeric" aria-label="Страница мусхафа 1-604" data-enter=\'[["jumpMushafPageFromInput"]]\'>' +
+        '<button type="button" class="btn secondary btn-inline aj-btn" data-click=\'[["jumpMushafPageFromInput"]]\'>Ок</button>' +
+      '</div>' +
+    '</div>';
+
+  var doneCard =
+    '<div class="mushaf-done-bar">' +
+      '<div class="mdb-meta">Хатм: <strong>' + khatm.completedCount + ' / 604</strong> (' + khatm.pct + '%)</div>' +
+      '<button type="button" class="btn primary btn-inline" data-click=\'[["markCurrentMushafPageDone"]]\'>' +
+        (isPageDone ? ('Страница ' + slice.page + ' отмечена ✓') : ('Отметить стр. ' + slice.page + ' прочитанной')) +
+      '</button>' +
+    '</div>';
+
+  var container = document.getElementById('read-body');
+  if (!container) return false;
+  container.classList.toggle('is-hide-transcription', !_shouldShowReaderTranscription());
+  container.classList.toggle('is-spacious-reading', _getReaderLineSpacing() === 'relaxed');
+  container.innerHTML =
+    '<div id="guide-slot-read-mode"></div>' +
+    _readViewSegHtml('mushaf') +
+    navBar +
+    _buildToolbarAndDrawerHtml(firstSec.quranId, 0, true) +
+    '<div id="read-ayahs-host" class="mushaf-sheet-host">' + sectionsHtml + '</div>' +
+    doneCard;
+
+  var readMode = document.getElementById('read-mode');
+  if (readMode) {
+    readMode.classList.remove('fs-chrome-hidden', 'read-slide-next', 'read-slide-prev');
+    void readMode.offsetWidth;
+    if (dir === 'next') readMode.classList.add('read-slide-next');
+    if (dir === 'prev') readMode.classList.add('read-slide-prev');
+    readMode.classList.add('active');
+  }
+  var mRestoreTop = (typeof mOpts.exactScroll === 'number' && isFinite(mOpts.exactScroll) && mOpts.exactScroll >= 0) ? mOpts.exactScroll : 0;
+  try { container.scrollTo({ top: mRestoreTop, behavior: 'auto' }); } catch (e) { container.scrollTop = mRestoreTop; }
+  var prevB = document.getElementById('btn-prev-surah');
+  var nextB = document.getElementById('btn-next-surah');
+  if (prevB) { prevB.style.opacity = slice.page <= 1 ? '0.3' : '1'; prevB.style.pointerEvents = slice.page <= 1 ? 'none' : 'auto'; }
+  if (nextB) { nextB.style.opacity = slice.page >= 604 ? '0.3' : '1'; nextB.style.pointerEvents = slice.page >= 604 ? 'none' : 'auto'; }
+  if (typeof IqraAudio !== 'undefined' && typeof IqraAudio.syncReaderBar === 'function') IqraAudio.syncReaderBar();
+  try {
+    await applyTajweedToContainer(container, { type: 'mushaf', id: activeReadId });
+    if (seq === _readOpenSeq) _refreshTajweedButtons(container);
+  } catch (e) {}
+  if (typeof saveNavContext === 'function') saveNavContext();
+  return true;
+}
+
+function setReaderViewMode(mode) {
+  if (mode === 'mushaf') {
+    if (_readRenderState && _readRenderState.item && _readRenderState.item.type === 'surah') {
+      var sNum = Number(_readRenderState.item.number) || 1;
+      var aNum = (typeof currentAyahIdx === 'function' ? currentAyahIdx() : 0) + 1;
+      return _loadMushafMeta().then(function (meta) {
+        var page = _activeMushafPage || 1;
+        if (meta && typeof IqraAdvancedTools !== 'undefined' && typeof IqraAdvancedTools.findPageForAyah === 'function') {
+          page = IqraAdvancedTools.findPageForAyah(meta, sNum, aNum);
+        } else if (meta && meta.surahStartPage && meta.surahStartPage[String(sNum)]) {
+          page = Number(meta.surahStartPage[String(sNum)]) || 1;
+        }
+        return openMushafPage(page);
+      });
+    }
+    var savedP = (state && state.settings && state.settings.khatmPlan && state.settings.khatmPlan.currentPage) || _activeMushafPage || 1;
+    return openMushafPage(savedP);
+  }
+  _readerViewMode = 'surah';
+  var sid = (_readRenderState && (_readRenderState.mushafSurahId || (_readRenderState.item && _readRenderState.item.id))) || 'q1';
+  var sIdx = (_readRenderState && typeof _readRenderState.mushafStartIdx === 'number') ? _readRenderState.mushafStartIdx : 0;
+  return openRead(sid, sIdx);
+}
+
+function prevMushafPage() { if (_activeMushafPage > 1) openMushafPage(_activeMushafPage - 1, 'prev'); }
+function nextMushafPage() { if (_activeMushafPage < 604) openMushafPage(_activeMushafPage + 1, 'next'); }
+function jumpMushafPageFromInput() {
+  var inp = document.getElementById('mushaf-page-jump');
+  if (inp) openMushafPage(parseInt(inp.value, 10) || 1);
+}
+function markCurrentMushafPageDone() {
+  if (!state || !state.settings) return;
+  if (!state.settings.khatmPlan || typeof state.settings.khatmPlan !== 'object') {
+    state.settings.khatmPlan = { targetDays: 30, currentPage: _activeMushafPage, paused: false, pausedReason: '', pausedAt: 0, completedPages: [] };
+  }
+  var kp = state.settings.khatmPlan;
+  if (!Array.isArray(kp.completedPages)) kp.completedPages = [];
+  if (kp.completedPages.indexOf(_activeMushafPage) === -1) kp.completedPages.push(_activeMushafPage);
+  kp.completedPages.sort(function (a, b) { return a - b; });
+  var nextP = _activeMushafPage < 604 ? (_activeMushafPage + 1) : 604;
+  kp.currentPage = nextP;
+  if (typeof save === 'function') save();
+  if (typeof renderDashKhatmWirdCard === 'function') renderDashKhatmWirdCard();
+  if (typeof showMarkToast === 'function') showMarkToast('Стр. ' + _activeMushafPage + ' отмечена ✓');
+  if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') IqraPlatform.haptic('success');
+  openMushafPage(nextP, 'next');
+}
+
 window.toggleReaderTranscription = toggleReaderTranscription;
 window.toggleAyahTrDisclosure = toggleAyahTrDisclosure;
 window.buildAyahTranscriptionDisclosureHtml = buildAyahTranscriptionDisclosureHtml;
 window.stepReaderArSize = stepReaderArSize;
 window.openTajweedGuide = openTajweedGuide;
 window.openTajweedInfo = openTajweedInfo;
+window.openTajweedInfoForEl = openTajweedInfoForEl;
 window.buildSurahTocData = buildSurahTocData;
 window.generateSurahTocModalHtml = generateSurahTocModalHtml;
 window.openSurahToc = openSurahToc;
@@ -1322,7 +1641,15 @@ window.filterSurahToc = filterSurahToc;
 window.scrollSurahTocSection = scrollSurahTocSection;
 window.selectSurahTocAyah = selectSurahTocAyah;
 window.jumpToReadAyah = jumpToReadAyah;
+window.jumpReadAyahFromInput = jumpReadAyahFromInput;
+window.setReaderViewMode = setReaderViewMode;
+window.openMushafPage = openMushafPage;
+window.prevMushafPage = prevMushafPage;
+window.nextMushafPage = nextMushafPage;
+window.jumpMushafPageFromInput = jumpMushafPageFromInput;
+window.markCurrentMushafPageDone = markCurrentMushafPageDone;
 window.setReaderTranslator = setReaderTranslator;
+window.setReaderLineSpacing = setReaderLineSpacing;
 window.toggleReaderToolsPanel = toggleReaderToolsPanel;
 window.toggleZenReader = toggleZenReader;
 window.toggleAyahMoreActions = toggleAyahMoreActions;
@@ -1344,12 +1671,22 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     var t = ev.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     if (ev.key === 'ArrowLeft') {
+      if (_readerViewMode === 'mushaf') {
+        ev.preventDefault();
+        prevMushafPage();
+        return;
+      }
       var prevBtn = document.getElementById('btn-prev-surah');
       if (prevBtn && !prevBtn.disabled && typeof readPrevSurah === 'function') {
         ev.preventDefault();
         readPrevSurah();
       }
     } else if (ev.key === 'ArrowRight') {
+      if (_readerViewMode === 'mushaf') {
+        ev.preventDefault();
+        nextMushafPage();
+        return;
+      }
       var nextBtn = document.getElementById('btn-next-surah');
       if (nextBtn && !nextBtn.disabled && typeof readNextSurah === 'function') {
         ev.preventDefault();
@@ -1358,3 +1695,49 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     }
   });
 }
+
+(function bindReaderTouchSwipes() {
+  if (typeof document === 'undefined' || typeof window === 'undefined' || window.__iqraReaderSwipesBound) return;
+  window.__iqraReaderSwipesBound = true;
+  var sx = 0, sy = 0, st = 0, tracking = false;
+  document.addEventListener('touchstart', function (e) {
+    if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+    var rm = document.getElementById('read-mode');
+    if (!rm || !rm.classList.contains('active')) { tracking = false; return; }
+    var modalBg = document.getElementById('modal-bg');
+    if (modalBg && modalBg.classList.contains('active')) { tracking = false; return; }
+    var tgt = e.target;
+    if (tgt && tgt.closest && tgt.closest('input, textarea, select, .read-toolbar, .read-sub-toolbar, .mushaf-sheet-bar, .read-audio-bar, .seg')) {
+      tracking = false;
+      return;
+    }
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    st = Date.now();
+    tracking = true;
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (!tracking || !e.changedTouches || !e.changedTouches.length) return;
+    tracking = false;
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    var dt = Date.now() - st;
+    if (dt > 600 || Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    // Left-edge swipe back closes reader cleanly
+    if (sx <= 28 && dx >= 72) {
+      if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') IqraPlatform.haptic('selection');
+      closeRead();
+      return;
+    }
+    // Horizontal page swipe in Mushaf mode
+    if (_readerViewMode === 'mushaf') {
+      if (dx <= -75 && _activeMushafPage < 604) {
+        if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') IqraPlatform.haptic('selection');
+        nextMushafPage();
+      } else if (dx >= 75 && _activeMushafPage > 1) {
+        if (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.haptic === 'function') IqraPlatform.haptic('selection');
+        prevMushafPage();
+      }
+    }
+  }, { passive: true });
+})();

@@ -732,10 +732,10 @@
         : (r.ayah_to > r.ayah_from
             ? ('Перейти к аятам ' + r.surah + ':' + r.ayah_from + '–' + r.ayah_to + ' в Коране')
             : ('Перейти к аяту ' + r.surah + ':' + r.ayah_from + ' в Коране'));
-      var rangeArgs = r.ayah_to > r.ayah_from
-        ? (r.surah + ',' + r.ayah_from + ',' + r.ayah_to)
-        : (r.surah + ',' + r.ayah_from);
-      out += '<button type="button" class="tafsir-ayah-link" data-surah="' + r.surah + '" data-ayah-from="' + r.ayah_from + '" data-ayah-to="' + r.ayah_to + '" data-ref-type="' + r.type + '" onclick="event.stopPropagation();if(typeof navigateToAyahFromTafsir===\'function\'){navigateToAyahFromTafsir(' + rangeArgs + ');}else if(typeof openQuran===\'function\'){openQuran(\'q' + r.surah + '\',' + (r.ayah_from - 1) + ');}" title="' + _escAttr(titleText) + '">' + labelHtml + '</button>';
+      var clickPayload = r.ayah_to > r.ayah_from
+        ? ['@stop', ['navigateToAyahFromTafsir', r.surah, r.ayah_from, r.ayah_to]]
+        : ['@stop', ['navigateToAyahFromTafsir', r.surah, r.ayah_from]];
+      out += '<button type="button" class="tafsir-ayah-link" data-surah="' + r.surah + '" data-ayah-from="' + r.ayah_from + '" data-ayah-to="' + r.ayah_to + '" data-ref-type="' + r.type + '" data-click="' + _escAttr(JSON.stringify(clickPayload)) + '" title="' + _escAttr(titleText) + '">' + labelHtml + '</button>';
       cursor = r.end;
     }
     if (cursor < raw.length) {

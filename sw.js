@@ -1,5 +1,5 @@
-const SW_VERSION   = 'iqra-v499'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = '53ac490e2294';
+const SW_VERSION   = 'iqra-v543'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
+const BUILD_HASH   = '2999490ca4f3';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT;
 const CACHE_CORE   = CACHE_STATIC;
@@ -22,11 +22,14 @@ const PRECACHE_STATIC = [
   './css/layout.css',
   './css/tajweed.css',
   './css/polish.css',
+  './css/iqra-plus.css',
   './js/core/platform.js',
   './js/core/idb-mirror.js',
   './js/core/feature-flags.js',
   './js/core/dev-access.js',
   './js/core/dev-token-client.js',
+  './js/core/cloud-sync.js',
+  './js/core/iqra-plus-academy.js',
   './js/core/qr.js',
   './js/core/storage-snapshot.js',
   './js/core/crypto-vault.js',
@@ -58,6 +61,7 @@ const PRECACHE_STATIC = [
   './js/components/night.js',
   './js/components/memorize.js',
   './js/components/progress.js',
+  './js/components/settings-backup.js',
   './js/components/settings.js',
   './js/components/path.js',
   './js/components/search.js',
@@ -70,6 +74,7 @@ const PRECACHE_STATIC = [
   './js/components/diagnostics.js',
   './js/components/advanced-tools.js',
   './js/components/dev-customizer.js',
+  './js/components/iqra-plus.js',
   './assets/fonts/amiri-quran-full.ttf',
   './assets/fonts/uthmanic-hafs-v18.woff2',
   './assets/fonts/amiri-quran-arabic.woff2',

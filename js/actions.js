@@ -20,7 +20,7 @@
     'setSmartReminderEnabled', 'setSmartReminderNotify', 'setSmartReminderCategory',
     'setSmartReminderQuiet', 'unmuteSmartRemindersToday',
     'addReminder', 'setReminderPreset', 'testReminderNotification',
-    'setPrayerPref', 'resetAllScreenGuides', 'exportData', 'exportCSV',
+    'resetAllScreenGuides', 'exportData', 'exportCSV',
     'importData', 'resetAll', 'closeRead', 'addBookmarkFromRead',
     'scrollToTopRead', 'readPrevSurah', 'readNextSurah', 'closeMemorize',
     'memPrev', 'memNext', 'debouncedRenderGlobalSearch', 'closeSearch',
@@ -33,14 +33,13 @@
     'copyCurrent', 'setTargetPreset', 'debouncedRenderLibrary', 'clearLibrarySearch',
     'setDuaFilter', 'setHadithFilter', 'toggleReaderTranscription', 'toggleAyahTrDisclosure', 'stepReaderArSize',
     'setMemorizePhase', 'resetMemorizeHints', 'resetNightChecklistToday',
-    'clearProgFilter', 'copyAyah', 'copyLibraryItem', 'setAnalyticsPref',
+    'clearProgFilter', 'toggleProgNotesOnly', 'exportNotesDocument', 'copyAyah', 'copyLibraryItem', 'setAnalyticsPref',
     'playSurahAudio', 'playAyahAudio', 'toggleAudioPlayPause', 'stopAudioPlayer',
     'cycleAudioLoop', 'prevAudioAyah', 'nextAudioAyah',
     'openSurahToc', 'selectSurahTocAyah', 'jumpToReadAyah',
     'installWidgetOrApp', 'openStandaloneWidgetForInstall', 'selectWidgetInstallOs', 'toggleStandalonePinGuide',
     'shareWidgetForPin', '_widgetToggleNightItem', '_widgetTapMiniTasbih', '_toggleWidgetPref',
     'renderStandaloneWidgetMode', 'exitStandaloneWidgetMode',
-    'saveToCloudVault', 'createNewCloudVault', 'restoreFromCloudVault', 'copyCloudVaultCode', 'clearCloudVaultCode',
     'openShareAppModal', 'shareAppInvite', 'copyAppInviteText', 'copyAppLinkOnly',
     'shareAppPosterCard', 'downloadSharePosterCard',
     'runPwaDiagnostics', 'exportCorruptedBackup', 'dismissCorruptedBackupNotice', 'renderCorruptedRecoveryBanner',
@@ -58,8 +57,8 @@
     'openQuranSplitTafsir', 'closeQuranSplitTafsir', 'toggleQuranSplitTafsir',
     'openHelpCenter', 'openScreenHelpSheet', 'openWhatsNewModal', 'skipScreenGuide',
     'selectHelpCategory', 'filterHelpCenter', 'openHelpArticle', 'startOnboarding',
-    'setPrayerCityPreset', 'setRetentionPref', 'toggleAllReminders',
-    'unmuteAllRetentionRules', 'exportRemindersIcs', 'openPrayerTimesModal', 'openReminderLogModal',
+    'setRetentionPref', 'toggleAllReminders',
+    'unmuteAllRetentionRules', 'exportRemindersIcs', 'openReminderLogModal',
     'setBadgeNotifyPref', 'openPlatformCapabilitiesModal',
     'disableDeveloperMode', 'openTermsDraftModal', 'openInstallGuideModal',
     'openEncryptedBackupModal', 'generateVaultRecoveryKeyUI', 'copyVaultRecoveryKeyUI',
@@ -71,21 +70,21 @@
     'showAllSearchResults', 'openTafsirFromSearch', 'openReadFromSearch',
     'openAuthenticityPassport', 'openErrorReportForm', 'submitErrorReport',
     'copyErrorReport', 'deleteErrorReport', 'openErrorReportsList', 'openSourcesPolicyModal',
-    'openAudioOptionsSheet', 'setAudioReciter', 'setAudioPauseSec',
+    'openAudioOptionsSheet', 'setAudioReciter', 'setAudioPauseSec', 'setAudioSleepTimer', 'requestPersistentStorageUI',
     'applyAudioRangeLoop', 'clearAudioRangeLoop', 'cacheCurrentSurahAudio', 'clearSurahAudioCache',
-    'loadAndShowAbuAdelTafsir', 'setReaderTranslator', 'toggleZenReader',
+    'loadAndShowAbuAdelTafsir', 'setReaderTranslator', 'setReaderLineSpacing', 'toggleZenReader',
     'openWaqfInfo', 'openTadabburNote', 'saveTadabburNote', 'deleteTadabburNote',
     'setMemorizeMaskMode', 'rateMemorizeCard', 'toggleMemorizeVoiceRecord',
     'playMemorizeVoiceCheck', 'playMemorizeQariRef',
     'setSharePosterRatio', 'openAyahShareStudio', 'shareAyahPosterCard', 'downloadAyahPosterCard',
-    'toggleAudioHighlight', 'openAppDiagnostics',
+    'toggleAudioHighlight', 'toggleAudioAutoScroll', 'openAppDiagnostics', 'applyPendingSwUpdate', 'dismissSwUpdateBanner',
     'openMushafNavModal', 'switchMushafNavTab', 'jumpToMushafSpot', 'updateKhatmTargetDays',
     'markKhatmPageDone', 'toggleKhatmUdhr', 'openMutashabihatModal', 'toggleSabaqWeakWord', 'shareSabaqToTeacher',
     'openGuidedAdhkarModal', 'switchHisnCategory', 'tapHisnStep', 'prevHisnStep', 'nextHisnStep',
-    'toggleAdabSilence', 'toggleAdabCurtain', 'toggleAdabEink', 'openAdabInfoModal',
+    'toggleAdabSilence', 'toggleAdabCurtain', 'openAdabInfoModal',
     'jumpTafsirAsbabTab', 'toggleReaderToolsPanel', 'jumpToSettingsGroup',
-    'openPathFilter', 'starClick', 'openDua', 'openHadith', 'shareItem',
-    'toggleDuaLearned', 'toggleHadithLearned', 'openNight', 'toggleNightChecklist',
+    'openPathFilter', 'starClick', 'shareItem',
+    'toggleDuaLearned', 'toggleHadithLearned', 'toggleNightChecklist',
     'tapFatimaNightTasbih', 'resetFatimaNightTasbih', 'memorizeFromNight', 'openRead',
     'executeSmartAction', 'refreshQuote', 'dismissReturnBanner',
     'acceptHabitSuggestion', 'dismissHabitSuggestion', 'openCounter',
@@ -96,7 +95,21 @@
     'resetInlineHisnStep', 'resetInlineHisnChapter', 'prevInlineHisnStep', 'nextInlineHisnStep',
     'setHabitLearningEnabled', 'resetLearnedHabits', 'dismissContextualHint',
     'toggleMyTasbih', 'toggleMyPresetDhikr', 'toggleMyAdhkarStep', 'openMyAdhkarStep',
-    'toggleAyahBookmark', 'openSoftReminderTarget', 'dismissSoftReminder'
+    'toggleAyahBookmark', 'openSoftReminderTarget', 'dismissSoftReminder',
+    'reloadApp', 'setProgFilter', 'updateReminderField', 'toggleReminder',
+    'filterSurahToc', 'openTajweedInfoForEl', 'jumpReadAyahFromInput', 'jumpQuranDetailAyahFromInput',
+    'openMemorize', 'shareAyah', 'toggleQuranLearned', 'showMoreQuranDetailAyahs',
+    'openPathItem', 'playDetailAyahAudio',
+    'setReaderViewMode', 'openMushafPage', 'prevMushafPage', 'nextMushafPage',
+    'jumpMushafPageFromInput', 'markCurrentMushafPageDone', 'openAudioRangeShortcut',
+    'openReaderFromMiniAudio',
+    'openIqraPlusModal', 'setIqraPlusTab', 'iqraPlusCloudSyncNow', 'iqraPlusCloudPull',
+    'iqraPlusDownloadJuz', 'iqraPlusClearAudioCache', 'iqraPlusStepQada', 'iqraPlusResetQada',
+    'iqraPlusSelectCourseLesson', 'iqraPlusAnswerQuiz', 'iqraPlusAddDiaryEntry',
+    'iqraPlusDeleteDiaryEntry', 'iqraPlusFilterDiary', 'iqraPlusExportDiary',
+    'iqraPlusSetDiaryPin', 'iqraPlusUnlockDiaryPin', 'iqraPlusClearDiaryPin',
+    'iqraPlusStartMushafExam', 'iqraPlusRevealExamAyah', 'iqraPlusRateExamAyah',
+    'iqraPlusPracticeWeakWord'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {
@@ -158,9 +171,15 @@
   function listen(type, attr) {
     document.addEventListener(type, function (ev) {
       for (var el = ev.target; el && el !== document; el = el.parentNode) {
-        if (el.nodeType === 1 && el.hasAttribute(attr)) {
-          run(el.getAttribute(attr), el, ev);
-          if (ev.cancelBubble) break;
+        if (el.nodeType === 1) {
+          if (type === 'click' && el.hasAttribute('data-stop-prop')) {
+            if (ev.stopPropagation) ev.stopPropagation();
+            if (!el.hasAttribute(attr)) break;
+          }
+          if (el.hasAttribute(attr)) {
+            run(el.getAttribute(attr), el, ev);
+            if (ev.cancelBubble) break;
+          }
         }
       }
     });
@@ -170,9 +189,15 @@
   listen('input', 'data-input');
   listen('change', 'data-change');
   document.addEventListener('keydown', function (ev) {
-    if (ev.key !== 'Enter' && ev.key !== ' ') return;
     var el = ev.target;
-    if (!el || el.nodeType !== 1 || !el.hasAttribute('data-click')) return;
+    if (!el || el.nodeType !== 1) return;
+    if (ev.key === 'Enter' && el.hasAttribute('data-enter')) {
+      ev.preventDefault();
+      run(el.getAttribute('data-enter'), el, ev);
+      return;
+    }
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    if (!el.hasAttribute('data-click')) return;
     var tag = el.tagName;
     if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     ev.preventDefault();

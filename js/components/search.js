@@ -83,6 +83,78 @@ function openPathFromGlobalSearch(mode, tag) {
   }
 }
 
+var _SURAH_SEARCH_ALIASES = {
+  'фатиха': { surah: 1, ayah: 1 },
+  'аль фатиха': { surah: 1, ayah: 1 },
+  'открывающая': { surah: 1, ayah: 1 },
+  'бакара': { surah: 2, ayah: 1 },
+  'аль бакара': { surah: 2, ayah: 1 },
+  'корова': { surah: 2, ayah: 1 },
+  'аятуль курси': { surah: 2, ayah: 255 },
+  'аят аль курси': { surah: 2, ayah: 255 },
+  'аль курси': { surah: 2, ayah: 255 },
+  'курси': { surah: 2, ayah: 255 },
+  'имран': { surah: 3, ayah: 1 },
+  'аль имран': { surah: 3, ayah: 1 },
+  'ниса': { surah: 4, ayah: 1 },
+  'тауба': { surah: 9, ayah: 1 },
+  'юсуф': { surah: 12, ayah: 1 },
+  'йусуф': { surah: 12, ayah: 1 },
+  'ибрахим': { surah: 14, ayah: 1 },
+  'кахф': { surah: 18, ayah: 1 },
+  'аль кахф': { surah: 18, ayah: 1 },
+  'пещера': { surah: 18, ayah: 1 },
+  'марям': { surah: 19, ayah: 1 },
+  'марьям': { surah: 19, ayah: 1 },
+  'таха': { surah: 20, ayah: 1 },
+  'та ха': { surah: 20, ayah: 1 },
+  'анбия': { surah: 21, ayah: 1 },
+  'нур': { surah: 24, ayah: 1 },
+  'свет': { surah: 24, ayah: 1 },
+  'ясин': { surah: 36, ayah: 1 },
+  'йасин': { surah: 36, ayah: 1 },
+  'йа син': { surah: 36, ayah: 1 },
+  'ясен': { surah: 36, ayah: 1 },
+  'духан': { surah: 44, ayah: 1 },
+  'фатх': { surah: 48, ayah: 1 },
+  'рахман': { surah: 55, ayah: 1 },
+  'ар рахман': { surah: 55, ayah: 1 },
+  'вакиа': { surah: 56, ayah: 1 },
+  'аль вакиа': { surah: 56, ayah: 1 },
+  'джума': { surah: 62, ayah: 1 },
+  'мульк': { surah: 67, ayah: 1 },
+  'аль мульк': { surah: 67, ayah: 1 },
+  'табарак': { surah: 67, ayah: 1 },
+  'власть': { surah: 67, ayah: 1 },
+  'инсан': { surah: 76, ayah: 1 },
+  'наба': { surah: 78, ayah: 1 },
+  'духа': { surah: 93, ayah: 1 },
+  'ад духа': { surah: 93, ayah: 1 },
+  'шарх': { surah: 94, ayah: 1 },
+  'инширах': { surah: 94, ayah: 1 },
+  'кадр': { surah: 97, ayah: 1 },
+  'аль кадр': { surah: 97, ayah: 1 },
+  'каусар': { surah: 108, ayah: 1 },
+  'аль каусар': { surah: 108, ayah: 1 },
+  'кафирун': { surah: 109, ayah: 1 },
+  'ихляс': { surah: 112, ayah: 1 },
+  'ихлас': { surah: 112, ayah: 1 },
+  'аль ихляс': { surah: 112, ayah: 1 },
+  'аль ихлас': { surah: 112, ayah: 1 },
+  'фалак': { surah: 113, ayah: 1 },
+  'аль фалак': { surah: 113, ayah: 1 },
+  'рассвет': { surah: 113, ayah: 1 },
+  'нас': { surah: 114, ayah: 1 },
+  'ан нас': { surah: 114, ayah: 1 },
+  'люди': { surah: 114, ayah: 1 }
+};
+
+function _resolveSearchAlias(normQ) {
+  if (!normQ) return null;
+  var cleaned = normQ.replace(/^сура\s+/, '').trim();
+  return _SURAH_SEARCH_ALIASES[cleaned] || _SURAH_SEARCH_ALIASES[normQ] || null;
+}
+
 function renderGlobalSearch() {
   const rawQ = (document.getElementById('global-search-input').value || '').trim();
   if (rawQ !== _lastSearchQuery) {
@@ -112,8 +184,10 @@ function renderGlobalSearch() {
     return;
   }
 
-  const verseRef = (typeof parseDirectVerseQuery === 'function') ? parseDirectVerseQuery(rawQ) : null;
-  const qRu = hasGraph ? IqraGraph.normalizeSearchText(rawQ) : q;
+  const rawRef = (typeof parseDirectVerseQuery === 'function') ? parseDirectVerseQuery(rawQ) : null;
+  const qRu = hasGraph ? IqraGraph.normalizeSearchText(rawQ) : q.replace(/ё/g, 'е').replace(/['’‘ʻʼ`\-–—]/g, ' ').replace(/\s+/g, ' ').trim();
+  const aliasRef = (!rawRef && qRu) ? _resolveSearchAlias(qRu) : null;
+  const verseRef = rawRef || aliasRef;
   const qAr = hasGraph ? IqraGraph.normalizeArabicText(rawQ) : '';
   const qArTokens = qAr ? qAr.split(' ').filter(Boolean) : [];
 
