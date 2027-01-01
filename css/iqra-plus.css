@@ -1295,12 +1295,28 @@
 .dc-filter-chips .ip-tab.active { border-color: var(--gold-accent); background: var(--gold-soft); }
 .dc-loading-hint { font-size: var(--fs-label); color: var(--text-3); text-align: center; padding: var(--sp-4) 0; }
 .iqra-plus-modal, .dev-cabinet-modal, .dev-access-modal { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.iqra-plus-modal .modal-head, .dev-cabinet-modal .modal-head, .dev-access-modal .modal-head { flex: 0 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-3); border-bottom: 1px solid var(--border-subtle); }
-.iqra-plus-modal .modal-body-pad, .dev-cabinet-modal .modal-body-pad, .dev-access-modal .modal-body-pad { flex: 1 1 auto; overflow-y: auto; padding: var(--sp-3) var(--sp-4) max(24px, calc(16px + env(safe-area-inset-bottom, 0px))); }
+.iqra-plus-modal .modal-head, .dev-cabinet-modal .modal-head, .dev-access-modal .modal-head { flex: 0 0 auto; align-items: center; margin-bottom: 0; padding: var(--sp-3) var(--sp-4); background: var(--surface-1); border-bottom: 1px solid var(--border-subtle); }
+.iqra-plus-modal .modal-body-pad, .dev-cabinet-modal .modal-body-pad, .dev-access-modal .modal-body-pad { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: var(--sp-3) var(--sp-4) max(24px, calc(16px + env(safe-area-inset-bottom, 0px))); }
+.ip-metric-strip.is-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ip-metric-strip.is-cols-4 .ip-metric:nth-child(3n) { border-right: 1px solid var(--border-subtle); }
+.ip-metric-strip.is-cols-4 .ip-metric:nth-child(4n), .ip-metric-strip.is-cols-4 .ip-metric:last-child { border-right: 0; }
+.modal-bg .modal.dev-cabinet-modal .ip-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.modal-bg:has(.iqra-plus-modal, .dev-cabinet-modal) { padding: 0; align-items: stretch; justify-content: stretch; background: var(--bg); }
+html body .modal-bg .modal.iqra-plus-modal,
+html body .modal-bg .modal.dev-cabinet-modal { width: 100%; max-width: 100%; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--bg); }
+html body .modal-bg .modal.iqra-plus-modal .modal-head,
+html body .modal-bg .modal.dev-cabinet-modal .modal-head { padding: calc(12px + env(safe-area-inset-top, 0px)) max(var(--sp-4), calc((100% - 860px) / 2)) 12px; }
+html body .modal-bg .modal.iqra-plus-modal .modal-body-pad,
+html body .modal-bg .modal.dev-cabinet-modal .modal-body-pad { padding: var(--sp-4) max(var(--sp-4), calc((100% - 860px) / 2)) max(32px, calc(24px + env(safe-area-inset-bottom, 0px))); gap: var(--sp-3); }
 @media (max-width: 600px) {
-  .modal-bg:has(.iqra-plus-modal, .dev-cabinet-modal, .dev-access-modal) { align-items: flex-end; padding: 0; }
-  .modal-bg .modal.iqra-plus-modal, .modal-bg .modal.dev-cabinet-modal, .modal-bg .modal.dev-access-modal { width: 100%; max-width: 100%; max-height: 94dvh; border-radius: 22px 22px 0 0; padding: 0; border-bottom: 0; }
-  .iqra-plus-modal .ip-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .modal-bg:has(.dev-access-modal) { align-items: flex-end; padding: 0; }
+  html body .modal-bg .modal.dev-access-modal { width: 100%; max-width: 100%; max-height: 94dvh; border-radius: 22px 22px 0 0; padding: 0; border-bottom: 0; }
+  .iqra-plus-modal:not(.dev-cabinet-modal) .ip-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ip-metric-strip.is-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ip-metric-strip.is-cols-4 .ip-metric { border-right: 1px solid var(--border-subtle); }
+  .ip-metric-strip.is-cols-4 .ip-metric:nth-child(2n), .ip-metric-strip.is-cols-4 .ip-metric:last-child { border-right: 0; }
+  .ip-metric-strip.is-cols-4 .ip-metric:nth-child(-n+2) { border-bottom: 1px solid var(--border-subtle); padding-bottom: var(--sp-2); }
+  .ip-metric-strip.is-cols-4 .ip-metric:nth-child(n+3) { padding-top: var(--sp-2); }
   .ip-profile-cta { width: auto; }
   .ip-stepper-grid { grid-template-columns: 1fr; }
 }

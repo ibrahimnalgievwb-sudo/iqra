@@ -75,7 +75,8 @@
     return '<div class="ip-card">' + h + (sub ? '<div class="ip-card-sub">' + sub + '</div>' : '') + body + '</div>';
   }
   function _metrics(arr) {
-    return '<div class="ip-metric-strip">' + arr.map(function (m) {
+    var c = arr.length === 4 ? 4 : (arr.length === 2 ? 2 : 3);
+    return '<div class="ip-metric-strip is-cols-' + c + '">' + arr.map(function (m) {
       return '<div class="ip-metric"><span class="ip-metric-val">' + _esc(String(m[0])) + '</span><span class="ip-metric-lbl">' + _esc(String(m[1])) + '</span></div>';
     }).join('') + '</div>';
   }
@@ -215,7 +216,7 @@
 
     var filters = _tokens.length
       ? '<div class="dc-filter-bar"><input id="dc-token-search" class="ip-input" type="search" value="' + _esc(_search) + '" placeholder="Поиск по названию, заметке или коду…">' +
-        '<div class="dc-filter-chips">' + [['all', 'Все'], ['active', 'Активные'], ['paused', 'Пауза'], ['pro', 'Икра+'], ['dev_pro', 'Dev']].map(function (f) {
+        '<div class="dc-filter-chips">' + [['all', 'Все'], ['active', 'Активные'], ['paused', 'Пауза'], ['pro', 'Икра+'], ['dev_pro', 'Разраб.']].map(function (f) {
           return '<button type="button" class="ip-tab' + (_filter === f[0] ? ' active' : '') + '" data-click=\'' + JSON.stringify([['devCabinetFilterTokens', f[0]]]) + '\'>' + f[1] + '</button>';
         }).join('') + '</div></div>'
       : '';

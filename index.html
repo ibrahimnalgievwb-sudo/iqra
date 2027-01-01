@@ -39,7 +39,7 @@
 
 <script>
   window.IQRA_VERSION = 'v543';
-  window.IQRA_BUILD_HASH = '9a8fda317adc';
+  window.IQRA_BUILD_HASH = '1479beb6efcb';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -1214,13 +1214,16 @@
   </div>
 </div>
 <aside class="sw-update-banner" id="sw-update-banner" role="status" aria-live="polite" hidden>
-  <div class="swub-copy">
-    <strong class="swub-title">Доступно обновление</strong>
-    <span class="swub-sub">Ваша позиция чтения сохранится</span>
+  <div class="swub-head">
+    <div class="swub-copy">
+      <strong class="swub-title">Доступно обновление</strong>
+      <span class="swub-sub">Ваша позиция чтения сохранится</span>
+    </div>
+    <button type="button" class="icon-btn ghost swub-close" data-click='[["dismissSwUpdateBanner"]]' aria-label="Скрыть уведомление"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
   </div>
   <div class="swub-actions">
-    <button type="button" class="btn primary btn-inline" data-click='[["applyPendingSwUpdate"]]'>Обновить</button>
-    <button type="button" class="icon-btn ghost" data-click='[["dismissSwUpdateBanner"]]' aria-label="Скрыть уведомление"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+    <button type="button" class="btn primary swub-btn" data-click='[["applyPendingSwUpdate"]]'>Обновить</button>
+    <button type="button" class="btn secondary swub-btn" data-click='[["openWhatsNewModal"]]'>Что нового</button>
   </div>
 </aside>
 <aside class="soft-dhikr-banner" id="soft-dhikr-banner" role="status" aria-live="polite" hidden></aside>
