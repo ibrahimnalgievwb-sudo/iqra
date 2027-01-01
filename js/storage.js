@@ -1,12 +1,5 @@
 "use strict";
 
-/* ============================================================
-   STORAGE.JS — Состояние, компактное хранение прогресса, миграции
-   Проект «Икра» · v450
-   Компактность: 114 сур (DEFAULT_QURAN) живут только в памяти,
-   в localStorage сохраняются лишь отметки прогресса quranProgress.
-   ============================================================ */
-
 const STORAGE_KEY = 'iqra_data';
 const PRE_MIGRATION_BACKUP_KEY = 'iqra_data_pre_migration';
 const CORRUPTED_BACKUP_KEY = 'iqra_corrupted_backup';

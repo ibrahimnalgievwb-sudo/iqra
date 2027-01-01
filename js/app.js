@@ -2,7 +2,6 @@
 
 /* APP.JS */
 
-/* ---------- XSS: escape helper (D-10) ---------- */
 function escapeHtml(s) {
   if (typeof esc === 'function') return esc(s);
   return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
@@ -31,7 +30,6 @@ function _appSafeStoreSet(key, val) {
   try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, val); return true; } catch (e) { return false; }
 }
 
-/* ---------- iOS DETECTION ---------- */
 (function(){
   var ua = navigator.userAgent || '';
   var isIOS = /iPad|iPhone|iPod/.test(ua)
@@ -39,7 +37,6 @@ function _appSafeStoreSet(key, val) {
   if (isIOS) document.documentElement.classList.add('is-ios');
 })();
 
-/* ---------- VIEWPORT RESIZE & GEOMETRY HELPER ---------- */
 (function fixViewportHeight(){
   var supportsDvh = false;
   try {
@@ -68,7 +65,6 @@ function _appSafeStoreSet(key, val) {
   }
 })();
 
-/* ---------- GLOBAL STATE ---------- */
 let activeId = null, editingId = null;
 let activeDuaId = null, activeQuranId = null, activeQuranAyahIdx = null, activeHadithId = null, activeNightId = null;
 let quranFilter = 'all';
@@ -94,7 +90,6 @@ let _pendingConfirmResolve = null;
 let _reminderTimer = null;
 let _progFilter = '';
 
-/* ---------- WAKELOCK ---------- */
 async function requestWakeLock() {
   try {
     if (typeof IqraPlatform !== 'undefined' && IqraPlatform.safeWakeLock) {
@@ -115,7 +110,6 @@ function releaseWakeLock() {
   } catch (e) {}
 }
 
-/* ---------- REMINDERS ---------- */
 function checkSmartBrowserNotification() {
   if (typeof IqraSmartReminders === 'undefined' || !state || !state.settings) return;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -395,7 +389,6 @@ function scheduleReminders() {
   _reminderTimer = setTimeout(() => { checkReminders(); scheduleReminders(); }, 60000);
 }
 
-/* ---------- TOAST (QUEUE MAX 2 + UNDO) ---------- */
 var _toastQueue = [];
 var _toastActive = false;
 
@@ -473,7 +466,6 @@ function showMarkToast(text, msOrOpts) {
   _renderActiveToast(entry);
 }
 
-/* ---------- UNIFIED STATES (EMPTY / ERROR / SKELETON) ---------- */
 function renderEmptyStateHtml(opts) {
   var o = opts || {};
   var icon = o.icon || '#i-search';
@@ -518,7 +510,6 @@ function renderSkeletonListHtml(count) {
   return '<div class="skeleton-list" role="status" aria-label="Загрузка">' + cards.join('') + '</div>';
 }
 
-/* ---------- MODAL / CONFIRM ---------- */
 var _modalPrevFocus = null;
 
 function _getModalFocusable(container) {
@@ -1097,7 +1088,6 @@ function openDay(key) {
   showModal(html, { variant: 'sheet' });
 }
 
-/* ---------- NAVIGATION (N1, N5, N6) ---------- */
 var _BOTTOM_TABS = ['dashboard', 'quran', 'path', 'library', 'tasbih'];
 var _TAB_ROOT_SCREEN = {
   dashboard: 'screen-dashboard',
@@ -1816,7 +1806,6 @@ function restoreNav() {
 }
 
 function goHome() { if (activeId) saveNow(); activeId=null; releaseWakeLock(); renderDashboard(); showScreen('screen-dashboard'); }
-/* ---------- DEBUG ---------- */
 var _debugTapCount = 0;
 var _debugTapTimer = null;
 var _devTokenClientPromise = null;
@@ -1985,7 +1974,6 @@ window.clearDiagErrors = clearDiagErrors;
 });
 window.copyDebugOutput = function () { return _callDiag('copyReport', 'txt'); };
 
-/* ---------- INIT / BOOT ---------- */
 function initApp() {
   try {
     migrateData();
@@ -2349,7 +2337,6 @@ function _lazyAdvCall(fnName) {
   }
 });
 
-/* ---------- DIAGNOSTICS RING BUFFER & LAZY LOADER (v545) ---------- */
 (function _initDiagErrorBuffer() {
   if (typeof window === 'undefined') return;
   if (!Array.isArray(window.__iqraDiagErrors)) window.__iqraDiagErrors = [];
@@ -2719,7 +2706,6 @@ if (document.readyState === 'loading') {
   _boot();
 }
 
-/* ---------- SETTINGS LISTENERS (opt-*) ---------- */
 document.getElementById('opt-autonext').addEventListener('change', e=>{ state.settings.autoNext = e.target.checked; save(); });
 document.getElementById('opt-wake').addEventListener('change', e=>{ state.settings.wakeLock = e.target.checked; save(); });
 document.getElementById('opt-vibrate').addEventListener('change', e=>{
@@ -2730,7 +2716,6 @@ document.getElementById('opt-vibrate').addEventListener('change', e=>{
 });
 document.getElementById('opt-goal-notify').addEventListener('change', e=>{ state.settings.goalNotify = e.target.checked; save(); });
 
-/* ---------- GLOBAL EVENT LISTENERS ---------- */
 window.addEventListener('pagehide', _persistActiveReadingSnapshot);
 window.addEventListener('beforeunload', _persistActiveReadingSnapshot);
 document.addEventListener('visibilitychange', () => {
@@ -2831,7 +2816,6 @@ window._handleDesktopKeydown = _handleDesktopKeydown;
 
 /* Случайное перелистывание сур свайпом отключено — переход только по кнопкам навигации */
 
-/* ---------- SERVICE WORKER ---------- */
 var _lastUserInputTs = 0;
 if (typeof document !== 'undefined') {
   ['input', 'keydown', 'pointerdown'].forEach(function (evName) {
@@ -3020,7 +3004,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-/* ---------- BACK BUTTON (iOS swipe + Android system back) ---------- */
 (function(){
   var going = false;
   var OVERLAY_CLOSERS = {
@@ -3336,7 +3319,6 @@ if ('serviceWorker' in navigator) {
   });
 })();
 
-/* ---------- PWA INSTALL & WIDGET PINNING ---------- */
 function _detectInstallPlatform() {
   var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
   var isIOS = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -3439,7 +3421,6 @@ window.addEventListener('appinstalled', () => {
   _refreshWidgetInstallSurface();
 });
 
-/* ---------- STRUCTURE / INLINE CHECKS ---------- */
 (function checkStructure(){
   var expected = ['screen-dashboard','screen-tasbih','screen-quran','screen-night','screen-dua','screen-hadith','screen-cal','screen-path','screen-library','screen-quran-detail','screen-night-detail','screen-dua-detail','screen-hadith-detail','screen-form','screen-counter','screen-settings','read-mode','memorize-mode','search-overlay','nav','modal-bg','onboarding','save-indicator'];
   var missing = [];
@@ -3467,7 +3448,6 @@ window.addEventListener('appinstalled', () => {
   else if (typeof IqraDevAccess !== 'undefined' && IqraDevAccess.isDeveloperMode && IqraDevAccess.isDeveloperMode()) console.log('✓ Inline-обработчики: парность в порядке');
 })();
 
-/* ---------- FOCUS MODE ---------- */
 (function initFocusMode() {
   var body = document.getElementById('read-body');
   if (!body) return;
@@ -3511,7 +3491,6 @@ window.addEventListener('appinstalled', () => {
   });
 })();
 
-/* ---------- HAPTIC ---------- */
 (function initHaptic() {
   document.addEventListener('click', function(e) {
     if (!state || !state.settings || !state.settings.vibrate) return;
@@ -3531,7 +3510,6 @@ window.addEventListener('appinstalled', () => {
   }, { passive: true });
 })();
 
-/* ---------- GOLD-LINK (hash-tags) ---------- */
 document.addEventListener('click', function(e) {
   if (e.target && e.target.classList.contains('gold-link')) {
     const tag = e.target.getAttribute('data-tag');
@@ -3776,7 +3754,6 @@ function initSoftDhikrScheduler() {
   }, 60000);
 }
 
-/* ---------- ЗОЛОТОЙ МЯГКИЙ ШТОРМ НА ГЛАВНОМ ЭКРАНЕ ---------- */
 var _dashGoldenWaveCtrl = null;
 var _dashGoldenWaveBooted = false;
 

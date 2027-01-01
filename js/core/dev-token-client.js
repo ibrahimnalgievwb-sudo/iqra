@@ -40,10 +40,17 @@
     });
   }
 
+  function _toMs(ts) { return ts && ts.toMillis ? ts.toMillis() : 0; }
+  function _mapVisit(d) {
+    var x = d.data();
+    return { visitId: x.visitId || d.id, deviceId: x.deviceId || '', platform: x.platform || 'Desktop', label: x.label || 'Устройство', event: x.event || 'visit', createdMs: _toMs(x.createdAt) };
+  }
+  function _clearIfCurrent(hash) {
+    var ref = IqraDevAccess.getSessionRef();
+    if (ref && ref.tokenHash === hash) IqraDevAccess.clearVerifiedSession(false);
+  }
   function _randVisitId() {
-    if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
-      return 'v_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24);
-    }
+    if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') return 'v_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24);
     return 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
   }
 
@@ -424,7 +431,7 @@
       var snap = await a.fs.getDocs(a.fs.query(a.fs.collection(a.ctx.db, 'dev_tokens', refHash, 'devices'), a.fs.limit(MAX_DEVICES)));
       var list = snap.docs.map(function (d) {
         var x = d.data();
-        return { deviceId: x.deviceId || d.id, platform: x.platform || 'Desktop', label: x.label || 'Устройство', active: x.active === true, createdMs: x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0, lastSeenMs: x.lastSeenAt && x.lastSeenAt.toMillis ? x.lastSeenAt.toMillis() : 0 };
+        return { deviceId: x.deviceId || d.id, platform: x.platform || 'Desktop', label: x.label || 'Устройство', active: x.active === true, createdMs: _toMs(x.createdAt), lastSeenMs: _toMs(x.lastSeenAt) };
       }).sort(function (x, y) { return y.lastSeenMs - x.lastSeenMs; });
       if (!tokenHash) _lastDeviceList = list;
       return list;
@@ -435,22 +442,13 @@
 
   async function listTokenVisits(tokenHash) {
     if (!tokenHash) return [];
-    var a = await _requireAdminCtx();
-    var path = 'dev_tokens/' + tokenHash + '/visits';
+    var a = await _requireAdminCtx(), path = 'dev_tokens/' + tokenHash + '/visits';
+    var col = a.fs.collection(a.ctx.db, 'dev_tokens', tokenHash, 'visits');
     try {
-      var snap = await a.fs.getDocs(a.fs.query(a.fs.collection(a.ctx.db, 'dev_tokens', tokenHash, 'visits'), a.fs.orderBy('createdAt', 'desc'), a.fs.limit(30)));
-      return snap.docs.map(function (d) {
-        var x = d.data();
-        return { visitId: x.visitId || d.id, deviceId: x.deviceId || '', platform: x.platform || 'Desktop', label: x.label || 'Устройство', event: x.event || 'visit', createdMs: x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0 };
-      });
+      return (await a.fs.getDocs(a.fs.query(col, a.fs.orderBy('createdAt', 'desc'), a.fs.limit(30)))).docs.map(_mapVisit);
     } catch (err) {
-      // Fallback without orderBy index requirement
       try {
-        var snap2 = await a.fs.getDocs(a.fs.query(a.fs.collection(a.ctx.db, 'dev_tokens', tokenHash, 'visits'), a.fs.limit(30)));
-        return snap2.docs.map(function (d) {
-          var x = d.data();
-          return { visitId: x.visitId || d.id, deviceId: x.deviceId || '', platform: x.platform || 'Desktop', label: x.label || 'Устройство', event: x.event || 'visit', createdMs: x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0 };
-        }).sort(function (x, y) { return y.createdMs - x.createdMs; });
+        return (await a.fs.getDocs(a.fs.query(col, a.fs.limit(30)))).docs.map(_mapVisit).sort(function (x, y) { return y.createdMs - x.createdMs; });
       } catch (err2) { _handleFirestoreError(err2, OperationType.LIST, path); }
     }
   }
@@ -511,14 +509,12 @@
     var a = await _requireAdminCtx();
     try {
       await a.fs.updateDoc(a.fs.doc(a.ctx.db, 'dev_tokens', refHash), { active: !!nextActive, updatedAt: a.fs.serverTimestamp() });
-      var curRef = IqraDevAccess.getSessionRef();
-      if (!nextActive && curRef && curRef.tokenHash === refHash) IqraDevAccess.clearVerifiedSession(false);
+      if (!nextActive) _clearIfCurrent(refHash);
       _applyUiSync();
       return { ok: true, active: !!nextActive };
     } catch (err) { _handleFirestoreError(err, OperationType.UPDATE, 'dev_tokens/' + refHash); }
   }
 
-  // === Admin-Only Private Token Vault ===
   async function listVaultTokens() {
     var a = await _requireAdminCtx();
     try {
@@ -534,10 +530,8 @@
           tokenHash: x.tokenHash || d.id, codeFormatted: x.codeFormatted || '',
           label: x.label || m.label || 'Токен доступа', scope: x.scope === 'dev_pro' ? 'dev_pro' : 'pro',
           active: m.active !== undefined ? m.active === true : x.active === true,
-          notes: x.notes || '', deviceCount: Number(m.deviceCount || 0),
-          maxDevices: Number(m.maxDevices || MAX_DEVICES),
-          createdMs: x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0,
-          updatedMs: (m.updatedAt || x.updatedAt) && (m.updatedAt || x.updatedAt).toMillis ? (m.updatedAt || x.updatedAt).toMillis() : 0
+          notes: x.notes || '', deviceCount: Number(m.deviceCount || 0), maxDevices: Number(m.maxDevices || MAX_DEVICES),
+          createdMs: _toMs(x.createdAt), updatedMs: _toMs(m.updatedAt || x.updatedAt)
         };
       }).sort(function (x, y) { return x.createdMs - y.createdMs; });
     } catch (err) { _handleFirestoreError(err, OperationType.LIST, 'dev_admin_tokens'); }
@@ -550,22 +544,12 @@
     var baseLabel = _cleanLabel(opts && opts.labelPrefix, scope === 'dev_pro' ? 'Dev + Икра+' : 'Икра+ Безлимит');
     var notes = String(opts && opts.notes || '').trim().slice(0, 240);
     var startNum = Math.max(1, parseInt(opts && opts.startIndex || 1, 10) || 1);
-    var batch = a.fs.writeBatch(a.ctx.db);
-    var created = [];
+    var batch = a.fs.writeBatch(a.ctx.db), created = [];
     for (var i = 0; i < count; i++) {
-      var gen = IqraDevAccess.generateAccessCode();
-      var tokenHash = await _sha256Hex(gen.compact);
-      var label = count > 1 ? (baseLabel + ' #' + (startNum + i)).slice(0, 80) : baseLabel;
-      var ts = a.fs.serverTimestamp();
-      batch.set(a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash), {
-        tokenHash: tokenHash, active: true, maxDevices: MAX_DEVICES, deviceCount: 0,
-        ownerUid: a.user.uid, lastDeviceId: UNASSIGNED_DEVICE_ID, label: label,
-        scope: scope, createdAt: ts, updatedAt: ts
-      });
-      batch.set(a.fs.doc(a.ctx.db, 'dev_admin_tokens', tokenHash), {
-        tokenHash: tokenHash, codeFormatted: gen.formatted, label: label,
-        scope: scope, active: true, notes: notes, ownerUid: a.user.uid, createdAt: ts, updatedAt: ts
-      });
+      var gen = IqraDevAccess.generateAccessCode(), tokenHash = await _sha256Hex(gen.compact);
+      var label = count > 1 ? (baseLabel + ' #' + (startNum + i)).slice(0, 80) : baseLabel, ts = a.fs.serverTimestamp();
+      batch.set(a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash), { tokenHash: tokenHash, active: true, maxDevices: MAX_DEVICES, deviceCount: 0, ownerUid: a.user.uid, lastDeviceId: UNASSIGNED_DEVICE_ID, label: label, scope: scope, createdAt: ts, updatedAt: ts });
+      batch.set(a.fs.doc(a.ctx.db, 'dev_admin_tokens', tokenHash), { tokenHash: tokenHash, codeFormatted: gen.formatted, label: label, scope: scope, active: true, notes: notes, ownerUid: a.user.uid, createdAt: ts, updatedAt: ts });
       created.push({ tokenHash: tokenHash, label: label, scope: scope });
     }
     try { await batch.commit(); return { ok: true, count: created.length, items: created }; }
@@ -573,31 +557,24 @@
   }
 
   async function toggleVaultToken(tokenHash, nextActive) {
-    var a = await _requireAdminCtx();
-    var batch = a.fs.writeBatch(a.ctx.db);
-    var ts = a.fs.serverTimestamp();
+    var a = await _requireAdminCtx(), batch = a.fs.writeBatch(a.ctx.db), ts = a.fs.serverTimestamp();
     batch.update(a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash), { active: !!nextActive, updatedAt: ts });
     batch.update(a.fs.doc(a.ctx.db, 'dev_admin_tokens', tokenHash), { active: !!nextActive, updatedAt: ts });
     try {
       await batch.commit();
-      var curRef = IqraDevAccess.getSessionRef();
-      if (!nextActive && curRef && curRef.tokenHash === tokenHash) IqraDevAccess.clearVerifiedSession(false);
+      if (!nextActive) _clearIfCurrent(tokenHash);
       _applyUiSync();
       return { ok: true, active: !!nextActive };
     } catch (err) { _handleFirestoreError(err, OperationType.UPDATE, 'dev_admin_tokens/' + tokenHash); }
   }
 
   async function deleteVaultToken(tokenHash) {
-    var a = await _requireAdminCtx();
-    var batch = a.fs.writeBatch(a.ctx.db);
-    var tRef = a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash);
+    var a = await _requireAdminCtx(), batch = a.fs.writeBatch(a.ctx.db), tRef = a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash);
     try {
-      var snap = await a.fs.getDoc(tRef);
-      if (snap.exists()) batch.update(tRef, { active: false, updatedAt: a.fs.serverTimestamp() });
+      if ((await a.fs.getDoc(tRef)).exists()) batch.update(tRef, { active: false, updatedAt: a.fs.serverTimestamp() });
       batch.delete(a.fs.doc(a.ctx.db, 'dev_admin_tokens', tokenHash));
       await batch.commit();
-      var curRef = IqraDevAccess.getSessionRef();
-      if (curRef && curRef.tokenHash === tokenHash) IqraDevAccess.clearVerifiedSession(false);
+      _clearIfCurrent(tokenHash);
       _applyUiSync();
       return { ok: true };
     } catch (err) { _handleFirestoreError(err, OperationType.DELETE, 'dev_admin_tokens/' + tokenHash); }
@@ -608,7 +585,6 @@
     return _bindDeviceTransaction(a.ctx, a.user, tokenHash, _defaultDeviceLabel(), false);
   }
 
-  // === Auth & Token Modal UI ===
   function _formatDate(ms) {
     if (!ms) return '—';
     try { return new Date(ms).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '—'; }
@@ -673,10 +649,11 @@
               (isMe ? ' <span class="dt-me-tag">Это устройство</span>' : '') + '</div><div class="dt-device-sub">' + _esc(d.platform) + ' · ' + _esc(_formatDate(d.lastSeenMs)) + '</div></div>' +
               _btn('[["revokeDevDeviceSlot","' + _escAttr(d.deviceId) + '"]]', 'Отозвать', 'secondary btn-inline') + '</div>';
           }).join('') + '</div>' : '';
+      var slotCls = used >= max ? ' is-full' : (used >= max - 1 ? ' is-warn' : '');
       bodyHtml = _renderAuthIdentityCard(user) +
         '<div class="dt-active-card"><div class="dt-active-top"><div><div class="dt-active-kicker">Устройство запомнено · Повторный ввод не нужен</div><div class="dt-active-title">' + _esc(titleText) + '</div></div>' +
         '<div class="dt-slot-count">' + used + ' / ' + max + '</div></div>' +
-        '<progress class="dt-slot-track" value="' + used + '" max="' + max + '"></progress>' +
+        '<progress class="dt-slot-track' + slotCls + '" value="' + used + '" max="' + max + '"></progress>' +
         '<div class="dt-active-sub">' + _esc(st.platform) + ' · ' + _esc(st.label || _defaultDeviceLabel()) + '</div></div>' + banner +
         '<div class="dt-actions">' +
           (isAdmin ? _btn('[["closeModal"],["openDevCabinet"]]', 'Кабинет разработчика', '', false, 'shield') : '') +
@@ -688,12 +665,14 @@
       bodyHtml = '<div class="dt-steps" aria-label="Этапы входа"><div class="dt-step' + (signedIn ? ' is-done' : ' is-active') + '"><span class="dt-step-num">' + (signedIn ? '✓' : '1') + '</span><span>Google-аккаунт</span></div><div class="dt-step-line" aria-hidden="true"></div><div class="dt-step' + (signedIn ? ' is-active' : '') + '"><span class="dt-step-num">2</span><span>Токен доступа</span></div></div>' +
         _renderAuthIdentityCard(user) +
         (isAdmin ? '<div class="dt-admin-quick">' + _btn('[["closeModal"],["openDevCabinet"]]', 'Кабинет разработчика', 'dt-submit-btn', false, 'shield') + '</div>' : '') +
-        '<div class="dt-token-box"><div class="dt-field"><label for="dt-token-input">Токен доступа (24 символа)</label><div class="dt-input-wrap">' +
-        '<input id="dt-token-input" type="password" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX">' +
+        '<div class="dt-token-box"><div class="dt-field"><div class="dt-label-row"><label for="dt-token-input">Токен доступа (24 символа)</label>' +
+        '<button type="button" class="dt-paste-link" data-click=\'[["pasteDevTokenInput"]]\' aria-label="Вставить токен из буфера">Вставить</button></div>' +
+        '<div class="dt-input-wrap">' +
+        '<input id="dt-token-input" type="password" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">' +
         '<button type="button" class="btn secondary btn-inline dt-eye-btn" data-click=\'[["toggleDevTokenVisibility"]]\' aria-label="Показать или скрыть токен"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-eye"/></svg></button>' +
         '</div><div id="dt-token-meter" class="dt-input-hint">24 символа · вводится один раз на устройстве</div></div>' +
         '<div class="dt-field"><label for="dt-device-label">Название устройства</label><input id="dt-device-label" type="text" maxlength="80" placeholder="' + _escAttr(_defaultDeviceLabel()) + '"></div>' + banner +
-        _btn('[["submitDevTokenForm"]]', 'Активировать устройство', 'dt-submit-btn', _busy, 'key') + '</div>' +
+        _btn('[["submitDevTokenForm"]]', 'Активировать устройство', (signedIn ? 'dt-submit-btn' : 'secondary dt-submit-btn'), _busy, 'key') + '</div>' +
         '<div class="dt-security-note">После первой активации устройство запоминается навсегда — токен не нужно вводить повторно.</div>';
     }
     return '<div class="modal-head"><div><div class="modal-kicker">Авторизация · однократный ввод</div><h2 class="modal-title">Аккаунт и доступ Икра+</h2></div>' +
@@ -745,16 +724,34 @@
     if (_busy) return;
     var inp = document.getElementById('dt-token-input'), lbl = document.getElementById('dt-device-label');
     var raw = inp ? inp.value : '', label = lbl ? lbl.value : '';
-    if (inp) inp.value = '';
+    var restore = async function (msg, kind) {
+      await openModal(msg, kind);
+      var i2 = document.getElementById('dt-token-input'), l2 = document.getElementById('dt-device-label');
+      if (i2 && raw) { i2.value = raw; i2.dispatchEvent(new Event('input')); }
+      if (l2 && label) l2.value = label;
+    };
     try {
-      if (Date.now() < _cooldownUntil) return await openModal(_reasonMessage({ reason: 'cooldown', waitSec: Math.ceil((_cooldownUntil - Date.now()) / 1000) }), 'error');
+      if (Date.now() < _cooldownUntil) return await restore(_reasonMessage({ reason: 'cooldown', waitSec: Math.ceil((_cooldownUntil - Date.now()) / 1000) }), 'error');
       var pre = IqraDevAccess.validateAccessCodeSyntax(raw);
-      if (!pre.valid) { _registerFailure(); return await openModal(_reasonMessage({ reason: pre.reason === 'empty' ? 'empty' : 'format' }), 'error'); }
+      if (!pre.valid) { _registerFailure(); return await restore(_reasonMessage({ reason: pre.reason === 'empty' ? 'empty' : 'format' }), 'error'); }
       _busy = true;
       if (_ctx && (!_ctx.auth.currentUser || !_ctx.auth.currentUser.emailVerified)) await signInWithGoogle();
       var res = await activateWithToken(raw, label); _busy = false;
-      await openModal(res && res.ok ? 'Доступ активирован и запомнен на этом устройстве (' + res.count + ' / ' + res.max + ').' : _reasonMessage(res), res && res.ok ? 'ok' : 'error');
-    } catch (err) { _busy = false; await openModal(_friendlyAuthError(err), 'error'); }
+      if (res && res.ok) return await openModal('Доступ активирован и запомнен на этом устройстве (' + res.count + ' / ' + res.max + ').', 'ok');
+      return await restore(_reasonMessage(res), 'error');
+    } catch (err) { _busy = false; return await restore(_friendlyAuthError(err), 'error'); }
+  }
+
+  async function pasteDevTokenInput() {
+    var inp = document.getElementById('dt-token-input');
+    if (!inp || typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.readText) {
+      if (typeof showMarkToast === 'function') showMarkToast('Вставьте токен вручную долгим нажатием');
+      return;
+    }
+    try {
+      var txt = await navigator.clipboard.readText();
+      if (txt) { inp.value = String(txt).trim().slice(0, 64); inp.dispatchEvent(new Event('input')); inp.focus(); }
+    } catch (e) { if (typeof showMarkToast === 'function') showMarkToast('Нет доступа к буферу обмена'); }
   }
 
   function handleDeactivateSelf() { return _runModalOp(function () { return releaseDeviceSlot(null); }, 'Устройство отвязано, слот освобождён.', 'ok', 'Не удалось освободить слот.'); }
@@ -778,8 +775,9 @@
     rebindCurrentDeviceToAdminToken: rebindCurrentDeviceToAdminToken,
     openModal: openModal, handleSignIn: handleSignIn, handleSignOut: handleSignOut,
     handleSubmit: handleSubmit, handleDeactivateSelf: handleDeactivateSelf,
-    handleRevokeDevice: handleRevokeDevice, handleToggleTokenActive: handleToggleTokenActive
+    handleRevokeDevice: handleRevokeDevice, handleToggleTokenActive: handleToggleTokenActive,
+    pasteDevTokenInput: pasteDevTokenInput
   };
 
-  if (root) root.IqraDevTokenClient = api;
+  if (root) { root.IqraDevTokenClient = api; root.pasteDevTokenInput = pasteDevTokenInput; }
 })(typeof window !== 'undefined' ? window : globalThis);

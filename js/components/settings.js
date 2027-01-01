@@ -2,7 +2,6 @@
 
 /* SETTINGS.JS */
 
-/* ---------- OPEN SETTINGS ---------- */
 function openSettings() {
   document.getElementById('daily-goal-input').value = state.settings.dailyGoal;
   document.getElementById('opt-autonext').checked = state.settings.autoNext;
@@ -118,7 +117,6 @@ function setAnalyticsPref(v) {
   }
 }
 
-/* ---------- SMART REMINDERS SETTINGS ---------- */
 function _ensureSmartPrefs() {
   if (!state || !state.settings) return null;
   if (typeof IqraSmartReminders !== 'undefined') {
@@ -274,7 +272,6 @@ function unmuteSmartRemindersToday() {
   if (typeof showMarkToast === 'function') showMarkToast('Умные напоминания снова активны');
 }
 
-/* ---------- REMINDERS & UNIFIED PLANNER (ТЗ-12) ---------- */
 function _ensureRetentionPrefs() {
   if (!state || !state.settings) return null;
   if (typeof IqraRetention !== 'undefined') {
@@ -511,7 +508,6 @@ function updateReminderField(i, field, v) {
 function toggleReminder(i, v) { state.reminders[i].on = v; save(); }
 function deleteReminder(i) { state.reminders.splice(i, 1); save(); renderReminders(); }
 
-/* ---------- THEME / SUNRISE-SUNSET ---------- */
 function _regionForTheme() {
   var off = -new Date().getTimezoneOffset() / 60;
   var table = {
@@ -1392,7 +1388,6 @@ function openTermsDraftModal() {
   }
 }
 
-/* ---------- E2EE ENCRYPTED BACKUP & MERGE (TZ-MASTER §7.3–7.4) ---------- */
 function _setE2eeStatus(msg, tone) {
   var el = document.getElementById('e2ee-vault-status');
   if (!el) return;

@@ -174,7 +174,6 @@
     };
   }
 
-  /* ---------- OFFLINE PRAYER TIMES (SOLAR CALCULATION) ---------- */
   function _deg2rad(d) { return (d * Math.PI) / 180; }
   function _rad2deg(r) { return (r * 180) / Math.PI; }
   function _fixAngle(a) { return a - 360 * Math.floor(a / 360); }
@@ -306,7 +305,6 @@
     };
   }
 
-  /* ---------- UNIFIED REMINDER SCHEDULER ---------- */
   function _matchesScheduleDays(days, date) {
     if (!days || days === 'daily') return true;
     var dow = date.getDay();
@@ -458,7 +456,6 @@
     return clean;
   }
 
-  /* ---------- ON-DEVICE SMART TIME SUGGESTION & HABIT PERSONALIZATION ---------- */
   function recordActivityHour(prefs, nowDate) {
     var clean = sanitizePrefs(prefs);
     if (clean.learningEnabled === false) return clean;
@@ -614,7 +611,6 @@
     };
   }
 
-  /* ---------- GENTLE RETURN & OPTIONAL WEEKLY SUMMARY ---------- */
   function _daysBetweenKeys(fromKey, toKey) {
     var m1 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fromKey || ''));
     var m2 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(toKey || ''));
@@ -693,7 +689,6 @@
     };
   }
 
-  /* ---------- DASHBOARD "TODAY" SUMMARY BUILDER ---------- */
   function buildTodaySummaryRows(ctx) {
     var c = ctx && typeof ctx === 'object' ? ctx : {};
     var rows = [];
@@ -796,7 +791,6 @@
     return rows.slice(0, 5);
   }
 
-  /* ---------- CALENDAR ICS EXPORT (RFC 5545) ---------- */
   function _icsEscape(str) {
     return String(str || '')
       .replace(/\\/g, '\\\\')

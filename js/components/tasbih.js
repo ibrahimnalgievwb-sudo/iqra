@@ -1,11 +1,5 @@
 "use strict";
 
-/* ============================================================
-   TASBIH.JS — Список тасбихов, счётчик, drag&drop, форма CRUD
-   Проект «Икра» · v387 (Этап 3.5)
-   D-06: dg-bar через scaleX, top-progress-bar через scaleX.
-   ============================================================ */
-
 let dragStartY = 0, dragStartX = 0;
 let isMouseDrag = false, hasMoved = false;
 
@@ -553,7 +547,6 @@ function openMyAdhkarStep(catId, adhkarId) {
   });
 }
 
-/* ---------- INLINE ADHKAR TABS WORKSPACE (v527) ---------- */
 var _hisnInlineCache = null;
 var _hisnInlinePromise = null;
 var _activeTasbihTab = 'zikr';

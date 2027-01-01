@@ -113,13 +113,14 @@
     'iqraPlusPracticeWeakWord',
     'iqraPlusVoiceRecordToggle', 'iqraPlusVoicePlayback', 'iqraPlusVoiceQariRef', 'iqraPlusVoiceClear',
     'iqraPlusSetQadaPace', 'iqraPlusLockDiaryNow', 'iqraPlusCancelJuzDownload',
+    'iqraPlusUndoDiaryDelete', 'iqraPlusUndoQadaReset', 'pasteDevTokenInput',
     'openDevCabinet', 'setDevCabinetTab', 'devCabinetRefreshTokens', 'devCabinetSeedTen',
     'devCabinetToggleMintForm', 'devCabinetMintSubmit', 'devCabinetToggleReveal',
     'devCabinetCopyToken', 'devCabinetShareToken', 'devCabinetToggleActive',
     'devCabinetDeleteAsk', 'devCabinetDeleteCancel', 'devCabinetDeleteConfirm',
     'devCabinetBindThisDevice', 'devCabinetInspectToken', 'devCabinetCloseInspect',
     'devCabinetRevokeDevice', 'devCabinetDeleteVisit', 'devCabinetClearVisits',
-    'devCabinetVerifyNow'
+    'devCabinetVerifyNow', 'devCabinetFilterTokens'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

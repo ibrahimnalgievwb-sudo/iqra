@@ -375,7 +375,6 @@ function getBiographyById(id) {
   return DEFAULT_BIOGRAPHIES.find(function (b) { return b && b.id === id; }) || null;
 }
 
-/* ---------- OFFLINE TAJWEED (статические чанки в RAM без localStorage) ---------- */
 var TAJWEED_MANIFEST_URL = './data/tajweed/manifest.json';
 var _tajweedManifestPromise = null;
 var _tajweedChunkCache = {};
@@ -425,7 +424,6 @@ async function fetchTajweedText(verseKey) {
   return (map && map[aKey]) ? map[aKey] : null;
 }
 
-/* ---------- W3C CSS CUSTOM HIGHLIGHT API (непрерывное арабское письмо без разрыва <span>) ---------- */
 var _tajweedHighlightSpecs = [];
 var _tajweedMediaQueryBound = false;
 var _tajweedRafId = 0;

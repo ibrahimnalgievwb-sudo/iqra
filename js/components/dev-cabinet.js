@@ -14,6 +14,9 @@
   var _inspectVisits = [];
   var _showMintForm = false;
   var _myDevices = [];
+  var _filter = 'all';
+  var _search = '';
+  var _loading = false;
 
   var TABS = [
     { id: 'overview', label: 'Обзор' },
@@ -47,9 +50,25 @@
     var s = String(code || '');
     return s.length >= 4 ? ('•••• •••• •••• ' + s.slice(-4)) : '•••• ••••';
   }
+  function _ico(n) { return '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
   function _btn(act, lbl, cls, dis, ico) {
-    return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-click=\'' + act + '\'' + (dis ? ' disabled' : '') + '>' +
-      (ico ? '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-' + ico + '"/></svg><span>' + lbl + '</span>' : lbl) + '</button>';
+    return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-click=\'' + act + '\'' + (dis ? ' disabled' : '') + '>' + (ico ? _ico(ico) + '<span>' + lbl + '</span>' : lbl) + '</button>';
+  }
+  function _icoBtn(act, lbl, n) {
+    return '<button type="button" class="btn secondary btn-inline dc-icon-btn" data-click=\'' + act + '\' aria-label="' + lbl + '">' + _ico(n) + '</button>';
+  }
+  function _badge(txt, cls) { return '<span class="diag-badge' + (cls ? ' ' + cls : '') + '">' + txt + '</span>'; }
+  function _row(title, sub, right) {
+    return '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">' + title + '</div>' + (sub ? '<div class="ip-row-sub">' + sub + '</div>' : '') + '</div>' + (right || '') + '</div>';
+  }
+  function _devList(arr, emptyTxt, actFn) {
+    if (!arr.length) return '<div class="ip-empty-hint">' + emptyTxt + '</div>';
+    var myId = _st().deviceId;
+    return '<div class="ip-list">' + arr.map(function (d) {
+      return _row(_esc(d.label) + (d.deviceId === myId ? ' <span class="dt-me-tag">Это устройство</span>' : ''),
+        _esc(d.platform) + ' · ' + _esc(_fmtDate(d.lastSeenMs)),
+        _btn(JSON.stringify(actFn(d.deviceId)), 'Отозвать', 'secondary btn-inline'));
+    }).join('') + '</div>';
   }
   function _card(title, body, sub, right) {
     var h = right ? '<div class="ip-card-head"><div class="ip-card-title">' + title + '</div>' + right + '</div>' : '<div class="ip-card-title">' + title + '</div>';
@@ -109,31 +128,69 @@
 
   function _renderInspectPanel(t) {
     if (!t) return '';
-    var devHtml = _inspectDevices.length
-      ? '<div class="ip-list">' + _inspectDevices.map(function (d) {
-          var isMe = d.deviceId === _st().deviceId;
-          return '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">' + _esc(d.label) + (isMe ? ' <span class="dt-me-tag">Это устройство</span>' : '') + '</div>' +
-            '<div class="ip-row-sub">' + _esc(d.platform) + ' · посл. визит ' + _esc(_fmtDate(d.lastSeenMs)) + '</div></div>' +
-            _btn(JSON.stringify([['devCabinetRevokeDevice', t.tokenHash, d.deviceId]]), 'Отозвать', 'secondary btn-inline') + '</div>';
-        }).join('') + '</div>'
-      : '<div class="ip-empty-hint">Нет привязанных устройств.</div>';
-
     var evNames = { activation: 'Активация', visit: 'Визит', rebind: 'Повторный вход' };
+    var devHtml = _devList(_inspectDevices, 'Нет привязанных устройств.', function (id) { return [['devCabinetRevokeDevice', t.tokenHash, id]]; });
     var visitHtml = _inspectVisits.length
       ? '<div class="ip-list">' + _inspectVisits.map(function (v) {
-          return '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">' + _esc(evNames[v.event] || 'Визит') + ' · ' + _esc(v.platform) + '</div>' +
-            '<div class="ip-row-sub">' + _esc(v.label) + ' · ' + _esc(_fmtDate(v.createdMs)) + '</div></div>' +
-            _btn(JSON.stringify([['devCabinetDeleteVisit', t.tokenHash, v.visitId]]), 'Удалить', 'secondary btn-inline') + '</div>';
+          return _row(_esc(evNames[v.event] || 'Визит') + ' · ' + _esc(v.platform), _esc(v.label) + ' · ' + _esc(_fmtDate(v.createdMs)),
+            _btn(JSON.stringify([['devCabinetDeleteVisit', t.tokenHash, v.visitId]]), 'Удалить', 'secondary btn-inline'));
         }).join('') + '</div>'
       : '<div class="ip-empty-hint">Записей посещений пока нет.</div>';
+    return '<div class="dc-inline-inspect"><div class="dc-sub-head"><span class="dc-sub-label">Устройства (' + _inspectDevices.length + ' / ' + t.maxDevices + ')</span>' +
+      _btn('[["devCabinetCloseInspect"]]', 'Скрыть', 'secondary btn-inline') + '</div>' + devHtml +
+      '<div class="dc-sub-head"><span class="dc-sub-label">Визиты (' + _inspectVisits.length + ')</span>' +
+      (_inspectVisits.length ? _btn(JSON.stringify([['devCabinetClearVisits', t.tokenHash]]), 'Очистить', 'secondary btn-inline') : '') + '</div>' + visitHtml + '</div>';
+  }
 
-    return _card('Устройства и визиты: ' + _esc(t.label),
-      '<div class="dc-sub-label">Привязанные устройства (' + _inspectDevices.length + ' / ' + t.maxDevices + ')</div>' + devHtml +
-      '<div class="dc-sub-head"><span class="dc-sub-label">Журнал посещений (' + _inspectVisits.length + ')</span>' +
-        (_inspectVisits.length ? _btn(JSON.stringify([['devCabinetClearVisits', t.tokenHash]]), 'Очистить журнал', 'secondary btn-inline') : '') + '</div>' +
-      visitHtml,
-      'Только технические метки устройств — без email, IP и личных данных.',
-      _btn('[["devCabinetCloseInspect"]]', 'Скрыть', 'secondary btn-inline'));
+  function _filteredTokens() {
+    var q = String(_search || '').trim().toLowerCase();
+    return _tokens.filter(function (t) {
+      if (_filter === 'active' && !t.active) return false;
+      if (_filter === 'paused' && t.active) return false;
+      if (_filter === 'pro' && t.scope !== 'pro') return false;
+      if (_filter === 'dev_pro' && t.scope !== 'dev_pro') return false;
+      if (!q) return true;
+      return String(t.label || '').toLowerCase().indexOf(q) !== -1 ||
+        String(t.notes || '').toLowerCase().indexOf(q) !== -1 ||
+        String(t.codeFormatted || '').toLowerCase().indexOf(q) !== -1;
+    });
+  }
+
+  function _renderTokenListHtml() {
+    if (!_tokens.length && _tokensLoaded) {
+      return _card('Хранилище токенов пусто',
+        '<div class="ip-actions-row">' + _btn('[["devCabinetSeedTen"]]', 'Сгенерировать 10 безлимитных токенов', '', _busy, 'key') + '</div>',
+        'CSPRNG 24 символа · приватный раздел Firestore владельца.');
+    }
+    var list = _filteredTokens();
+    if (!list.length) return '<div class="ip-card"><div class="ip-empty-hint">По выбранному фильтру токенов нет.</div></div>';
+    return '<div class="dc-token-list">' + list.map(function (t) {
+      var isRev = !!_revealed[t.tokenHash], isDel = _confirmDeleteHash === t.tokenHash, isInsp = _inspectHash === t.tokenHash;
+      var used = t.deviceCount || 0, max = Math.max(1, t.maxDevices || 10);
+      var pct = Math.min(100, Math.round((used / max) * 100));
+      var slotCls = used >= max ? ' is-full' : (used >= max - 1 ? ' is-warn' : '');
+      var scopeLbl = t.scope === 'dev_pro' ? 'Dev + Икра+' : 'Икра+ ∞';
+      return '<div class="dc-token-card' + (t.active ? '' : ' is-paused') + (isInsp ? ' is-inspected' : '') + '">' +
+        '<div class="dc-token-top">' +
+          '<div class="dc-token-title-wrap"><div class="dc-token-label">' + _esc(t.label) + '</div>' +
+            (t.notes ? '<div class="ip-row-sub">' + _esc(t.notes) + '</div>' : '') + '</div>' +
+          '<div class="dc-badge-row"><span class="ip-tier-tag' + (t.scope === 'dev_pro' ? ' is-active' : '') + '">' + scopeLbl + '</span>' + _badge(t.active ? 'Активен' : 'Пауза', t.active ? 'is-pass' : 'is-warn') + '</div>' +
+        '</div>' +
+        '<div class="dc-code-bar"><code class="dc-code-val">' + _esc(isRev ? t.codeFormatted : _maskCode(t.codeFormatted)) + '</code>' +
+          _icoBtn(JSON.stringify([['devCabinetToggleReveal', t.tokenHash]]), isRev ? 'Скрыть токен' : 'Показать токен', 'eye') +
+          _icoBtn(JSON.stringify([['devCabinetCopyToken', t.tokenHash]]), 'Скопировать токен', 'copy') +
+          _icoBtn(JSON.stringify([['devCabinetShareToken', t.tokenHash]]), 'Поделиться токеном', 'share') +
+        '</div>' +
+        '<div class="dc-slot-meta"><span>Устройств: ' + used + ' / ' + max + '</span><span>Создан: ' + _esc(_fmtDate(t.createdMs)) + '</span></div>' +
+        '<progress class="dt-slot-track' + slotCls + '" value="' + pct + '" max="100"></progress>' +
+        '<div class="ip-actions-row">' +
+          _btn(JSON.stringify([[isInsp ? 'devCabinetCloseInspect' : 'devCabinetInspectToken', t.tokenHash]]), isInsp ? 'Скрыть визиты' : 'Визиты и устройства', 'secondary btn-inline') +
+          _btn(JSON.stringify([['devCabinetBindThisDevice', t.tokenHash]]), 'На это устройство', 'secondary btn-inline', _busy || !t.active) +
+          _btn(JSON.stringify([['devCabinetToggleActive', t.tokenHash, !t.active]]), t.active ? 'Пауза' : 'Включить', 'secondary btn-inline', _busy) +
+          (isDel ? _btn(JSON.stringify([['devCabinetDeleteConfirm', t.tokenHash]]), 'Удалить навсегда', 'dc-btn-danger btn-inline', _busy) + _btn('[["devCabinetDeleteCancel"]]', 'Отмена', 'secondary btn-inline')
+            : _btn(JSON.stringify([['devCabinetDeleteAsk', t.tokenHash]]), 'Удалить', 'secondary btn-inline', _busy)) +
+        '</div>' + (isInsp ? _renderInspectPanel(t) : '') + '</div>';
+    }).join('') + '</div>';
   }
 
   function _renderTokens() {
@@ -152,55 +209,19 @@
             '<div class="ip-field"><label for="dc-mint-scope">Тип доступа</label><select id="dc-mint-scope" class="ip-select"><option value="pro">Икра+ (Безлимит)</option><option value="dev_pro">Разработчик + Икра+</option></select></div>' +
             '<div class="ip-field"><label for="dc-mint-count">Количество</label><select id="dc-mint-count" class="ip-select"><option value="1">1 токен</option><option value="5">5 токенов</option><option value="10">10 токенов</option></select></div>' +
           '</div>' +
-          '<div class="ip-field"><label for="dc-mint-notes">Заметка (необязательно)</label><input id="dc-mint-notes" class="ip-input" type="text" maxlength="240" placeholder="Кому выдан или для какого устройства"></div>' +
-          _btn('[["devCabinetMintSubmit"]]', 'Создать и сохранить в хранилище', '', _busy, 'key'))
+          '<div class="ip-field"><label for="dc-mint-notes">Заметка (необязательно)</label><input id="dc-mint-notes" class="ip-input" type="text" maxlength="240" placeholder="Кому выдан"></div>' +
+          _btn('[["devCabinetMintSubmit"]]', 'Создать и сохранить', '', _busy, 'key'))
       : '';
 
-    var inspectObj = _inspectHash ? _tokens.find(function (x) { return x.tokenHash === _inspectHash; }) : null;
-    var inspectHtml = inspectObj ? _renderInspectPanel(inspectObj) : '';
-
-    var emptyCard = (!_tokens.length && _tokensLoaded)
-      ? _card('Хранилище токенов пусто',
-          '<div class="ip-actions-row">' + _btn('[["devCabinetSeedTen"]]', 'Сгенерировать 10 безлимитных токенов', '', _busy, 'key') + '</div>',
-          'Все токены создаются криптографически случайно (CSPRNG, 24 символа) и хранятся строго в приватном разделе Firestore — доступном только вашему подтверждённому Google-аккаунту.')
-      : '';
-
-    var listHtml = _tokens.length
-      ? '<div class="dc-token-list">' + _tokens.map(function (t) {
-          var isRev = !!_revealed[t.tokenHash];
-          var isDel = _confirmDeleteHash === t.tokenHash;
-          var pct = Math.min(100, Math.round(((t.deviceCount || 0) / Math.max(1, t.maxDevices || 10)) * 100));
-          var scopeLbl = t.scope === 'dev_pro' ? 'Dev + Икра+' : 'Икра+ ∞';
-          return '<div class="dc-token-card' + (t.active ? '' : ' is-paused') + '">' +
-            '<div class="dc-token-top">' +
-              '<div class="dc-token-title-wrap"><div class="dc-token-label">' + _esc(t.label) + '</div>' +
-                (t.notes ? '<div class="ip-row-sub">' + _esc(t.notes) + '</div>' : '') + '</div>' +
-              '<div class="dc-badge-row"><span class="ip-tier-tag' + (t.scope === 'dev_pro' ? ' is-active' : '') + '">' + scopeLbl + '</span>' +
-                '<span class="diag-badge ' + (t.active ? 'is-pass' : 'is-warn') + '">' + (t.active ? 'Активен' : 'Пауза') + '</span></div>' +
-            '</div>' +
-            '<div class="dc-code-bar">' +
-              '<code class="dc-code-val">' + _esc(isRev ? t.codeFormatted : _maskCode(t.codeFormatted)) + '</code>' +
-              '<button type="button" class="btn secondary btn-inline dc-icon-btn" data-click=\'' + JSON.stringify([['devCabinetToggleReveal', t.tokenHash]]) + '\' aria-label="' + (isRev ? 'Скрыть токен' : 'Показать токен') + '"><svg class="ico ico-sm"><use href="#i-eye"/></svg></button>' +
-              '<button type="button" class="btn secondary btn-inline dc-icon-btn" data-click=\'' + JSON.stringify([['devCabinetCopyToken', t.tokenHash]]) + '\' aria-label="Скопировать токен"><svg class="ico ico-sm"><use href="#i-copy"/></svg></button>' +
-              '<button type="button" class="btn secondary btn-inline dc-icon-btn" data-click=\'' + JSON.stringify([['devCabinetShareToken', t.tokenHash]]) + '\' aria-label="Поделиться токеном"><svg class="ico ico-sm"><use href="#i-share"/></svg></button>' +
-            '</div>' +
-            '<div class="dc-slot-meta"><span>Устройств: ' + t.deviceCount + ' / ' + t.maxDevices + '</span><span>Создан: ' + _esc(_fmtDate(t.createdMs)) + '</span></div>' +
-            '<progress class="dt-slot-track" value="' + pct + '" max="100"></progress>' +
-            '<div class="ip-actions-row">' +
-              _btn(JSON.stringify([['devCabinetInspectToken', t.tokenHash]]), 'Визиты и устройства', 'secondary btn-inline') +
-              _btn(JSON.stringify([['devCabinetBindThisDevice', t.tokenHash]]), 'На это устройство', 'secondary btn-inline', _busy || !t.active) +
-              _btn(JSON.stringify([['devCabinetToggleActive', t.tokenHash, !t.active]]), t.active ? 'Пауза' : 'Включить', 'secondary btn-inline', _busy) +
-              (isDel
-                ? _btn(JSON.stringify([['devCabinetDeleteConfirm', t.tokenHash]]), 'Удалить навсегда', 'dc-btn-danger btn-inline', _busy) +
-                  _btn('[["devCabinetDeleteCancel"]]', 'Отмена', 'secondary btn-inline')
-                : _btn(JSON.stringify([['devCabinetDeleteAsk', t.tokenHash]]), 'Удалить', 'secondary btn-inline', _busy)) +
-            '</div>' +
-          '</div>';
-        }).join('') + '</div>'
+    var filters = _tokens.length
+      ? '<div class="dc-filter-bar"><input id="dc-token-search" class="ip-input" type="search" value="' + _esc(_search) + '" placeholder="Поиск по названию, заметке или коду…">' +
+        '<div class="dc-filter-chips">' + [['all', 'Все'], ['active', 'Активные'], ['paused', 'Пауза'], ['pro', 'Икра+'], ['dev_pro', 'Dev']].map(function (f) {
+          return '<button type="button" class="ip-tab' + (_filter === f[0] ? ' active' : '') + '" data-click=\'' + JSON.stringify([['devCabinetFilterTokens', f[0]]]) + '\'>' + f[1] + '</button>';
+        }).join('') + '</div></div>'
       : '';
 
     return _metrics([[_tokens.length, 'Всего'], [activeCnt, 'Активных'], [usedTotal, 'Слотов занято'], [10, 'Слотов / токен']]) +
-      headActions + mintForm + inspectHtml + emptyCard + listHtml;
+      headActions + mintForm + filters + '<div id="dc-token-list-wrap">' + _renderTokenListHtml() + '</div>';
   }
 
   function _renderDevices() {
@@ -218,46 +239,30 @@
         (st.active ? _btn('[["deactivateDevDevice"]]', 'Отвязать это устройство', 'secondary') : _btn('[["closeModal"],["openDevAccessModal"]]', 'Привязать токен', 'secondary')) +
       '</div>');
 
-    var rows = _myDevices.length
-      ? '<div class="ip-list">' + _myDevices.map(function (d) {
-          var isMe = d.deviceId === st.deviceId;
-          return '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">' + _esc(d.label) + (isMe ? ' <span class="dt-me-tag">Это устройство</span>' : '') + '</div>' +
-            '<div class="ip-row-sub">' + _esc(d.platform) + ' · ' + _esc(_fmtDate(d.lastSeenMs)) + '</div></div>' +
-            _btn(JSON.stringify([['revokeDevDeviceSlot', d.deviceId]]), 'Отозвать', 'secondary btn-inline') + '</div>';
-        }).join('') + '</div>'
-      : '<div class="ip-empty-hint">Нет активной привязки или устройств.</div>';
-
-    return myCard + _card('Все устройства активного токена', rows);
+    return myCard + _card('Все устройства активного токена', _devList(_myDevices, 'Нет активной привязки или устройств.', function (id) { return [['revokeDevDeviceSlot', id]]; }));
   }
 
   function _renderSystem() {
     var acc = root && root.IqraAccess;
     var core = acc ? acc.CORE_FREE_ALWAYS.join(', ') : 'quran, tajweed, audio, tasbih, dua, hadith, night, path, themes';
     var paid = acc ? acc.PAID_FEATURES.join(', ') : 'pro_*';
-    var ovCount = _uiOverridesCount();
-
     return _card('Инструменты редактирования и диагностики',
-      _metrics([[_ver(), 'Сборка'], [ovCount, 'Правок UI'], [_errCount(), 'Ошибок']]) +
+      _metrics([[_ver(), 'Сборка'], [_uiOverridesCount(), 'Правок UI'], [_errCount(), 'Ошибок']]) +
       '<div class="ip-actions-row">' +
         _btn('[["closeModal"],["openDevCustomizer"]]', 'Редактор интерфейса', '', false, 'edit') +
         _btn('[["closeModal"],["openTestingInspector"]]', 'Инспектор ошибок', 'secondary', false, 'alert') +
         _btn('[["closeModal"],["openUiKit"]]', 'UI Kit', 'secondary', false, 'library') +
         _btn('[["openSourcesTransparencyModal"]]', 'Паспорт источников', 'secondary', false, 'shield') +
-      '</div>',
-      'Все правки интерфейса изолированы от священных текстов Корана, хадисов и дуа.') +
-      _card('Политика доступа и флаги',
-        '<div class="ip-list">' +
-          '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">Бесплатное ядро (навсегда)</div><div class="ip-row-sub">' + _esc(core) + '</div></div><span class="diag-badge is-pass">FREE</span></div>' +
-          '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">Модули «Икра+»</div><div class="ip-row-sub">' + _esc(paid) + '</div></div><span class="diag-badge is-warn">PRO</span></div>' +
-          '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">Время намаза и Кибла</div><div class="ip-row-sub">DRAFT_FLAGS.prayerTimes = false · qibla = false</div></div><span class="diag-badge">OFF</span></div>' +
-        '</div>') +
-      _card('План реализации «Икра» и «Икра+»',
-        '<div class="ip-list">' +
-          '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">Ядро Икра (v499–v543)</div><div class="ip-row-sub">114 сур, офлайн-таджвид (CSS.highlights), 604 стр. мусхаф, тафсиры, хадисы, дуа, тасбих, 4 темы, авто-возврат к аяту</div></div><span class="diag-badge is-pass">Готово</span></div>' +
-          '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">Икра+ база (v540–v545)</div><div class="ip-row-sub">Облако Firestore, Хифз+ (SM-2 и экзамен), Посты/Када, Академия (28 букв), Дневник с PIN, Офлайн-джузы</div></div><span class="diag-badge is-pass">Готово</span></div>' +
-          '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">Управление и однократный вход (v546)</div><div class="ip-row-sub">Запоминание устройства навсегда, кабинет разработчика, хранилище 10+ безлимитных токенов с контролем визитов</div></div><span class="diag-badge is-pass">Готово</span></div>' +
-          '<div class="ip-row"><div class="ip-row-copy"><div class="ip-row-title">Следующий этап (по решению владельца)</div><div class="ip-row-sub">Платёжный шлюз (подписка/оплата), авто-бэкапы облака по расписанию, фикх-аудит времени намаза и киблы</div></div><span class="diag-badge is-warn">В плане</span></div>' +
-        '</div>');
+      '</div>', 'Все правки интерфейса изолированы от священных текстов Корана, хадисов и дуа.') +
+      _card('Политика доступа и флаги', '<div class="ip-list">' +
+        _row('Бесплатное ядро (навсегда)', _esc(core), _badge('FREE', 'is-pass')) +
+        _row('Модули «Икра+»', _esc(paid), _badge('PRO', 'is-warn')) +
+        _row('Время намаза и Кибла', 'DRAFT_FLAGS.prayerTimes = false · qibla = false', _badge('OFF')) + '</div>') +
+      _card('План реализации «Икра» и «Икра+»', '<div class="ip-list">' +
+        _row('Ядро Икра (v499–v543)', '114 сур, офлайн-таджвид (CSS.highlights), 604 стр. мусхаф, тафсиры, хадисы, дуа, тасбих, 4 темы, авто-возврат к аяту', _badge('Готово', 'is-pass')) +
+        _row('Икра+ база (v540–v545)', 'Облако Firestore, Хифз+ (SM-2 и экзамен), Посты/Када, Академия (28 букв), Дневник с PIN, Офлайн-джузы', _badge('Готово', 'is-pass')) +
+        _row('Управление и защита (v546–v548)', 'Однократный вход, кабинет с поиском/фильтрами, 8 закрытых функций Икра+, отмена удаления, без дублирования «Что нового»', _badge('Готово', 'is-pass')) +
+        _row('Следующий этап (по решению владельца)', 'Платёжный шлюз, авто-бэкапы облака по расписанию, фикх-аудит времени намаза и киблы', _badge('В плане', 'is-warn')) + '</div>');
   }
 
   function _renderHtml() {
@@ -267,7 +272,9 @@
     }).join('');
 
     var body = '';
-    if (!a.signedIn || !a.isAdmin) {
+    if (_loading && !a.signedIn) {
+      body = '<div class="ip-card"><div class="dc-loading-hint">Подключение кабинета разработчика…</div></div>';
+    } else if (!a.signedIn || !a.isAdmin) {
       body = _card('Требуется вход владельца',
         '<div class="ip-actions-row">' + _btn('[["closeModal"],["openDevAccessModal"]]', 'Войти через Google', '', false, 'user') + '</div>',
         'Кабинет разработчика и хранилище токенов доступны только подтверждённому аккаунту владельца.');
@@ -288,10 +295,21 @@
       '<div class="modal-body-pad ip-body dc-body">' + body + '</div>';
   }
 
+  function _bindSearch() {
+    var el = typeof document !== 'undefined' ? document.getElementById('dc-token-search') : null;
+    if (!el || el._dcBound) return;
+    el._dcBound = true;
+    el.addEventListener('input', function () {
+      _search = el.value || '';
+      var w = document.getElementById('dc-token-list-wrap');
+      if (w) w.innerHTML = _renderTokenListHtml();
+    });
+  }
+
   function _rerender(onlyIfOpen) {
     var modal = typeof document !== 'undefined' ? document.getElementById('modal-content') : null;
-    if (modal && modal.querySelector('#dev-cabinet-title')) { modal.innerHTML = _renderHtml(); return; }
-    if (!onlyIfOpen && typeof showModal === 'function') showModal(_renderHtml(), { className: 'iqra-plus-modal dev-cabinet-modal', labelId: 'dev-cabinet-title' });
+    if (modal && modal.querySelector('#dev-cabinet-title')) { modal.innerHTML = _renderHtml(); _bindSearch(); return; }
+    if (!onlyIfOpen && typeof showModal === 'function') { showModal(_renderHtml(), { className: 'iqra-plus-modal dev-cabinet-modal', labelId: 'dev-cabinet-title' }); _bindSearch(); }
   }
 
   async function _loadVaultData() {
@@ -310,14 +328,13 @@
 
   async function openDevCabinet(initialTab) {
     if (initialTab && TABS.some(function (t) { return t.id === initialTab; })) _tab = initialTab;
-    _setMsg('', '');
-    _confirmDeleteHash = '';
-    if (root && typeof root._ensureDevTokenClient === 'function') {
-      await root._ensureDevTokenClient().catch(function () {});
-    }
+    _setMsg('', ''); _confirmDeleteHash = ''; _loading = true;
+    _rerender();
+    if (root && typeof root._ensureDevTokenClient === 'function') await root._ensureDevTokenClient().catch(function () {});
     var c = _client();
     if (c && c.getSdkContext) await c.getSdkContext().catch(function () {});
-    _rerender();
+    _loading = false;
+    _rerender(true);
     if (_auth().isAdmin) await _loadVaultData();
   }
 
@@ -438,11 +455,19 @@
 
   function devCabinetCloseInspect() { _inspectHash = ''; _inspectDevices = []; _inspectVisits = []; _rerender(true); }
 
+  function devCabinetFilterTokens(f) {
+    _filter = ['all', 'active', 'paused', 'pro', 'dev_pro'].indexOf(f) !== -1 ? f : 'all';
+    _rerender(true);
+  }
+
   function devCabinetRevokeDevice(hash, devId) {
     return _runOp(async function () {
-      await _client().releaseDeviceSlot(devId, hash);
-      await devCabinetInspectToken(hash);
-      await _loadVaultData();
+      var c = _client();
+      await c.releaseDeviceSlot(devId, hash);
+      var res = await Promise.all([c.listVaultTokens(), c.listTokenDevices(hash), c.listTokenVisits(hash)]);
+      _tokens = Array.isArray(res[0]) ? res[0] : [];
+      _inspectDevices = res[1] || [];
+      _inspectVisits = res[2] || [];
     }, 'Устройство отозвано.', 'Не удалось отозвать устройство.');
   }
 
@@ -489,7 +514,8 @@
     devCabinetRevokeDevice: devCabinetRevokeDevice,
     devCabinetDeleteVisit: devCabinetDeleteVisit,
     devCabinetClearVisits: devCabinetClearVisits,
-    devCabinetVerifyNow: devCabinetVerifyNow
+    devCabinetVerifyNow: devCabinetVerifyNow,
+    devCabinetFilterTokens: devCabinetFilterTokens
   };
 
   Object.assign(root, api);
