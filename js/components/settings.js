@@ -40,15 +40,12 @@ function openSettings() {
 function renderSettingsArchitecture() {
   if (typeof renderRetentionSettings === 'function') renderRetentionSettings();
   var isDevMode = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
-  var uikitRow = document.getElementById('settings-uikit-row');
-  if (uikitRow) uikitRow.hidden = !isDevMode;
-  var customizerRow = document.getElementById('settings-customizer-row');
-  if (customizerRow) customizerRow.hidden = !isDevMode;
-
   var authSummary = (typeof window !== 'undefined' && window.__iqraAuthSummary) ? window.__iqraAuthSummary : null;
   var isAdminAuth = !!(authSummary && authSummary.isAdmin);
-  var devCabinetRow = document.getElementById('settings-dev-cabinet-row');
-  if (devCabinetRow) devCabinetRow.hidden = !(isDevMode || isAdminAuth);
+  var canDevUi = isDevMode || isAdminAuth;
+  ['settings-uikit-row', 'settings-customizer-row', 'settings-dev-cabinet-row'].forEach(function (id) {
+    var el = document.getElementById(id); if (el) el.hidden = !canDevUi;
+  });
 
   var plansSlot = document.getElementById('plans-overview-slot');
   if (plansSlot && typeof IqraArchitecture !== 'undefined') {
@@ -152,7 +149,7 @@ function renderSmartReminderSettings() {
 
   var wrapEl = document.getElementById('smart-reminders-controls');
   if (wrapEl) {
-    wrapEl.style.opacity = prefs.enabled ? '1' : '0.55';
+    wrapEl.style.opacity = prefs.enabled ? '1' : '0.88';
   }
 
   var statusEl = document.getElementById('smart-notify-status');
@@ -1204,8 +1201,9 @@ function filterSettingsRows(q) {
           return;
         }
       }
-      if (item.id === 'settings-uikit-row' || item.id === 'settings-customizer-row') {
-        var devOn = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
+      if (item.id === 'settings-uikit-row' || item.id === 'settings-customizer-row' || item.id === 'settings-dev-cabinet-row') {
+        var authS = (typeof window !== 'undefined' && window.__iqraAuthSummary) ? window.__iqraAuthSummary : null;
+        var devOn = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode()) || !!(authS && authS.isAdmin);
         if (!devOn) {
           item.hidden = true;
           return;
@@ -1463,150 +1461,86 @@ function openEncryptedBackupModal() {
 }
 
 function generateVaultRecoveryKeyUI() {
-  if (typeof IqraCryptoVault === 'undefined') {
-    _setE2eeStatus('Модуль шифрования не загружен.', 'error');
-    return;
-  }
+  if (typeof IqraCryptoVault === 'undefined') return _setE2eeStatus('Модуль шифрования не загружен.', 'error');
   try {
     var key = IqraCryptoVault.generateRecoveryKey();
-    var inp = document.getElementById('e2ee-secret-input');
-    var box = document.getElementById('e2ee-recovery-box');
-    var valEl = document.getElementById('e2ee-recovery-value');
-    var copyBtn = document.getElementById('e2ee-copy-key-btn');
+    var inp = document.getElementById('e2ee-secret-input'), box = document.getElementById('e2ee-recovery-box'), valEl = document.getElementById('e2ee-recovery-value'), copyBtn = document.getElementById('e2ee-copy-key-btn');
     if (inp) inp.value = key;
     if (valEl) valEl.textContent = key;
     if (box) box.hidden = false;
     if (copyBtn) copyBtn.hidden = false;
     _setE2eeStatus('260-битный ключ восстановления создан. Сохраните его до экспорта файла.', 'success');
-  } catch (err) {
-    _setE2eeStatus((err && err.message) || 'Не удалось сгенерировать ключ.', 'error');
-  }
+  } catch (err) { _setE2eeStatus((err && err.message) || 'Не удалось сгенерировать ключ.', 'error'); }
 }
-
 async function copyVaultRecoveryKeyUI() {
-  var valEl = document.getElementById('e2ee-recovery-value');
-  var key = valEl ? String(valEl.textContent || '').trim() : '';
+  var valEl = document.getElementById('e2ee-recovery-value'), key = valEl ? String(valEl.textContent || '').trim() : '';
   if (!key) return;
   try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(key);
-    } else {
-      throw new Error('no_clipboard');
-    }
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('no_clipboard');
+    await navigator.clipboard.writeText(key);
     _setE2eeStatus('Ключ восстановления скопирован в буфер обмена.', 'success');
     if (typeof showMarkToast === 'function') showMarkToast('Ключ скопирован');
-  } catch (e) {
-    _setE2eeStatus('Скопируйте ключ вручную из рамки выше.', 'error');
-  }
+  } catch (e) { _setE2eeStatus('Скопируйте ключ вручную из рамки выше.', 'error'); }
 }
-
 async function exportEncryptedBackup() {
-  if (typeof IqraCryptoVault === 'undefined') {
-    _setE2eeStatus('Модуль шифрования недоступен.', 'error');
-    return;
-  }
-  var inp = document.getElementById('e2ee-secret-input');
-  var secret = inp ? String(inp.value || '').trim() : '';
-  if (secret.length < IqraCryptoVault.MIN_PASSWORD_LEN) {
-    _setE2eeStatus('Пароль или ключ должен быть не короче ' + IqraCryptoVault.MIN_PASSWORD_LEN + ' символов.', 'error');
-    return;
-  }
+  if (typeof IqraCryptoVault === 'undefined') return _setE2eeStatus('Модуль шифрования недоступен.', 'error');
+  var inp = document.getElementById('e2ee-secret-input'), secret = inp ? String(inp.value || '').trim() : '';
+  if (secret.length < IqraCryptoVault.MIN_PASSWORD_LEN) return _setE2eeStatus('Пароль или ключ должен быть не короче ' + IqraCryptoVault.MIN_PASSWORD_LEN + ' символов.', 'error');
   _setE2eeStatus('Шифрование данных (PBKDF2 + AES-256-GCM)…', '');
   try {
-    var snap = _buildCurrentFlatSnapshot();
-    var envelope = await IqraCryptoVault.encryptSnapshot(snap, secret);
-    var json = JSON.stringify(envelope, null, 2);
-    var blob = new Blob([json], { type: 'application/json' });
+    var envelope = await IqraCryptoVault.encryptSnapshot(_buildCurrentFlatSnapshot(), secret);
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' }));
     a.download = 'iqra-e2ee-backup-' + todayKey() + '.json';
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     _setE2eeStatus('Зашифрованная копия сохранена. Пароль не сохранён на устройстве.', 'success');
     if (typeof showMarkToast === 'function') showMarkToast('Зашифрованная копия сохранена');
     if (typeof trackUmamiEvent === 'function') trackUmamiEvent('backup_exported', { format: 'e2ee_json' });
-  } catch (err) {
-    _setE2eeStatus((err && err.message) || 'Ошибка шифрования копии.', 'error');
-  }
+  } catch (err) { _setE2eeStatus((err && err.message) || 'Ошибка шифрования копии.', 'error'); }
 }
 
 function importEncryptedBackupFile(e) {
   var fileInput = e && e.target ? e.target : document.getElementById('e2ee-import-file');
   var f = fileInput && fileInput.files ? fileInput.files[0] : null;
   if (!f) return;
-  if (typeof IqraCryptoVault === 'undefined') {
-    _setE2eeStatus('Модуль шифрования недоступен.', 'error');
-    if (fileInput) fileInput.value = '';
-    return;
-  }
-  var inp = document.getElementById('e2ee-secret-input');
-  var secret = inp ? String(inp.value || '').trim() : '';
-  if (secret.length < IqraCryptoVault.MIN_PASSWORD_LEN) {
-    _setE2eeStatus('Сначала введите пароль или ключ восстановления (от ' + IqraCryptoVault.MIN_PASSWORD_LEN + ' символов), затем выберите файл.', 'error');
-    if (fileInput) fileInput.value = '';
-    return;
-  }
-  if (typeof f.size === 'number' && f.size <= 0) {
-    _setE2eeStatus('Выбран пустой файл.', 'error');
-    if (fileInput) fileInput.value = '';
-    return;
-  }
-  var maxBytes = (typeof IqraSnapshot !== 'undefined' && IqraSnapshot.MAX_SNAPSHOT_BYTES) ? IqraSnapshot.MAX_SNAPSHOT_BYTES : (5 * 1024 * 1024);
-  if (f.size > maxBytes * 2) {
-    _setE2eeStatus('Файл слишком большой.', 'error');
-    if (fileInput) fileInput.value = '';
-    return;
-  }
+  var clr = function () { if (fileInput) fileInput.value = ''; };
+  var fail = function (m) { _setE2eeStatus(m, 'error'); clr(); };
+  if (typeof IqraCryptoVault === 'undefined') return fail('Модуль шифрования недоступен.');
+  var inp = document.getElementById('e2ee-secret-input'), secret = inp ? String(inp.value || '').trim() : '';
+  if (secret.length < IqraCryptoVault.MIN_PASSWORD_LEN) return fail('Сначала введите пароль или ключ восстановления (от ' + IqraCryptoVault.MIN_PASSWORD_LEN + ' символов), затем выберите файл.');
+  if (typeof f.size === 'number' && f.size <= 0) return fail('Выбран пустой файл.');
+  var maxB = (typeof IqraSnapshot !== 'undefined' && IqraSnapshot.MAX_SNAPSHOT_BYTES) ? IqraSnapshot.MAX_SNAPSHOT_BYTES : (5 * 1024 * 1024);
+  if (f.size > maxB * 2) return fail('Файл слишком большой.');
   var reader = new FileReader();
-  reader.onerror = function () {
-    _setE2eeStatus('Не удалось прочитать выбранный файл.', 'error');
-    if (fileInput) fileInput.value = '';
-  };
+  reader.onerror = function () { fail('Не удалось прочитать выбранный файл.'); };
   reader.onload = async function () {
     try {
       var parsed = (typeof safeJsonParseGuarded === 'function') ? safeJsonParseGuarded(reader.result) : JSON.parse(reader.result);
       _setE2eeStatus('Проверка целостности и расшифровка…', '');
-      var decrypted = await IqraCryptoVault.decryptSnapshot(parsed, secret);
-      var incomingPlain = (decrypted && decrypted.payload && typeof decrypted.payload === 'object' && !Array.isArray(decrypted.payload))
-        ? Object.assign({ schemaVersion: decrypted.schemaVersion || 1 }, decrypted.payload)
-        : decrypted;
-      var mergeCb = document.getElementById('e2ee-merge-checkbox');
-      var shouldMerge = !mergeCb || mergeCb.checked;
-      var candidate = incomingPlain;
-      if (shouldMerge) {
-        var localPlain = _buildCurrentFlatSnapshot();
-        candidate = IqraCryptoVault.mergeSnapshots(localPlain, incomingPlain, { maxSchemaVersion: 2 });
-      } else if (incomingPlain && Number(incomingPlain.schemaVersion || 1) > 2) {
-        throw new Error('schema_too_new');
-      }
-      var validated = validateImport(candidate);
-      if (!validated) {
-        _setE2eeStatus('Расшифрованные данные не соответствуют структуре Икра.', 'error');
-        return;
-      }
-      var title = shouldMerge ? 'Объединить данные из копии?' : 'Заменить текущие данные?';
-      var body = shouldMerge
-        ? 'Закладки, выученные суры и история зикра будут бережно объединены без потери локального прогресса.'
-        : 'Текущие данные на этом устройстве будут полностью заменены расшифрованной копией.';
+      var dec = await IqraCryptoVault.decryptSnapshot(parsed, secret);
+      var inc = (dec && dec.payload && typeof dec.payload === 'object' && !Array.isArray(dec.payload))
+        ? Object.assign({ schemaVersion: dec.schemaVersion || 1 }, dec.payload) : dec;
+      var mergeCb = document.getElementById('e2ee-merge-checkbox'), shouldMerge = !mergeCb || mergeCb.checked, cand = inc;
+      if (shouldMerge) cand = IqraCryptoVault.mergeSnapshots(_buildCurrentFlatSnapshot(), inc, { maxSchemaVersion: 2 });
+      else if (inc && Number(inc.schemaVersion || 1) > 2) throw new Error('schema_too_new');
+      var validated = validateImport(cand);
+      if (!validated) return _setE2eeStatus('Расшифрованные данные не соответствуют структуре Икра.', 'error');
       if (typeof confirmAsync === 'function') {
-        var ok = await confirmAsync(title, body, shouldMerge ? 'Объединить' : 'Заменить', 'Отмена');
-        if (!ok) {
-          _setE2eeStatus('Восстановление отменено.', '');
-          return;
-        }
+        var ok = await confirmAsync(
+          shouldMerge ? 'Объединить данные из копии?' : 'Заменить текущие данные?',
+          shouldMerge ? 'Закладки, выученные суры и история зикра будут бережно объединены без потери локального прогресса.' : 'Текущие данные на этом устройстве будут полностью заменены расшифрованной копией.',
+          shouldMerge ? 'Объединить' : 'Заменить', 'Отмена'
+        );
+        if (!ok) return _setE2eeStatus('Восстановление отменено.', '');
       }
       _applyValidatedBackup(validated, { navigateHome: false });
       _setE2eeStatus(shouldMerge ? 'Данные объединены и сохранены.' : 'Данные восстановлены из копии.', 'success');
       if (typeof showMarkToast === 'function') showMarkToast('Зашифрованная копия применена');
       if (typeof trackUmamiEvent === 'function') trackUmamiEvent('backup_imported', { source: 'e2ee_file' });
     } catch (err) {
-      var msg = (err && err.message === 'schema_too_new')
-        ? 'Резервная копия создана в более новой версии Икра. Обновите приложение.'
-        : ((err && err.message) || 'Не удалось расшифровать копию.');
-      _setE2eeStatus(msg, 'error');
-    } finally {
-      if (fileInput) fileInput.value = '';
-    }
+      _setE2eeStatus((err && err.message === 'schema_too_new') ? 'Резервная копия создана в более новой версии Икра. Обновите приложение.' : ((err && err.message) || 'Не удалось расшифровать копию.'), 'error');
+    } finally { clr(); }
   };
   reader.readAsText(f);
 }

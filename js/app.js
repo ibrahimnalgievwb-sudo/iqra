@@ -611,6 +611,8 @@ function _resetModalShell() {
   }
 }
 
+var _pendingSwBannerAfterModal = false;
+
 function closeModal(opts) { 
   if (typeof window !== 'undefined' && typeof window.__iqraHideTooltip === 'function') window.__iqraHideTooltip();
   var bg = document.getElementById('modal-bg');
@@ -640,6 +642,9 @@ function closeModal(opts) {
     if (queued) {
       setTimeout(function () { showModal(queued.html, queued.opts); }, 60);
     }
+  } else if (_pendingSwBannerAfterModal && typeof window !== 'undefined' && typeof window.__iqraRestoreSwBanner === 'function') {
+    _pendingSwBannerAfterModal = false;
+    setTimeout(window.__iqraRestoreSwBanner, 180);
   }
 }
 
@@ -708,6 +713,12 @@ function showModal(html, opts) {
   _resetModalShell();
   var dbgOv = document.getElementById('debug-overlay');
   if (dbgOv && dbgOv.classList.contains('active')) dbgOv.classList.remove('active');
+  var swB = document.getElementById('sw-update-banner');
+  if (swB && (!swB.hidden || swB.classList.contains('is-visible'))) {
+    swB.classList.remove('is-visible');
+    swB.hidden = true;
+    _pendingSwBannerAfterModal = true;
+  }
   var bodyHtml = String(html || '');
   if (opts.variant === 'sheet') {
     bg.classList.add('is-sheet');
@@ -1859,10 +1870,21 @@ function initDebugMode() {
   } catch (e) {}
 }
 
+function _showQuickSheet(kicker, title, cls) {
+  if (typeof showModal !== 'function') return;
+  showModal(
+    '<div class="modal-head"><div><div class="modal-kicker">' + kicker + '</div><h2 class="modal-title">' + title + '</h2></div>' +
+    '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></div>' +
+    '<div class="modal-body-pad"><div class="dc-loading-hint">Загрузка…</div></div>',
+    { className: cls }
+  );
+}
 function openDevAccessModal() {
+  if (!window.IqraDevTokenClient) _showQuickSheet('Авторизация', 'Аккаунт и доступ Икра+', 'dev-access-modal');
   _ensureDevTokenClient().then(function (client) {
     if (client && typeof client.openModal === 'function') client.openModal();
   }).catch(function () {
+    if (typeof closeModal === 'function') closeModal();
     if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить модуль проверки токена', 3000);
   });
 }
@@ -2078,20 +2100,28 @@ function applyPublicHashRoute(rawHash) {
 }
 window.applyPublicHashRoute = applyPublicHashRoute;
 
-var _uiKitLoadPromise = null;
+var _lazyScriptCache = Object.create(null);
 function _loadOptionalScript(src) {
   return new Promise(function (resolve, reject) {
-    if (typeof document === 'undefined' || !document.createElement) {
-      reject(new Error('No document'));
-      return;
-    }
+    if (typeof document === 'undefined' || !document.createElement) return reject(new Error('No document'));
     var s = document.createElement('script');
-    s.src = src;
-    s.async = true;
+    s.src = src; s.async = true;
     s.onload = function () { resolve(); };
     s.onerror = function () { reject(new Error('Failed to load ' + src)); };
     (document.body || document.head || document.documentElement).appendChild(s);
   });
+}
+function _lazyEnsure(src, checkFn, failMsg) {
+  if (checkFn()) return Promise.resolve(true);
+  if (_lazyScriptCache[src]) return _lazyScriptCache[src];
+  return (_lazyScriptCache[src] = _loadOptionalScript(src).then(function () {
+    delete _lazyScriptCache[src];
+    return !!checkFn();
+  }).catch(function () {
+    delete _lazyScriptCache[src];
+    if (failMsg && typeof showMarkToast === 'function') showMarkToast(failMsg, 3000);
+    return false;
+  }));
 }
 function openUiKit() {
   if (typeof window !== 'undefined' && typeof window.renderUiKitScreen === 'function') {
@@ -2099,24 +2129,14 @@ function openUiKit() {
     if (typeof showScreen === 'function') showScreen('screen-ui-kit');
     return Promise.resolve(true);
   }
-  if (_uiKitLoadPromise) return _uiKitLoadPromise;
-  _uiKitLoadPromise = _loadOptionalScript('./js/components/ui-kit.js')
-    .then(function () {
-      _uiKitLoadPromise = null;
-      if (typeof window.renderUiKitScreen === 'function') {
-        window.renderUiKitScreen();
-        if (typeof showScreen === 'function') showScreen('screen-ui-kit');
-        return true;
-      }
-      return false;
-    })
-    .catch(function (err) {
-      _uiKitLoadPromise = null;
-      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить витрину UI Kit', 3200);
-      if (typeof console !== 'undefined' && console.warn) console.warn('[UI Kit]', err && err.message);
-      return false;
-    });
-  return _uiKitLoadPromise;
+  return _lazyEnsure('./js/components/ui-kit.js', function () {
+    return typeof window !== 'undefined' && typeof window.renderUiKitScreen === 'function';
+  }, 'Не удалось загрузить витрину UI Kit').then(function (ok) {
+    if (!ok) return false;
+    window.renderUiKitScreen();
+    if (typeof showScreen === 'function') showScreen('screen-ui-kit');
+    return true;
+  });
 }
 window.openUiKit = openUiKit;
 
@@ -2144,40 +2164,33 @@ function ensureIqraPlusLoaded() {
 window.ensureIqraPlusLoaded = ensureIqraPlusLoaded;
 
 function _openIqraPlusModalStub(initialTab) {
+  _showQuickSheet('Личный кабинет', 'Икра+', 'iqra-plus-modal');
   ensureIqraPlusLoaded().then(function (ok) {
     if (ok && typeof window.openIqraPlusModal === 'function' && window.openIqraPlusModal !== _openIqraPlusModalStub) {
-      window.openIqraPlusModal(initialTab);
-    } else if (typeof showMarkToast === 'function') {
-      showMarkToast('Не удалось загрузить кабинет Икра+', 3000);
+      if (document.querySelector('#modal-bg.active .iqra-plus-modal')) window.openIqraPlusModal(initialTab);
+    } else {
+      if (typeof closeModal === 'function') closeModal();
+      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить кабинет Икра+', 3000);
     }
   });
 }
 window.openIqraPlusModal = _openIqraPlusModalStub;
 
-var _devCabinetLoadPromise = null;
 function _ensureDevCabinetLoaded() {
-  if (typeof window !== 'undefined' && window.IqraDevCabinet) {
-    return Promise.resolve(true);
-  }
-  if (_devCabinetLoadPromise) return _devCabinetLoadPromise;
-  _devCabinetLoadPromise = _loadOptionalScript('./js/components/dev-cabinet.js')
-    .then(function () {
-      _devCabinetLoadPromise = null;
-      return !!(typeof window !== 'undefined' && window.IqraDevCabinet);
-    })
-    .catch(function () {
-      _devCabinetLoadPromise = null;
-      return false;
-    });
-  return _devCabinetLoadPromise;
+  return _lazyEnsure('./js/components/dev-cabinet.js', function () {
+    return !!(typeof window !== 'undefined' && window.IqraDevCabinet);
+  });
 }
 window._ensureDevCabinetLoaded = _ensureDevCabinetLoaded;
 
 function _openDevCabinetStub(initialTab) {
+  _showQuickSheet('Панель управления', 'Кабинет разработчика', 'iqra-plus-modal dev-cabinet-modal');
   return _ensureDevCabinetLoaded().then(function (ok) {
     if (ok && window.IqraDevCabinet && typeof window.IqraDevCabinet.openDevCabinet === 'function') {
-      return window.IqraDevCabinet.openDevCabinet(initialTab);
+      if (document.querySelector('#modal-bg.active .dev-cabinet-modal')) return window.IqraDevCabinet.openDevCabinet(initialTab);
+      return true;
     }
+    if (typeof closeModal === 'function') closeModal();
     if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить кабинет разработчика', 3000);
     return false;
   });
@@ -2191,7 +2204,7 @@ window.openDevCabinet = _openDevCabinetStub;
   'devCabinetDeleteAsk', 'devCabinetDeleteCancel', 'devCabinetDeleteConfirm',
   'devCabinetBindThisDevice', 'devCabinetInspectToken', 'devCabinetCloseInspect',
   'devCabinetRevokeDevice', 'devCabinetDeleteVisit', 'devCabinetClearVisits',
-  'devCabinetVerifyNow'
+  'devCabinetVerifyNow', 'devCabinetFilterTokens'
 ].forEach(function (fnName) {
   window[fnName] = function () {
     var args = Array.prototype.slice.call(arguments);
@@ -2203,25 +2216,14 @@ window.openDevCabinet = _openDevCabinetStub;
   };
 });
 
-var _devCustLoadPromise = null;
 function _ensureDevCustomizerLoaded() {
-  if (typeof window !== 'undefined' && window.IqraDevCustomizer) {
-    return Promise.resolve(true);
-  }
-  if (_devCustLoadPromise) return _devCustLoadPromise;
-  _devCustLoadPromise = _loadOptionalScript('./js/components/dev-customizer.js')
-    .then(function () {
-      _devCustLoadPromise = null;
-      return !!(typeof window !== 'undefined' && window.IqraDevCustomizer);
-    })
-    .catch(function () {
-      _devCustLoadPromise = null;
-      return false;
-    });
-  return _devCustLoadPromise;
+  return _lazyEnsure('./js/components/dev-customizer.js', function () {
+    return !!(typeof window !== 'undefined' && window.IqraDevCustomizer);
+  });
 }
 function openDevCustomizer() {
-  var isDev = typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode();
+  var isDev = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.isDeveloperMode === 'function' && IqraDevAccess.isDeveloperMode()) ||
+    !!(typeof window !== 'undefined' && window.__iqraAuthSummary && window.__iqraAuthSummary.isAdmin);
   if (!isDev) {
     if (typeof showMarkToast === 'function') showMarkToast('Доступно только в режиме разработчика', 2600);
     return Promise.resolve(false);
@@ -2244,24 +2246,10 @@ window.openDevCustomizer = openDevCustomizer;
   } catch (e) {}
 })();
 
-var _authLoadPromise = null;
 function _ensureAuthenticityLoaded() {
-  if (typeof window !== 'undefined' && typeof window.__iqraAuthValidate === 'function') {
-    return Promise.resolve(true);
-  }
-  if (_authLoadPromise) return _authLoadPromise;
-  _authLoadPromise = _loadOptionalScript('./js/components/authenticity.js')
-    .then(function () {
-      _authLoadPromise = null;
-      return typeof window.__iqraAuthValidate === 'function';
-    })
-    .catch(function (err) {
-      _authLoadPromise = null;
-      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить форму проверки', 3000);
-      if (typeof console !== 'undefined' && console.warn) console.warn('[Auth]', err && err.message);
-      return false;
-    });
-  return _authLoadPromise;
+  return _lazyEnsure('./js/components/authenticity.js', function () {
+    return typeof window !== 'undefined' && typeof window.__iqraAuthValidate === 'function';
+  }, 'Не удалось загрузить форму проверки');
 }
 function _lazyAuthCall(fnName, arg) {
   return _ensureAuthenticityLoaded().then(function (ok) {
@@ -2893,11 +2881,21 @@ if ('serviceWorker' in navigator) {
   function _showSwUpdateBanner(worker) {
     if (worker) _waitingSwWorker = worker;
     if (_updateBannerDismissed || typeof document === 'undefined') return;
+    var bg = document.getElementById('modal-bg');
+    if (document.body.classList.contains('has-open-modal') || (bg && bg.classList.contains('active'))) {
+      _pendingSwBannerAfterModal = true;
+      return;
+    }
     var el = document.getElementById('sw-update-banner');
     if (!el) return;
     el.hidden = false;
     el.classList.add('is-visible');
   }
+  window.__iqraRestoreSwBanner = function () {
+    if (!_updateBannerDismissed && typeof document !== 'undefined' && !document.body.classList.contains('has-open-modal')) {
+      _showSwUpdateBanner();
+    }
+  };
 
   function applyPendingSwUpdate() {
     try {
@@ -2919,6 +2917,7 @@ if ('serviceWorker' in navigator) {
 
   function dismissSwUpdateBanner() {
     _updateBannerDismissed = true;
+    _pendingSwBannerAfterModal = false;
     var el = (typeof document !== 'undefined') ? document.getElementById('sw-update-banner') : null;
     if (el) {
       el.classList.remove('is-visible');

@@ -8119,6 +8119,7 @@ body.has-open-modal > #nav {
 }
 
 body.has-open-modal > #debug-fab.visible,
+body.has-open-modal > #sw-update-banner,
 body:has(#sw-update-banner:not([hidden])) > #debug-fab.visible {
   display: none;
 }
@@ -12017,7 +12018,7 @@ body.has-mini-audio-bar .screen {
   left: 12px;
   right: 12px;
   bottom: calc(var(--nav-height) + var(--safe-bottom) + 12px);
-  z-index: 62;
+  z-index: 55;
   max-width: 460px;
   margin: 0 auto;
   display: flex;

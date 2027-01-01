@@ -498,6 +498,7 @@
 
 #debug-fab { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(76px + var(--nav-safe)); z-index: var(--z-toast); background: var(--surface-elevated); color: var(--gold-fg); border: 1.5px solid var(--gold-accent); border-radius: var(--r-round); width: 44px; height: 44px; font-size: var(--fs-md); display: none; align-items: center; justify-content: center; box-shadow: var(--e2); cursor: pointer; }
 #debug-fab.visible { display: flex; }
+body.has-open-modal > #debug-fab, body.has-open-modal > #debug-fab.visible { display: none; }
 #debug-fab.has-errors { background: var(--danger); color: var(--on-danger); border-color: var(--danger); }
 .debug-fab-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: var(--r-pill); background: var(--danger); color: var(--on-danger); font-size: var(--fs-caption); font-weight: var(--fw-bold); display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
 #debug-overlay { position: fixed; inset: 0; background: var(--backdrop); z-index: var(--z-toast); display: none; align-items: flex-end; justify-content: center; padding: calc(12px + var(--safe-top, 0px)) 12px calc(12px + var(--safe-bottom, 0px)); }

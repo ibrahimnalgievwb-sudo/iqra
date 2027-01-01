@@ -54,23 +54,11 @@
     return 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
   }
 
-  function _handleFirestoreError(error, operationType, path) {
+  function _handleFirestoreError(err, op, path) {
     var user = _ctx && _ctx.auth ? _ctx.auth.currentUser : null;
-    var errInfo = {
-      error: error instanceof Error ? error.message : String(error),
-      code: error && error.code ? String(error.code) : 'firestore-error',
-      authState: {
-        signedIn: !!user,
-        emailVerified: !!(user && user.emailVerified),
-        isAnonymous: !!(user && user.isAnonymous)
-      },
-      operationType: operationType,
-      path: path || null
-    };
-    console.error('Firestore Error:', errInfo.code, errInfo.operationType, errInfo.path);
-    var wrapped = new Error(JSON.stringify(errInfo));
-    wrapped.code = errInfo.code;
-    throw wrapped;
+    var info = { error: err instanceof Error ? err.message : String(err), code: (err && err.code) || 'firestore-error', authState: { signedIn: !!user, emailVerified: !!(user && user.emailVerified), isAnonymous: !!(user && user.isAnonymous) }, operationType: op, path: path || null };
+    console.error('Firestore Error:', info.code, info.operationType, info.path);
+    var w = new Error(JSON.stringify(info)); w.code = info.code; throw w;
   }
 
   function _isVerifiedAdmin(user) {
@@ -192,10 +180,10 @@
     return _sdkPromise;
   }
 
-  function _waitForInitialAuth(ctx) {
+  function _waitForInitialAuth(ctx, ms) {
     return new Promise(function (resolve) {
       var settled = false;
-      var timer = setTimeout(function () { if (!settled) { settled = true; _syncCachedAuthSummary(); resolve(ctx.auth.currentUser || null); } }, 4000);
+      var timer = setTimeout(function () { if (!settled) { settled = true; _syncCachedAuthSummary(); resolve(ctx.auth.currentUser || null); } }, ms || 2500);
       var unsub = ctx.fbAuth.onAuthStateChanged(ctx.auth, function (u) {
         if (!settled) { settled = true; clearTimeout(timer); try { unsub(); } catch (e) {} _syncCachedAuthSummary(); resolve(u || null); }
       });
@@ -267,15 +255,12 @@
     } catch (e) { return Promise.resolve(); }
   }
 
-  function _saveSession(scope, isAdmin, tokenHash, deviceId, count, max, platform, label) {
+  function _saveSession(scope, isAdmin, tokenHash, devId, count, max, plat, lbl) {
     var sc = scope === 'pro' ? 'pro' : 'dev_pro';
-    IqraDevAccess.setVerifiedSession({
-      active: true, proAccess: true, devAccess: (sc !== 'pro' || !!isAdmin),
-      scope: sc, isAdmin: !!isAdmin, tokenHash: tokenHash, deviceId: deviceId,
-      deviceCount: count, maxDevices: max || MAX_DEVICES, platform: platform, label: label
-    });
+    IqraDevAccess.setVerifiedSession({ active: true, proAccess: true, devAccess: (sc !== 'pro' || !!isAdmin), scope: sc, isAdmin: !!isAdmin, tokenHash: tokenHash, deviceId: devId, deviceCount: count, maxDevices: max || MAX_DEVICES, platform: plat, label: lbl });
   }
-
+  function _suspend() { IqraDevAccess.suspendVerifiedSession(); _applyUiSync(); }
+  function _clearSync() { IqraDevAccess.clearVerifiedSession(false); _applyUiSync(); }
   async function verifyStoredSession() {
     if (typeof IqraDevAccess === 'undefined' || _autoVerifyInFlight) return { ok: false, reason: 'busy_or_missing' };
     _autoVerifyInFlight = true;
@@ -283,111 +268,61 @@
       if (IqraDevAccess.hydrateFromMirror) await IqraDevAccess.hydrateFromMirror();
       var ref = IqraDevAccess.getSessionRef();
       if (!ref || !ref.tokenHash) return { ok: false, reason: 'none' };
-
-      var ctx = await _ensureSdk();
-      var user = await _waitForInitialAuth(ctx);
-      // NEVER wipe sessionRef on transient sign-out or offline — only on explicit server revocation/removal.
-      if (!user || !user.emailVerified) { IqraDevAccess.suspendVerifiedSession(); _applyUiSync(); return { ok: false, reason: 'signed_out' }; }
-
-      var deviceId = IqraDevAccess.getInstallId(), secret = IqraDevAccess.getOrCreateDeviceSecret();
-      if (!deviceId || !secret) { IqraDevAccess.suspendVerifiedSession(); _applyUiSync(); return { ok: false, reason: 'no_device_id' }; }
-      var secretHash = await _sha256Hex(secret), tokenPath = 'dev_tokens/' + ref.tokenHash, fs = ctx.fbFs;
-
-      var tokenSnap;
-      try { tokenSnap = await fs.getDoc(fs.doc(ctx.db, 'dev_tokens', ref.tokenHash)); } catch (e) { _handleFirestoreError(e, OperationType.GET, tokenPath); }
-      if (!tokenSnap || !tokenSnap.exists() || tokenSnap.data().active !== true) { IqraDevAccess.clearVerifiedSession(false); _applyUiSync(); return { ok: false, reason: 'revoked' }; }
-
-      var deviceSnap;
-      try { deviceSnap = await fs.getDoc(fs.doc(ctx.db, 'dev_tokens', ref.tokenHash, 'devices', deviceId)); } catch (e) { _handleFirestoreError(e, OperationType.GET, tokenPath + '/devices/' + deviceId); }
-      if (!deviceSnap || !deviceSnap.exists()) { IqraDevAccess.clearVerifiedSession(false); _applyUiSync(); return { ok: false, reason: 'device_removed' }; }
-
-      var dData = deviceSnap.data(), tData = tokenSnap.data(), plat = IqraDevAccess.getPlatformLabel();
-      if (dData.active !== true || dData.ownerUid !== user.uid || dData.deviceSecretHash !== secretHash) {
-        IqraDevAccess.clearVerifiedSession(false); _applyUiSync(); return { ok: false, reason: 'device_mismatch' };
-      }
-
-      var lbl = dData.label || ref.label || _defaultDeviceLabel();
-      fs.updateDoc(fs.doc(ctx.db, 'dev_tokens', ref.tokenHash, 'devices', deviceId),
-        _deviceDoc(fs, deviceId, dData.ownerUid, plat, lbl, dData.deviceSecretHash, dData.active, dData.createdAt)).catch(function () {});
-
-      if (Date.now() - _lastVisitLoggedAt > VISIT_THROTTLE_MS) {
-        _lastVisitLoggedAt = Date.now();
-        _recordVisit(ctx, ref.tokenHash, deviceId, user.uid, plat, lbl, 'visit');
-      }
-
-      IqraDevAccess.saveSessionRef(ref.tokenHash, lbl, { scope: tData.scope || 'dev_pro', uid: user.uid });
-      _saveSession(tData.scope || 'dev_pro', _isVerifiedAdmin(user), ref.tokenHash, deviceId, tData.deviceCount, tData.maxDevices, plat, lbl);
+      var ctx = await _ensureSdk(), u = await _waitForInitialAuth(ctx);
+      if (!u || !u.emailVerified) { _suspend(); return { ok: false, reason: 'signed_out' }; }
+      var devId = IqraDevAccess.getInstallId(), sec = IqraDevAccess.getOrCreateDeviceSecret();
+      if (!devId || !sec) { _suspend(); return { ok: false, reason: 'no_device_id' }; }
+      var sHash = await _sha256Hex(sec), tp = 'dev_tokens/' + ref.tokenHash, fs = ctx.fbFs, tSnap, dSnap;
+      try { tSnap = await fs.getDoc(fs.doc(ctx.db, 'dev_tokens', ref.tokenHash)); } catch (e) { _handleFirestoreError(e, OperationType.GET, tp); }
+      if (!tSnap || !tSnap.exists() || tSnap.data().active !== true) { _clearSync(); return { ok: false, reason: 'revoked' }; }
+      try { dSnap = await fs.getDoc(fs.doc(ctx.db, 'dev_tokens', ref.tokenHash, 'devices', devId)); } catch (e) { _handleFirestoreError(e, OperationType.GET, tp + '/devices/' + devId); }
+      if (!dSnap || !dSnap.exists()) { _clearSync(); return { ok: false, reason: 'device_removed' }; }
+      var d = dSnap.data(), t = tSnap.data(), plat = IqraDevAccess.getPlatformLabel();
+      if (d.active !== true || d.ownerUid !== u.uid || d.deviceSecretHash !== sHash) { _clearSync(); return { ok: false, reason: 'device_mismatch' }; }
+      var lbl = d.label || ref.label || _defaultDeviceLabel();
+      fs.updateDoc(fs.doc(ctx.db, 'dev_tokens', ref.tokenHash, 'devices', devId), _deviceDoc(fs, devId, d.ownerUid, plat, lbl, d.deviceSecretHash, d.active, d.createdAt)).catch(function () {});
+      if (Date.now() - _lastVisitLoggedAt > VISIT_THROTTLE_MS) { _lastVisitLoggedAt = Date.now(); _recordVisit(ctx, ref.tokenHash, devId, u.uid, plat, lbl, 'visit'); }
+      IqraDevAccess.saveSessionRef(ref.tokenHash, lbl, { scope: t.scope || 'dev_pro', uid: u.uid });
+      _saveSession(t.scope || 'dev_pro', _isVerifiedAdmin(u), ref.tokenHash, devId, t.deviceCount, t.maxDevices, plat, lbl);
       _applyUiSync();
-      return { ok: true, count: tData.deviceCount, max: tData.maxDevices, scope: tData.scope || 'dev_pro' };
-    } catch (err) {
-      return { ok: false, reason: 'network_or_error' };
-    } finally {
-      _autoVerifyInFlight = false;
-    }
+      return { ok: true, count: t.deviceCount, max: t.maxDevices, scope: t.scope || 'dev_pro' };
+    } catch (err) { return { ok: false, reason: 'network_or_error' }; } finally { _autoVerifyInFlight = false; }
   }
-
-  async function _bindDeviceTransaction(ctx, user, tokenHash, rawLabel, allowAdminBootstrap) {
-    var deviceId = IqraDevAccess.getInstallId();
-    var secret = IqraDevAccess.getOrCreateDeviceSecret();
-    if (!deviceId || !secret) return { ok: false, reason: 'crypto_unavailable' };
-    var secretHash = await _sha256Hex(secret);
-    var platform = IqraDevAccess.getPlatformLabel();
-    var label = _cleanLabel(rawLabel, _defaultDeviceLabel());
-    var fs = ctx.fbFs;
-    var tokenRef = fs.doc(ctx.db, 'dev_tokens', tokenHash);
-    var deviceRef = fs.doc(ctx.db, 'dev_tokens', tokenHash, 'devices', deviceId);
-    var adminMode = _isVerifiedAdmin(user);
-
-    var outcome;
+  async function _bindDeviceTransaction(ctx, u, tokenHash, rawLabel, allowAdminBootstrap) {
+    var devId = IqraDevAccess.getInstallId(), sec = IqraDevAccess.getOrCreateDeviceSecret();
+    if (!devId || !sec) return { ok: false, reason: 'crypto_unavailable' };
+    var sHash = await _sha256Hex(sec), plat = IqraDevAccess.getPlatformLabel(), lbl = _cleanLabel(rawLabel, _defaultDeviceLabel());
+    var fs = ctx.fbFs, tRef = fs.doc(ctx.db, 'dev_tokens', tokenHash), dRef = fs.doc(ctx.db, 'dev_tokens', tokenHash, 'devices', devId), admin = _isVerifiedAdmin(u), out;
     try {
-      outcome = await fs.runTransaction(ctx.db, async function (tx) {
-        var tokenSnap = await tx.get(tokenRef);
-        var deviceSnap = await tx.get(deviceRef);
-
-        if (!tokenSnap.exists()) {
-          if (!adminMode || !allowAdminBootstrap) return { ok: false, reason: 'invalid_token' };
-          tx.set(tokenRef, {
-            tokenHash: tokenHash, active: true, maxDevices: MAX_DEVICES, deviceCount: 1,
-            ownerUid: user.uid, lastDeviceId: deviceId, label: 'Основной токен разработчика',
-            scope: 'dev_pro', createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp()
-          });
-          tx.set(deviceRef, _deviceDoc(fs, deviceId, user.uid, platform, label, secretHash, true, fs.serverTimestamp()));
+      out = await fs.runTransaction(ctx.db, async function (tx) {
+        var tSnap = await tx.get(tRef), dSnap = await tx.get(dRef);
+        if (!tSnap.exists()) {
+          if (!admin || !allowAdminBootstrap) return { ok: false, reason: 'invalid_token' };
+          tx.set(tRef, { tokenHash: tokenHash, active: true, maxDevices: MAX_DEVICES, deviceCount: 1, ownerUid: u.uid, lastDeviceId: devId, label: 'Основной токен разработчика', scope: 'dev_pro', createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
+          tx.set(dRef, _deviceDoc(fs, devId, u.uid, plat, lbl, sHash, true, fs.serverTimestamp()));
           return { ok: true, count: 1, max: MAX_DEVICES, scope: 'dev_pro', bootstrapped: true };
         }
-
-        var tData = tokenSnap.data();
-        if (tData.active !== true) return { ok: false, reason: 'revoked' };
-        var sc = tData.scope === 'pro' ? 'pro' : 'dev_pro';
-
-        if (deviceSnap.exists()) {
-          var existingDev = deviceSnap.data();
-          if (existingDev.ownerUid === user.uid && existingDev.active === true) {
-            tx.update(deviceRef, _deviceDoc(fs, deviceId, existingDev.ownerUid, platform, label, existingDev.deviceSecretHash, existingDev.active, existingDev.createdAt));
-            return { ok: true, count: tData.deviceCount, max: tData.maxDevices, scope: sc, rebound: true };
-          }
+        var t = tSnap.data(), sc = t.scope === 'pro' ? 'pro' : 'dev_pro';
+        if (t.active !== true) return { ok: false, reason: 'revoked' };
+        if (dSnap.exists()) {
+          var ex = dSnap.data();
+          if (ex.ownerUid === u.uid && ex.active === true) { tx.update(dRef, _deviceDoc(fs, devId, ex.ownerUid, plat, lbl, ex.deviceSecretHash, ex.active, ex.createdAt)); return { ok: true, count: t.deviceCount, max: t.maxDevices, scope: sc, rebound: true }; }
           return { ok: false, reason: 'device_blocked' };
         }
-
-        if (tData.deviceCount >= tData.maxDevices || tData.deviceCount >= MAX_DEVICES) {
-          return { ok: false, reason: 'limit_reached', count: tData.deviceCount, max: tData.maxDevices };
-        }
-
-        var nextCount = tData.deviceCount + 1;
-        tx.update(tokenRef, { deviceCount: nextCount, lastDeviceId: deviceId, updatedAt: fs.serverTimestamp() });
-        tx.set(deviceRef, _deviceDoc(fs, deviceId, user.uid, platform, label, secretHash, true, fs.serverTimestamp()));
-        return { ok: true, count: nextCount, max: tData.maxDevices, scope: sc };
+        if (t.deviceCount >= t.maxDevices || t.deviceCount >= MAX_DEVICES) return { ok: false, reason: 'limit_reached', count: t.deviceCount, max: t.maxDevices };
+        var next = t.deviceCount + 1;
+        tx.update(tRef, { deviceCount: next, lastDeviceId: devId, updatedAt: fs.serverTimestamp() });
+        tx.set(dRef, _deviceDoc(fs, devId, u.uid, plat, lbl, sHash, true, fs.serverTimestamp()));
+        return { ok: true, count: next, max: t.maxDevices, scope: sc };
       });
-    } catch (err) {
-      _handleFirestoreError(err, OperationType.WRITE, 'dev_tokens/' + tokenHash);
-    }
-
-    if (!outcome || !outcome.ok) return outcome || { ok: false, reason: 'unknown' };
+    } catch (err) { _handleFirestoreError(err, OperationType.WRITE, 'dev_tokens/' + tokenHash); }
+    if (!out || !out.ok) return out || { ok: false, reason: 'unknown' };
     _lastVisitLoggedAt = Date.now();
-    _recordVisit(ctx, tokenHash, deviceId, user.uid, platform, label, outcome.rebound ? 'rebind' : 'activation');
-    IqraDevAccess.saveSessionRef(tokenHash, label, { scope: outcome.scope, uid: user.uid });
-    _saveSession(outcome.scope, adminMode, tokenHash, deviceId, outcome.count, outcome.max, platform, label);
+    _recordVisit(ctx, tokenHash, devId, u.uid, plat, lbl, out.rebound ? 'rebind' : 'activation');
+    IqraDevAccess.saveSessionRef(tokenHash, lbl, { scope: out.scope, uid: u.uid });
+    _saveSession(out.scope, admin, tokenHash, devId, out.count, out.max, plat, lbl);
     _applyUiSync();
-    return outcome;
+    return out;
   }
 
   async function activateWithToken(rawToken, rawLabel) {
@@ -421,66 +356,53 @@
     return { ctx: ctx, user: user, fs: ctx.fbFs };
   }
 
-  async function listTokenDevices(tokenHash) {
-    var refHash = tokenHash || (IqraDevAccess.getSessionRef() || {}).tokenHash;
+  function _subCol(a, h, s) { return a.fs.collection(a.ctx.db, 'dev_tokens', h, s); }
+  function _subDoc(a, h, s, id) { return a.fs.doc(a.ctx.db, 'dev_tokens', h, s, id); }
+  async function listTokenDevices(h) {
+    var refHash = h || (IqraDevAccess.getSessionRef() || {}).tokenHash;
     if (!refHash) return [];
     var a = await _requireAdminCtx().catch(function () { return null; });
     if (!a) return [];
-    var path = 'dev_tokens/' + refHash + '/devices';
     try {
-      var snap = await a.fs.getDocs(a.fs.query(a.fs.collection(a.ctx.db, 'dev_tokens', refHash, 'devices'), a.fs.limit(MAX_DEVICES)));
+      var snap = await a.fs.getDocs(a.fs.query(_subCol(a, refHash, 'devices'), a.fs.limit(MAX_DEVICES)));
       var list = snap.docs.map(function (d) {
         var x = d.data();
         return { deviceId: x.deviceId || d.id, platform: x.platform || 'Desktop', label: x.label || 'Устройство', active: x.active === true, createdMs: _toMs(x.createdAt), lastSeenMs: _toMs(x.lastSeenAt) };
       }).sort(function (x, y) { return y.lastSeenMs - x.lastSeenMs; });
-      if (!tokenHash) _lastDeviceList = list;
+      if (!h) _lastDeviceList = list;
       return list;
-    } catch (err) { _handleFirestoreError(err, OperationType.LIST, path); }
+    } catch (err) { _handleFirestoreError(err, OperationType.LIST, 'dev_tokens/' + refHash + '/devices'); }
   }
-
   function listBoundDevices() { return listTokenDevices(null); }
-
-  async function listTokenVisits(tokenHash) {
-    if (!tokenHash) return [];
-    var a = await _requireAdminCtx(), path = 'dev_tokens/' + tokenHash + '/visits';
-    var col = a.fs.collection(a.ctx.db, 'dev_tokens', tokenHash, 'visits');
-    try {
-      return (await a.fs.getDocs(a.fs.query(col, a.fs.orderBy('createdAt', 'desc'), a.fs.limit(30)))).docs.map(_mapVisit);
-    } catch (err) {
-      try {
-        return (await a.fs.getDocs(a.fs.query(col, a.fs.limit(30)))).docs.map(_mapVisit).sort(function (x, y) { return y.createdMs - x.createdMs; });
-      } catch (err2) { _handleFirestoreError(err2, OperationType.LIST, path); }
+  async function listTokenVisits(h) {
+    if (!h) return [];
+    var a = await _requireAdminCtx(), col = _subCol(a, h, 'visits');
+    try { return (await a.fs.getDocs(a.fs.query(col, a.fs.orderBy('createdAt', 'desc'), a.fs.limit(30)))).docs.map(_mapVisit); }
+    catch (err) {
+      try { return (await a.fs.getDocs(a.fs.query(col, a.fs.limit(30)))).docs.map(_mapVisit).sort(function (x, y) { return y.createdMs - x.createdMs; }); }
+      catch (e2) { _handleFirestoreError(e2, OperationType.LIST, 'dev_tokens/' + h + '/visits'); }
     }
   }
-
-  async function deleteTokenVisit(tokenHash, visitId) {
+  async function deleteTokenVisit(h, vid) {
     var a = await _requireAdminCtx();
-    try {
-      await a.fs.deleteDoc(a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash, 'visits', visitId));
-      return { ok: true };
-    } catch (err) { _handleFirestoreError(err, OperationType.DELETE, 'dev_tokens/' + tokenHash + '/visits/' + visitId); }
+    try { await a.fs.deleteDoc(_subDoc(a, h, 'visits', vid)); return { ok: true }; }
+    catch (err) { _handleFirestoreError(err, OperationType.DELETE, 'dev_tokens/' + h + '/visits/' + vid); }
   }
-
-  async function clearTokenVisits(tokenHash) {
-    var a = await _requireAdminCtx();
-    var visits = await listTokenVisits(tokenHash);
+  async function clearTokenVisits(h) {
+    var a = await _requireAdminCtx(), visits = await listTokenVisits(h);
     if (!visits.length) return { ok: true, deleted: 0 };
     var batch = a.fs.writeBatch(a.ctx.db);
-    visits.forEach(function (v) { batch.delete(a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash, 'visits', v.visitId)); });
+    visits.forEach(function (v) { batch.delete(_subDoc(a, h, 'visits', v.visitId)); });
     try { await batch.commit(); return { ok: true, deleted: visits.length }; }
-    catch (err) { _handleFirestoreError(err, OperationType.DELETE, 'dev_tokens/' + tokenHash + '/visits'); }
+    catch (err) { _handleFirestoreError(err, OperationType.DELETE, 'dev_tokens/' + h + '/visits'); }
   }
-
   async function releaseDeviceSlot(targetDeviceId, specificTokenHash) {
     var refHash = specificTokenHash || (IqraDevAccess.getSessionRef() || {}).tokenHash;
     if (!refHash) { IqraDevAccess.clearVerifiedSession(false); _applyUiSync(); return { ok: true }; }
     var ctx = await _ensureSdk();
-    var user = ctx.auth.currentUser || await signInWithGoogle();
-    var myDeviceId = IqraDevAccess.getInstallId();
-    var devId = targetDeviceId ? String(targetDeviceId) : myDeviceId;
-    var fs = ctx.fbFs;
-    var tokenRef = fs.doc(ctx.db, 'dev_tokens', refHash);
-    var deviceRef = fs.doc(ctx.db, 'dev_tokens', refHash, 'devices', devId);
+    if (!ctx.auth.currentUser) await signInWithGoogle();
+    var myId = IqraDevAccess.getInstallId(), devId = targetDeviceId ? String(targetDeviceId) : myId, fs = ctx.fbFs;
+    var tokenRef = fs.doc(ctx.db, 'dev_tokens', refHash), deviceRef = fs.doc(ctx.db, 'dev_tokens', refHash, 'devices', devId);
     try {
       var res = await fs.runTransaction(ctx.db, async function (tx) {
         var tSnap = await tx.get(tokenRef), dSnap = await tx.get(deviceRef);
@@ -492,9 +414,8 @@
         return { ok: true, count: nextCount, max: tSnap.data().maxDevices || MAX_DEVICES };
       });
       var curRef = IqraDevAccess.getSessionRef();
-      if (devId === myDeviceId && curRef && curRef.tokenHash === refHash) {
-        IqraDevAccess.clearVerifiedSession(false);
-      } else if (curRef && curRef.tokenHash === refHash) {
+      if (devId === myId && curRef && curRef.tokenHash === refHash) IqraDevAccess.clearVerifiedSession(false);
+      else if (curRef && curRef.tokenHash === refHash) {
         var cur = IqraDevAccess.getAccessStatus();
         if (cur.active) _saveSession(cur.scope, cur.isAdmin, refHash, cur.deviceId, res.count, res.max, cur.platform, cur.label);
       }
@@ -502,29 +423,31 @@
       return res;
     } catch (err) { _handleFirestoreError(err, OperationType.DELETE, 'dev_tokens/' + refHash + '/devices/' + devId); }
   }
-
   async function setTokenActive(nextActive, specificTokenHash) {
     var refHash = specificTokenHash || (IqraDevAccess.getSessionRef() || {}).tokenHash;
     if (!refHash) return { ok: false };
     var a = await _requireAdminCtx();
     try {
-      await a.fs.updateDoc(a.fs.doc(a.ctx.db, 'dev_tokens', refHash), { active: !!nextActive, updatedAt: a.fs.serverTimestamp() });
+      await a.fs.updateDoc(_tRef(a, refHash), { active: !!nextActive, updatedAt: a.fs.serverTimestamp() });
       if (!nextActive) _clearIfCurrent(refHash);
       _applyUiSync();
       return { ok: true, active: !!nextActive };
     } catch (err) { _handleFirestoreError(err, OperationType.UPDATE, 'dev_tokens/' + refHash); }
   }
 
+  function _tRef(a, h) { return a.fs.doc(a.ctx.db, 'dev_tokens', h); }
+  function _aRef(a, h) { return a.fs.doc(a.ctx.db, 'dev_admin_tokens', h); }
+
   async function listVaultTokens() {
     var a = await _requireAdminCtx();
     try {
-      var [vSnap, tSnap] = await Promise.all([
+      var res = await Promise.all([
         a.fs.getDocs(a.fs.query(a.fs.collection(a.ctx.db, 'dev_admin_tokens'), a.fs.limit(100))),
         a.fs.getDocs(a.fs.query(a.fs.collection(a.ctx.db, 'dev_tokens'), a.fs.limit(100)))
       ]);
       var metaMap = {};
-      tSnap.docs.forEach(function (d) { metaMap[d.id] = d.data(); });
-      return vSnap.docs.map(function (d) {
+      res[1].docs.forEach(function (d) { metaMap[d.id] = d.data(); });
+      return res[0].docs.map(function (d) {
         var x = d.data(), m = metaMap[d.id] || {};
         return {
           tokenHash: x.tokenHash || d.id, codeFormatted: x.codeFormatted || '',
@@ -538,51 +461,50 @@
   }
 
   async function mintVaultTokens(opts) {
-    var a = await _requireAdminCtx();
-    var count = Math.max(1, Math.min(20, parseInt(opts && opts.count || 1, 10) || 1));
+    var a = await _requireAdminCtx(), count = Math.max(1, Math.min(20, parseInt(opts && opts.count || 1, 10) || 1));
     var scope = (opts && opts.scope === 'dev_pro') ? 'dev_pro' : 'pro';
     var baseLabel = _cleanLabel(opts && opts.labelPrefix, scope === 'dev_pro' ? 'Dev + Икра+' : 'Икра+ Безлимит');
     var notes = String(opts && opts.notes || '').trim().slice(0, 240);
     var startNum = Math.max(1, parseInt(opts && opts.startIndex || 1, 10) || 1);
     var batch = a.fs.writeBatch(a.ctx.db), created = [];
     for (var i = 0; i < count; i++) {
-      var gen = IqraDevAccess.generateAccessCode(), tokenHash = await _sha256Hex(gen.compact);
-      var label = count > 1 ? (baseLabel + ' #' + (startNum + i)).slice(0, 80) : baseLabel, ts = a.fs.serverTimestamp();
-      batch.set(a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash), { tokenHash: tokenHash, active: true, maxDevices: MAX_DEVICES, deviceCount: 0, ownerUid: a.user.uid, lastDeviceId: UNASSIGNED_DEVICE_ID, label: label, scope: scope, createdAt: ts, updatedAt: ts });
-      batch.set(a.fs.doc(a.ctx.db, 'dev_admin_tokens', tokenHash), { tokenHash: tokenHash, codeFormatted: gen.formatted, label: label, scope: scope, active: true, notes: notes, ownerUid: a.user.uid, createdAt: ts, updatedAt: ts });
-      created.push({ tokenHash: tokenHash, label: label, scope: scope });
+      var gen = IqraDevAccess.generateAccessCode(), h = await _sha256Hex(gen.compact);
+      var lbl = count > 1 ? (baseLabel + ' #' + (startNum + i)).slice(0, 80) : baseLabel, ts = a.fs.serverTimestamp();
+      batch.set(_tRef(a, h), { tokenHash: h, active: true, maxDevices: MAX_DEVICES, deviceCount: 0, ownerUid: a.user.uid, lastDeviceId: UNASSIGNED_DEVICE_ID, label: lbl, scope: scope, createdAt: ts, updatedAt: ts });
+      batch.set(_aRef(a, h), { tokenHash: h, codeFormatted: gen.formatted, label: lbl, scope: scope, active: true, notes: notes, ownerUid: a.user.uid, createdAt: ts, updatedAt: ts });
+      created.push({ tokenHash: h, label: lbl, scope: scope });
     }
     try { await batch.commit(); return { ok: true, count: created.length, items: created }; }
     catch (err) { _handleFirestoreError(err, OperationType.WRITE, 'dev_admin_tokens'); }
   }
 
-  async function toggleVaultToken(tokenHash, nextActive) {
+  async function toggleVaultToken(h, nextActive) {
     var a = await _requireAdminCtx(), batch = a.fs.writeBatch(a.ctx.db), ts = a.fs.serverTimestamp();
-    batch.update(a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash), { active: !!nextActive, updatedAt: ts });
-    batch.update(a.fs.doc(a.ctx.db, 'dev_admin_tokens', tokenHash), { active: !!nextActive, updatedAt: ts });
+    batch.update(_tRef(a, h), { active: !!nextActive, updatedAt: ts });
+    batch.update(_aRef(a, h), { active: !!nextActive, updatedAt: ts });
     try {
       await batch.commit();
-      if (!nextActive) _clearIfCurrent(tokenHash);
+      if (!nextActive) _clearIfCurrent(h);
       _applyUiSync();
       return { ok: true, active: !!nextActive };
-    } catch (err) { _handleFirestoreError(err, OperationType.UPDATE, 'dev_admin_tokens/' + tokenHash); }
+    } catch (err) { _handleFirestoreError(err, OperationType.UPDATE, 'dev_admin_tokens/' + h); }
   }
 
-  async function deleteVaultToken(tokenHash) {
-    var a = await _requireAdminCtx(), batch = a.fs.writeBatch(a.ctx.db), tRef = a.fs.doc(a.ctx.db, 'dev_tokens', tokenHash);
+  async function deleteVaultToken(h) {
+    var a = await _requireAdminCtx(), batch = a.fs.writeBatch(a.ctx.db), tRef = _tRef(a, h);
     try {
       if ((await a.fs.getDoc(tRef)).exists()) batch.update(tRef, { active: false, updatedAt: a.fs.serverTimestamp() });
-      batch.delete(a.fs.doc(a.ctx.db, 'dev_admin_tokens', tokenHash));
+      batch.delete(_aRef(a, h));
       await batch.commit();
-      _clearIfCurrent(tokenHash);
+      _clearIfCurrent(h);
       _applyUiSync();
       return { ok: true };
-    } catch (err) { _handleFirestoreError(err, OperationType.DELETE, 'dev_admin_tokens/' + tokenHash); }
+    } catch (err) { _handleFirestoreError(err, OperationType.DELETE, 'dev_admin_tokens/' + h); }
   }
 
-  async function rebindCurrentDeviceToAdminToken(tokenHash) {
+  async function rebindCurrentDeviceToAdminToken(h) {
     var a = await _requireAdminCtx();
-    return _bindDeviceTransaction(a.ctx, a.user, tokenHash, _defaultDeviceLabel(), false);
+    return _bindDeviceTransaction(a.ctx, a.user, h, _defaultDeviceLabel(), false);
   }
 
   function _formatDate(ms) {
@@ -603,16 +525,16 @@
     return map[(res && res.reason) || ''] || 'Ошибка проверки. Проверьте сеть.';
   }
 
+  function _toast(m) { if (typeof showMarkToast === 'function') showMarkToast(m); }
   function _btn(act, lbl, cls, dis, ico) {
     return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-click=\'' + act + '\'' + (dis ? ' disabled' : '') + '>' +
       (ico ? '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-' + ico + '"/></svg><span>' + lbl + '</span>' : lbl) + '</button>';
   }
-
-  function _renderAuthIdentityCard(user) {
-    if (user && user.emailVerified) {
-      return '<div class="auth-profile-card is-signed-in"><div class="auth-avatar" aria-hidden="true">' + _esc(_initialsFromUser(user)) + '</div>' +
-        '<div class="auth-profile-meta"><div class="auth-profile-name">' + _esc(user.displayName ? String(user.displayName) : 'Аккаунт Google') +
-        ' <span class="auth-verified-tag">Подтверждён</span></div><div class="auth-profile-email">' + _esc(user.email || '') + '</div></div>' +
+  function _renderAuthIdentityCard(u) {
+    if (u && u.emailVerified) {
+      return '<div class="auth-profile-card is-signed-in"><div class="auth-avatar" aria-hidden="true">' + _esc(_initialsFromUser(u)) + '</div>' +
+        '<div class="auth-profile-meta"><div class="auth-profile-name">' + _esc(u.displayName ? String(u.displayName) : 'Аккаунт Google') +
+        ' <span class="auth-verified-tag">Подтверждён</span></div><div class="auth-profile-email">' + _esc(u.email || '') + '</div></div>' +
         _btn('[["signOutDevAccessGoogle"]]', 'Выйти', 'secondary btn-inline') + '</div>';
     }
     return '<div class="auth-hero-card"><div class="auth-hero-top"><div class="auth-avatar is-guest" aria-hidden="true"><svg class="ico ico-sm"><use href="#i-user"/></svg></div>' +
@@ -680,20 +602,37 @@
       '<div class="modal-body-pad dt-modal-body">' + bodyHtml + '</div>';
   }
 
+  var _openGen = 0;
+  function _unauthMsg(msg, kind) {
+    return (!msg && !IqraDevAccess.hasProAccess() && _isCurrentHostKnownUnauthorized())
+      ? [_friendlyAuthError({ code: 'auth/unauthorized-domain' }), 'error'] : [msg, kind];
+  }
   async function openModal(statusText, statusKind) {
     if (typeof showModal !== 'function') return;
-    var user = null, devices = [];
-    try {
-      var ctx = await _ensureSdk();
-      if (_authorizedDomains === null) await _refreshAuthorizedDomains(ctx.cfg);
-      user = ctx.auth.currentUser || await _waitForInitialAuth(ctx);
-      if (IqraDevAccess.hasProAccess() && _isVerifiedAdmin(user)) devices = await listBoundDevices();
-      if (!statusText && !IqraDevAccess.hasProAccess() && _isCurrentHostKnownUnauthorized()) {
-        statusText = _friendlyAuthError({ code: 'auth/unauthorized-domain' }); statusKind = 'error';
-      }
-    } catch (e) { statusText = statusText || 'Нет связи с облачной проверкой.'; statusKind = 'error'; }
-    showModal(_renderModalHtml(statusText, statusKind, user, devices), { className: 'dev-access-modal' });
+    var gen = ++_openGen, u = _ctx && _ctx.auth ? _ctx.auth.currentUser : null;
+    var hadCtx = !!_ctx, hadU = !!u, st = _unauthMsg(statusText, statusKind), devices = [];
+    showModal(_renderModalHtml(st[0], st[1], u, _lastDeviceList), { className: 'dev-access-modal' });
     _bindTokenInputUx();
+    try {
+      var ctx = _ctx || await Promise.race([_ensureSdk(), new Promise(function (_, r) { setTimeout(function () { r(new Error('timeout')); }, 8000); })]);
+      u = ctx.auth.currentUser || await _waitForInitialAuth(ctx, 1800);
+      if (IqraDevAccess.hasProAccess() && _isVerifiedAdmin(u)) devices = await listBoundDevices();
+      st = _unauthMsg(statusText, statusKind);
+      if ((!hadCtx || (!hadU && u) || devices.length || st[0] !== statusText) && gen === _openGen && document.querySelector('#modal-bg.active .dev-access-modal')) {
+        var i0 = document.getElementById('dt-token-input'), l0 = document.getElementById('dt-device-label');
+        var vT = i0 ? i0.value : '', tT = i0 ? i0.type : 'password', vL = l0 ? l0.value : '';
+        showModal(_renderModalHtml(st[0], st[1], u, devices), { className: 'dev-access-modal' });
+        _bindTokenInputUx();
+        var i1 = document.getElementById('dt-token-input'), l1 = document.getElementById('dt-device-label');
+        if (i1) { i1.type = tT; if (vT) { i1.value = vT; i1.dispatchEvent(new Event('input')); } }
+        if (l1 && vL) l1.value = vL;
+      }
+    } catch (e) {
+      if (gen === _openGen && !statusText && !IqraDevAccess.hasProAccess()) {
+        var b = document.querySelector('#modal-bg.active .dev-access-modal .dt-modal-body');
+        if (b && !b.querySelector('.dt-status')) b.insertAdjacentHTML('afterbegin', '<div class="dt-status dt-status--error" role="status">Нет связи с облачной проверкой.</div>');
+      }
+    }
   }
 
   function _friendlyAuthError(err) {
@@ -722,8 +661,8 @@
 
   async function handleSubmit() {
     if (_busy) return;
-    var inp = document.getElementById('dt-token-input'), lbl = document.getElementById('dt-device-label');
-    var raw = inp ? inp.value : '', label = lbl ? lbl.value : '';
+    var i = document.getElementById('dt-token-input'), l = document.getElementById('dt-device-label');
+    var raw = i ? i.value : '', label = l ? l.value : '';
     var restore = async function (msg, kind) {
       await openModal(msg, kind);
       var i2 = document.getElementById('dt-token-input'), l2 = document.getElementById('dt-device-label');
@@ -743,40 +682,28 @@
   }
 
   async function pasteDevTokenInput() {
-    var inp = document.getElementById('dt-token-input');
-    if (!inp || typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.readText) {
-      if (typeof showMarkToast === 'function') showMarkToast('Вставьте токен вручную долгим нажатием');
-      return;
-    }
-    try {
-      var txt = await navigator.clipboard.readText();
-      if (txt) { inp.value = String(txt).trim().slice(0, 64); inp.dispatchEvent(new Event('input')); inp.focus(); }
-    } catch (e) { if (typeof showMarkToast === 'function') showMarkToast('Нет доступа к буферу обмена'); }
+    var inp = document.getElementById('dt-token-input'), clip = typeof navigator !== 'undefined' && navigator.clipboard;
+    if (!inp || !clip || !clip.readText) return _toast('Вставьте токен вручную долгим нажатием');
+    try { var t = await clip.readText(); if (t) { inp.value = String(t).trim().slice(0, 64); inp.dispatchEvent(new Event('input')); inp.focus(); } }
+    catch (e) { _toast('Нет доступа к буферу обмена'); }
   }
-
   function handleDeactivateSelf() { return _runModalOp(function () { return releaseDeviceSlot(null); }, 'Устройство отвязано, слот освобождён.', 'ok', 'Не удалось освободить слот.'); }
-  function handleRevokeDevice(deviceId) { return _runModalOp(function () { return releaseDeviceSlot(deviceId); }, 'Устройство отозвано.', 'ok', 'Не удалось отозвать устройство.'); }
-  function handleToggleTokenActive(nextActive) {
-    return _runModalOp(function () { return setTokenActive(nextActive); }, function (r) {
-      return (r && r.ok) ? { text: nextActive ? 'Токен снова активен.' : 'Токен приостановлен.', kind: 'ok' } : { text: 'Доступно только владельцу.', kind: 'error' };
+  function handleRevokeDevice(id) { return _runModalOp(function () { return releaseDeviceSlot(id); }, 'Устройство отозвано.', 'ok', 'Не удалось отозвать устройство.'); }
+  function handleToggleTokenActive(next) {
+    return _runModalOp(function () { return setTokenActive(next); }, function (r) {
+      return (r && r.ok) ? { text: next ? 'Токен снова активен.' : 'Токен приостановлен.', kind: 'ok' } : { text: 'Доступно только владельцу.', kind: 'error' };
     }, 'ok', 'Не удалось обновить статус токена.');
   }
 
   var api = {
-    MAX_DEVICES: MAX_DEVICES, OperationType: OperationType,
-    getSdkContext: _ensureSdk, getAuthSummary: getAuthSummary, handleFirestoreError: _handleFirestoreError,
-    signInWithGoogle: signInWithGoogle, signOutGoogle: signOutGoogle,
-    verifyStoredSession: verifyStoredSession, activateWithToken: activateWithToken,
-    listBoundDevices: listBoundDevices, listTokenDevices: listTokenDevices,
-    listTokenVisits: listTokenVisits, deleteTokenVisit: deleteTokenVisit, clearTokenVisits: clearTokenVisits,
-    releaseDeviceSlot: releaseDeviceSlot, setTokenActive: setTokenActive,
-    listVaultTokens: listVaultTokens, mintVaultTokens: mintVaultTokens,
-    toggleVaultToken: toggleVaultToken, deleteVaultToken: deleteVaultToken,
-    rebindCurrentDeviceToAdminToken: rebindCurrentDeviceToAdminToken,
-    openModal: openModal, handleSignIn: handleSignIn, handleSignOut: handleSignOut,
-    handleSubmit: handleSubmit, handleDeactivateSelf: handleDeactivateSelf,
-    handleRevokeDevice: handleRevokeDevice, handleToggleTokenActive: handleToggleTokenActive,
-    pasteDevTokenInput: pasteDevTokenInput
+    MAX_DEVICES, OperationType, getSdkContext: _ensureSdk, getAuthSummary,
+    handleFirestoreError: _handleFirestoreError, signInWithGoogle, signOutGoogle,
+    verifyStoredSession, activateWithToken, listBoundDevices, listTokenDevices,
+    listTokenVisits, deleteTokenVisit, clearTokenVisits, releaseDeviceSlot, setTokenActive,
+    listVaultTokens, mintVaultTokens, toggleVaultToken, deleteVaultToken,
+    rebindCurrentDeviceToAdminToken, openModal, handleSignIn, handleSignOut,
+    handleSubmit, handleDeactivateSelf, handleRevokeDevice, handleToggleTokenActive,
+    pasteDevTokenInput
   };
 
   if (root) { root.IqraDevTokenClient = api; root.pasteDevTokenInput = pasteDevTokenInput; }

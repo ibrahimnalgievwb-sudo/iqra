@@ -453,7 +453,7 @@
       '<div class="ip-actions-row">' +
         _btn('[["iqraPlusDownloadJuz"]]', _juzBusy ? ('Загрузка ' + _juzProgressPct + '%…') : 'Скачать Джуз', false, false, _juzBusy, 'ip-download-juz-btn', 'download') +
         (_juzBusy ? _btn('[["iqraPlusCancelJuzDownload"]]', 'Остановить', true) : '') +
-        _btn('[["iqraPlusClearAudioCache"]]', 'Очистить кэш', true, false, _cachedAudioCount === 0) +
+        _btn('[["iqraPlusClearAudioCache"]]', 'Очистить кэш', true, false, _juzBusy) +
       '</div>',
       'Аудио сохраняется в память устройства (EveryAyah / Islamic Network).');
   }
@@ -539,53 +539,36 @@
   }
 
   async function _runCloudOp(fn, busyMsg, okMsg, emptyMsg, failMsg) {
-    if (!_requirePro('pro_cloud_sync', 'Облачная синхронизация')) return;
+    if (!_requirePro('pro_cloud_sync', 'Облачная синхронизация') || _syncBusy) return;
     if (typeof IqraCloudSync === 'undefined') return _done('Модуль синхронизации не загружен.', 'error');
-    if (_syncBusy) return;
-    _syncBusy = true;
-    _done(busyMsg, '');
+    _syncBusy = true; _done(busyMsg, '');
     try {
       var res = await IqraCloudSync[fn]();
       if (res && res.ok) {
         _setStatus(res.pulled === false && emptyMsg ? emptyMsg : okMsg, 'ok');
         if (fn === 'syncNow' && typeof showMarkToast === 'function') showMarkToast('Облако синхронизировано');
-      } else {
-        _setStatus((res && res.reason === 'auth_required') ? 'Сначала войдите в Google кнопкой выше.' : failMsg, 'error');
-      }
+      } else _setStatus((res && res.reason === 'auth_required') ? 'Сначала войдите в Google кнопкой выше.' : failMsg, 'error');
     } catch (e) { _setStatus(failMsg, 'error'); }
     finally { _syncBusy = false; }
     _renderModalBody();
   }
-
   function iqraPlusCloudSyncNow() { return _runCloudOp('syncNow', 'Сверка и отправка в облако…', 'Синхронизация завершена без потерь.', '', 'Синхронизация недоступна.'); }
   function iqraPlusCloudPull() { return _runCloudOp('pullAndMerge', 'Загрузка из облака…', 'Облачная копия объединена с локальными данными.', 'В облаке пока нет сохранённой копии.', 'Загрузка не выполнена.'); }
-
-  function _saveAndDone(msg, kind) {
-    if (typeof save === 'function') save();
-    if (msg !== undefined) _done(msg, kind);
-    else _renderModalBody();
-  }
-
+  function _saveAndDone(msg, kind) { if (typeof save === 'function') save(); if (msg !== undefined) _done(msg, kind); else _renderModalBody(); }
+  function _qadaObj(s) { return (!s.qadaTracker || typeof s.qadaTracker !== 'object') ? (s.qadaTracker = { fastsOwed: 0, fastsDone: 0, weeklyPace: 2, updatedAt: 0 }) : s.qadaTracker; }
   function iqraPlusStepQada(field, delta) {
     var s = _st();
     if (!_requirePro('pro_planner', 'Трекер Када') || !s) return;
-    if (!s.qadaTracker || typeof s.qadaTracker !== 'object') s.qadaTracker = { fastsOwed: 0, fastsDone: 0, updatedAt: 0 };
-    var k = field === 'owed' ? 'fastsOwed' : 'fastsDone';
-    s.qadaTracker[k] = Math.max(0, Math.min(5000, (s.qadaTracker[k] || 0) + (parseInt(delta, 10) || 0)));
-    s.qadaTracker.updatedAt = Date.now();
-    _saveAndDone();
+    var qt = _qadaObj(s), k = field === 'owed' ? 'fastsOwed' : 'fastsDone';
+    qt[k] = Math.max(0, Math.min(5000, (qt[k] || 0) + (parseInt(delta, 10) || 0)));
+    qt.updatedAt = Date.now(); _saveAndDone();
   }
-
   function iqraPlusSetQadaPace(pace) {
     var s = _st();
     if (!_requirePro('pro_planner', 'Трекер Када') || !s) return;
-    if (!s.qadaTracker || typeof s.qadaTracker !== 'object') s.qadaTracker = { fastsOwed: 0, fastsDone: 0, weeklyPace: 2, updatedAt: 0 };
-    var p = parseInt(pace, 10);
-    s.qadaTracker.weeklyPace = (p >= 1 && p <= 3) ? p : 2;
-    s.qadaTracker.updatedAt = Date.now();
-    _saveAndDone();
+    var qt = _qadaObj(s), p = parseInt(pace, 10);
+    qt.weeklyPace = (p >= 1 && p <= 3) ? p : 2; qt.updatedAt = Date.now(); _saveAndDone();
   }
-
   function iqraPlusResetQada() {
     var s = _st();
     if (!_requirePro('pro_planner', 'Трекер Када') || !s) return;
@@ -594,14 +577,11 @@
     if (typeof showMarkToast === 'function') showMarkToast('Счётчик Када обнулён', { duration: 5000, actionLabel: 'Отменить', onAction: iqraPlusUndoQadaReset });
     _saveAndDone('Счётчик Када обнулён.', 'ok');
   }
-
   function iqraPlusUndoQadaReset() {
     var s = _st();
     if (!s || !_lastQadaReset) return;
-    s.qadaTracker = _lastQadaReset; _lastQadaReset = null;
-    _saveAndDone('Счётчик Када восстановлен.', 'ok');
+    s.qadaTracker = _lastQadaReset; _lastQadaReset = null; _saveAndDone('Счётчик Када восстановлен.', 'ok');
   }
-
   function iqraPlusSelectCourseLesson(lessonId) {
     if (!_requirePro('pro_academy_basic', 'Академия чтения')) return;
     _activeLessonId = String(lessonId || 'alphabet-28'); _quizFeedback = null; _renderModalBody();
@@ -836,21 +816,26 @@
   }
 
   async function iqraPlusClearAudioCache() {
-    if (typeof caches === 'undefined') return;
-    try { await caches.delete('iqra-audio-v1'); _cachedAudioCount = 0; _done('Офлайн-кэш аудио очищен.', 'ok'); }
-    catch (e) { _done('Не удалось очистить кэш.', 'error'); }
+    if (typeof caches === 'undefined') return _done('Локальный кэш недоступен в этом браузере.', 'error');
+    try {
+      var cnt = await _refreshAudioCacheCount();
+      if (!cnt) return _done('Офлайн-кэш аудио уже пуст.', '');
+      await caches.delete('iqra-audio-v1');
+      _cachedAudioCount = 0;
+      _done('Офлайн-кэш аудио очищен.', 'ok');
+    } catch (e) { _done('Не удалось очистить кэш.', 'error'); }
   }
 
   Object.assign(root, {
-    openIqraPlusModal: openIqraPlusModal, setIqraPlusTab: setIqraPlusTab, iqraPlusSignInGoogle: iqraPlusSignInGoogle,
-    iqraPlusCloudSyncNow: iqraPlusCloudSyncNow, iqraPlusCloudPull: iqraPlusCloudPull, iqraPlusDownloadJuz: iqraPlusDownloadJuz,
-    iqraPlusCancelJuzDownload: iqraPlusCancelJuzDownload, iqraPlusClearAudioCache: iqraPlusClearAudioCache,
-    iqraPlusStepQada: iqraPlusStepQada, iqraPlusSetQadaPace: iqraPlusSetQadaPace, iqraPlusResetQada: iqraPlusResetQada, iqraPlusUndoQadaReset: iqraPlusUndoQadaReset,
-    iqraPlusSelectCourseLesson: iqraPlusSelectCourseLesson, iqraPlusAnswerQuiz: iqraPlusAnswerQuiz, iqraPlusAddDiaryEntry: iqraPlusAddDiaryEntry,
-    iqraPlusDeleteDiaryEntry: iqraPlusDeleteDiaryEntry, iqraPlusUndoDiaryDelete: iqraPlusUndoDiaryDelete, iqraPlusFilterDiary: iqraPlusFilterDiary, iqraPlusExportDiary: iqraPlusExportDiary,
-    iqraPlusSetDiaryPin: iqraPlusSetDiaryPin, iqraPlusUnlockDiaryPin: iqraPlusUnlockDiaryPin, iqraPlusLockDiaryNow: iqraPlusLockDiaryNow, iqraPlusClearDiaryPin: iqraPlusClearDiaryPin,
-    iqraPlusStartMushafExam: iqraPlusStartMushafExam, iqraPlusRevealExamAyah: iqraPlusRevealExamAyah, iqraPlusRateExamAyah: iqraPlusRateExamAyah,
-    iqraPlusVoiceRecordToggle: iqraPlusVoiceRecordToggle, iqraPlusVoicePlayback: iqraPlusVoicePlayback, iqraPlusVoiceQariRef: iqraPlusVoiceQariRef, iqraPlusVoiceClear: iqraPlusVoiceClear,
-    iqraPlusPracticeWeakWord: iqraPlusPracticeWeakWord
+    openIqraPlusModal, setIqraPlusTab, iqraPlusSignInGoogle, iqraPlusCloudSyncNow,
+    iqraPlusCloudPull, iqraPlusDownloadJuz, iqraPlusCancelJuzDownload: iqraPlusCancelJuzDownload, iqraPlusClearAudioCache,
+    iqraPlusStepQada, iqraPlusSetQadaPace: iqraPlusSetQadaPace, iqraPlusResetQada, iqraPlusUndoQadaReset,
+    iqraPlusSelectCourseLesson, iqraPlusAnswerQuiz, iqraPlusAddDiaryEntry, iqraPlusDeleteDiaryEntry,
+    iqraPlusUndoDiaryDelete, iqraPlusFilterDiary, iqraPlusExportDiary, iqraPlusSetDiaryPin,
+    iqraPlusUnlockDiaryPin, iqraPlusLockDiaryNow: iqraPlusLockDiaryNow, iqraPlusClearDiaryPin, iqraPlusStartMushafExam,
+    iqraPlusRevealExamAyah, iqraPlusRateExamAyah,
+    iqraPlusVoiceRecordToggle: iqraPlusVoiceRecordToggle, iqraPlusVoicePlayback: iqraPlusVoicePlayback,
+    iqraPlusVoiceQariRef: iqraPlusVoiceQariRef, iqraPlusVoiceClear: iqraPlusVoiceClear,
+    iqraPlusPracticeWeakWord
   });
 })(typeof window !== 'undefined' ? window : globalThis);

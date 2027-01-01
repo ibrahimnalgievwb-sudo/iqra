@@ -58,7 +58,8 @@
   }
 
   function _isDevAllowed() {
-    return !!(root.IqraDevAccess && typeof root.IqraDevAccess.isDeveloperMode === 'function' && root.IqraDevAccess.isDeveloperMode());
+    return !!((root.IqraDevAccess && typeof root.IqraDevAccess.isDeveloperMode === 'function' && root.IqraDevAccess.isDeveloperMode()) ||
+      (root.__iqraAuthSummary && root.__iqraAuthSummary.isAdmin));
   }
 
   function _safeCssIdent(sel) {
@@ -469,16 +470,9 @@
   }
 
   var api = {
-    STORAGE_KEY: STORAGE_KEY,
-    SACRED_GUARD_SEL: SACRED_GUARD_SEL,
-    QUICK_TARGETS: QUICK_TARGETS,
-    isSacredElement: isSacredElement,
-    loadOverrides: loadOverrides,
-    saveOverrides: saveOverrides,
-    buildOverrideCss: buildOverrideCss,
-    applyOverrides: applyOverrides,
-    openDevCustomizer: openDevCustomizer,
-    closeDevCustomizer: closeDevCustomizer
+    STORAGE_KEY, SACRED_GUARD_SEL, QUICK_TARGETS, isSacredElement,
+    loadOverrides, saveOverrides, buildOverrideCss, applyOverrides,
+    openDevCustomizer, closeDevCustomizer
   };
 
   root.IqraDevCustomizer = api;

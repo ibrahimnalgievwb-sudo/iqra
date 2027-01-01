@@ -663,7 +663,7 @@ function _buildTextErrorReportPayload() {
   var issueType = (kindEl && kindEl.value) ? String(kindEl.value).trim() : 'Неточность текста';
   var comment = (commentEl && commentEl.value) ? String(commentEl.value).trim().slice(0, 600) : '';
   var ref = (ctx.surah && ctx.ayah) ? (ctx.surah + ':' + ctx.ayah) : 'Общий раздел';
-  var ver = (typeof window !== 'undefined' && window.IQRA_VERSION) ? String(window.IQRA_VERSION) : 'v543';
+  var ver = (typeof window !== 'undefined' && window.IQRA_VERSION) ? String(window.IQRA_VERSION) : 'v551';
   var lines = [
     'Отчёт об ошибке текста · Iqra | Читай (' + ver + ')',
     'Раздел: ' + (ctx.kind === 'tafsir' ? 'Тафсир Ибн Касира' : 'Текст приложения'),

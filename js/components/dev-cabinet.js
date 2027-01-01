@@ -186,7 +186,7 @@
         '<progress class="dt-slot-track' + slotCls + '" value="' + pct + '" max="100"></progress>' +
         '<div class="ip-actions-row">' +
           _btn(JSON.stringify([[isInsp ? 'devCabinetCloseInspect' : 'devCabinetInspectToken', t.tokenHash]]), isInsp ? 'Скрыть визиты' : 'Визиты и устройства', 'secondary btn-inline') +
-          _btn(JSON.stringify([['devCabinetBindThisDevice', t.tokenHash]]), 'На это устройство', 'secondary btn-inline', _busy || !t.active) +
+          _btn(JSON.stringify([['devCabinetBindThisDevice', t.tokenHash]]), 'На это устройство', 'secondary btn-inline', _busy) +
           _btn(JSON.stringify([['devCabinetToggleActive', t.tokenHash, !t.active]]), t.active ? 'Пауза' : 'Включить', 'secondary btn-inline', _busy) +
           (isDel ? _btn(JSON.stringify([['devCabinetDeleteConfirm', t.tokenHash]]), 'Удалить навсегда', 'dc-btn-danger btn-inline', _busy) + _btn('[["devCabinetDeleteCancel"]]', 'Отмена', 'secondary btn-inline')
             : _btn(JSON.stringify([['devCabinetDeleteAsk', t.tokenHash]]), 'Удалить', 'secondary btn-inline', _busy)) +
@@ -255,15 +255,17 @@
         _btn('[["closeModal"],["openUiKit"]]', 'UI Kit', 'secondary', false, 'library') +
         _btn('[["openSourcesTransparencyModal"]]', 'Паспорт источников', 'secondary', false, 'shield') +
       '</div>', 'Все правки интерфейса изолированы от священных текстов Корана, хадисов и дуа.') +
-      _card('Политика доступа и флаги', '<div class="ip-list">' +
-        _row('Бесплатное ядро (навсегда)', _esc(core), _badge('FREE', 'is-pass')) +
-        _row('Модули «Икра+»', _esc(paid), _badge('PRO', 'is-warn')) +
-        _row('Время намаза и Кибла', 'DRAFT_FLAGS.prayerTimes = false · qibla = false', _badge('OFF')) + '</div>') +
-      _card('План реализации «Икра» и «Икра+»', '<div class="ip-list">' +
-        _row('Ядро Икра (v499–v543)', '114 сур, офлайн-таджвид (CSS.highlights), 604 стр. мусхаф, тафсиры, хадисы, дуа, тасбих, 4 темы, авто-возврат к аяту', _badge('Готово', 'is-pass')) +
-        _row('Икра+ база (v540–v545)', 'Облако Firestore, Хифз+ (SM-2 и экзамен), Посты/Када, Академия (28 букв), Дневник с PIN, Офлайн-джузы', _badge('Готово', 'is-pass')) +
-        _row('Управление и защита (v546–v548)', 'Однократный вход, кабинет с поиском/фильтрами, 8 закрытых функций Икра+, отмена удаления, без дублирования «Что нового»', _badge('Готово', 'is-pass')) +
-        _row('Следующий этап (по решению владельца)', 'Платёжный шлюз, авто-бэкапы облака по расписанию, фикх-аудит времени намаза и киблы', _badge('В плане', 'is-warn')) + '</div>');
+      _card('Политика доступа и флаги', '<div class="ip-list">' + [
+        ['Бесплатное ядро (навсегда)', _esc(core), 'FREE', 'is-pass'],
+        ['Модули «Икра+»', _esc(paid), 'PRO', 'is-warn'],
+        ['Время намаза и Кибла', 'DRAFT_FLAGS.prayerTimes = false · qibla = false', 'OFF', '']
+      ].map(function (r) { return _row(r[0], r[1], _badge(r[2], r[3])); }).join('') + '</div>') +
+      _card('План реализации «Икра» и «Икра+»', '<div class="ip-list">' + [
+        ['Ядро Икра (v499–v543)', '114 сур, офлайн-таджвид (CSS.highlights), 604 стр. мусхаф, тафсиры, хадисы, дуа, тасбих, 4 темы, авто-возврат к аяту', 'Готово', 'is-pass'],
+        ['Икра+ база (v540–v545)', 'Облако Firestore, Хифз+ (SM-2 и экзамен), Посты/Када, Академия (28 букв), Дневник с PIN, Офлайн-джузы', 'Готово', 'is-pass'],
+        ['Управление и защита (v546–v548)', 'Однократный вход, кабинет с поиском/фильтрами, 8 закрытых функций Икра+, отмена удаления, без наложений модалок (v551)', 'Готово', 'is-pass'],
+        ['Следующий этап (по решению владельца)', 'Платёжный шлюз, авто-бэкапы облака по расписанию, фикх-аудит времени намаза и киблы', 'В плане', 'is-warn']
+      ].map(function (r) { return _row(r[0], r[1], _badge(r[2], r[3])); }).join('') + '</div>');
   }
 
   function _renderHtml() {
@@ -273,18 +275,21 @@
     }).join('');
 
     var body = '';
-    if (_loading && !a.signedIn) {
+    if (_loading && !a.signedIn && !st.devAccess) {
       body = '<div class="ip-card"><div class="dc-loading-hint">Подключение кабинета разработчика…</div></div>';
-    } else if (!a.signedIn || !a.isAdmin) {
+    } else if (!a.isAdmin && !st.devAccess) {
       body = _card('Требуется вход владельца',
         '<div class="ip-actions-row">' + _btn('[["closeModal"],["openDevAccessModal"]]', 'Войти через Google', '', false, 'user') + '</div>',
-        'Кабинет разработчика и хранилище токенов доступны только подтверждённому аккаунту владельца.');
+        'Кабинет разработчика и хранилище токенов доступны подтверждённому аккаунту владельца или по dev-токену.');
     } else {
-      var content = _tab === 'tokens' ? _renderTokens() : (_tab === 'devices' ? _renderDevices() : (_tab === 'system' ? _renderSystem() : _renderOverview()));
-      body = '<div class="ip-profile-bar"><div class="ip-profile-left"><div class="auth-avatar" aria-hidden="true">' + _esc(a.initials || 'А') + '</div>' +
-        '<div class="ip-profile-meta"><div class="ip-profile-top"><span class="ip-profile-name">' + _esc(a.displayName || 'Владелец проекта') + '</span>' +
-        '<span class="ip-tier-tag is-active">Администратор</span></div>' +
-        '<div class="ip-profile-sub">' + _esc(a.email) + ' · ' + _esc(_ver()) + '</div></div></div>' +
+      var content = (_tab === 'tokens' && !a.isAdmin)
+        ? _card('Требуется вход владельца', '<div class="ip-actions-row">' + _btn('[["closeModal"],["openDevAccessModal"]]', 'Войти через Google', '', false, 'user') + '</div>', 'Хранилище токенов доступно только подтверждённому аккаунту владельца.')
+        : (_tab === 'tokens' ? _renderTokens() : (_tab === 'devices' ? _renderDevices() : (_tab === 'system' ? _renderSystem() : _renderOverview())));
+      var roleLbl = a.isAdmin ? 'Администратор' : 'Разработчик';
+      body = '<div class="ip-profile-bar"><div class="ip-profile-left"><div class="auth-avatar" aria-hidden="true">' + _esc(a.initials || 'Р') + '</div>' +
+        '<div class="ip-profile-meta"><div class="ip-profile-top"><span class="ip-profile-name">' + _esc(a.displayName || (a.isAdmin ? 'Владелец проекта' : 'Режим разработчика')) + '</span>' +
+        '<span class="ip-tier-tag is-active">' + roleLbl + '</span></div>' +
+        '<div class="ip-profile-sub">' + _esc((a.email ? (a.email + ' · ') : '') + _ver()) + '</div></div></div>' +
         '<div class="ip-profile-cta">' + _btn('[["closeModal"],["openIqraPlusModal"]]', 'Икра+', 'secondary btn-inline') + '</div></div>' +
         '<div class="ip-tabs" role="tablist" aria-label="Разделы кабинета разработчика">' + tabsHtml + '</div>' +
         _renderStatus() +
@@ -433,6 +438,12 @@
   }
 
   function devCabinetBindThisDevice(hash) {
+    var tok = _findToken(hash);
+    if (tok && !tok.active) {
+      _setMsg('Токен на паузе. Сначала нажмите «Включить».', 'error');
+      _rerender(true);
+      return;
+    }
     return _runOp(async function () {
       var res = await _client().rebindCurrentDeviceToAdminToken(hash);
       if (!res || !res.ok) throw new Error((res && res.reason) || 'bind_failed');
@@ -496,29 +507,12 @@
   }
 
   var api = {
-    openDevCabinet: openDevCabinet,
-    setDevCabinetTab: setDevCabinetTab,
-    devCabinetRefreshTokens: devCabinetRefreshTokens,
-    devCabinetSeedTen: devCabinetSeedTen,
-    devCabinetToggleMintForm: devCabinetToggleMintForm,
-    devCabinetMintSubmit: devCabinetMintSubmit,
-    devCabinetToggleReveal: devCabinetToggleReveal,
-    devCabinetCopyToken: devCabinetCopyToken,
-    devCabinetShareToken: devCabinetShareToken,
-    devCabinetToggleActive: devCabinetToggleActive,
-    devCabinetDeleteAsk: devCabinetDeleteAsk,
-    devCabinetDeleteCancel: devCabinetDeleteCancel,
-    devCabinetDeleteConfirm: devCabinetDeleteConfirm,
-    devCabinetBindThisDevice: devCabinetBindThisDevice,
-    devCabinetInspectToken: devCabinetInspectToken,
-    devCabinetCloseInspect: devCabinetCloseInspect,
-    devCabinetRevokeDevice: devCabinetRevokeDevice,
-    devCabinetDeleteVisit: devCabinetDeleteVisit,
-    devCabinetClearVisits: devCabinetClearVisits,
-    devCabinetVerifyNow: devCabinetVerifyNow,
-    devCabinetFilterTokens: devCabinetFilterTokens
+    openDevCabinet, setDevCabinetTab, devCabinetRefreshTokens, devCabinetSeedTen,
+    devCabinetToggleMintForm, devCabinetMintSubmit, devCabinetToggleReveal, devCabinetCopyToken,
+    devCabinetShareToken, devCabinetToggleActive, devCabinetDeleteAsk, devCabinetDeleteCancel,
+    devCabinetDeleteConfirm, devCabinetBindThisDevice, devCabinetInspectToken, devCabinetCloseInspect,
+    devCabinetRevokeDevice, devCabinetDeleteVisit, devCabinetClearVisits, devCabinetVerifyNow, devCabinetFilterTokens
   };
-
   Object.assign(root, api);
   if (root) root.IqraDevCabinet = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
