@@ -1870,35 +1870,20 @@ function openDevAccessModal() {
 }
 window.openDevAccessModal = openDevAccessModal;
 
-function signInDevAccessGoogle() {
-  _ensureDevTokenClient().then(function (c) { c.handleSignIn(); }).catch(function () {});
-}
-window.signInDevAccessGoogle = signInDevAccessGoogle;
-
-function signOutDevAccessGoogle() {
-  _ensureDevTokenClient().then(function (c) { c.handleSignOut(); }).catch(function () {});
-}
-window.signOutDevAccessGoogle = signOutDevAccessGoogle;
-
-function submitDevTokenForm() {
-  _ensureDevTokenClient().then(function (c) { c.handleSubmit(); }).catch(function () {});
-}
-window.submitDevTokenForm = submitDevTokenForm;
-
-function deactivateDevDevice() {
-  _ensureDevTokenClient().then(function (c) { c.handleDeactivateSelf(); }).catch(function () {});
-}
-window.deactivateDevDevice = deactivateDevDevice;
-
-function revokeDevDeviceSlot(deviceId) {
-  _ensureDevTokenClient().then(function (c) { c.handleRevokeDevice(deviceId); }).catch(function () {});
-}
-window.revokeDevDeviceSlot = revokeDevDeviceSlot;
-
-function toggleDevTokenActive(nextActive) {
-  _ensureDevTokenClient().then(function (c) { c.handleToggleTokenActive(!!nextActive); }).catch(function () {});
-}
-window.toggleDevTokenActive = toggleDevTokenActive;
+[
+  ['signInDevAccessGoogle', 'handleSignIn'],
+  ['signOutDevAccessGoogle', 'handleSignOut'],
+  ['submitDevTokenForm', 'handleSubmit'],
+  ['deactivateDevDevice', 'handleDeactivateSelf'],
+  ['revokeDevDeviceSlot', 'handleRevokeDevice'],
+  ['toggleDevTokenActive', 'handleToggleTokenActive']
+].forEach(function (pair) {
+  window[pair[0]] = function (arg) {
+    _ensureDevTokenClient().then(function (c) {
+      c[pair[1]](pair[0] === 'toggleDevTokenActive' ? !!arg : arg);
+    }).catch(function () {});
+  };
+});
 
 function toggleDevTokenVisibility() {
   var inp = document.getElementById('dt-token-input');
@@ -1944,239 +1929,52 @@ function unlockDebugModeTap() {
   }
 }
 window.unlockDebugModeTap = unlockDebugModeTap;
-function showDebugResult(text) {
-  var ov = document.getElementById('debug-overlay');
-  if (!ov) {
-    ov = document.createElement('div');
-    ov.id = 'debug-overlay';
-    ov.setAttribute('role', 'dialog');
-    ov.setAttribute('aria-label', 'Диагностика таджвида');
-    var pre = document.createElement('pre');
-    pre.id = 'debug-output';
-    ov.appendChild(pre);
-    var actions = document.createElement('div');
-    actions.id = 'debug-actions';
-    actions.innerHTML = '<button class="btn secondary" data-click=\'[["copyDebugOutput"]]\'>Скопировать</button>' +
-      '<button class="btn" data-click=\'[["runTajweedDiagnostics"]]\'>Запустить</button>' +
-      '<button class="btn secondary" data-click=\'[["@removeClass","debug-overlay","active"]]\'>Закрыть</button>';
-    ov.appendChild(actions);
-    document.body.appendChild(ov);
+function _ensureDiagnosticsLoaded() {
+  if (typeof window !== 'undefined' && window.IqraDiagnostics && typeof window.IqraDiagnostics.openTestingInspector === 'function') {
+    return Promise.resolve(window.IqraDiagnostics);
   }
-  var out = document.getElementById('debug-output');
-  if (out) out.textContent = text;
-  ov.classList.add('active');
+  if (_diagLoadPromise) return _diagLoadPromise;
+  _diagLoadPromise = _loadOptionalScript('./js/components/diagnostics.js')
+    .then(function () {
+      _diagLoadPromise = null;
+      return (typeof window !== 'undefined' && window.IqraDiagnostics) ? window.IqraDiagnostics : null;
+    })
+    .catch(function (err) {
+      _diagLoadPromise = null;
+      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить модуль диагностики', 3000);
+      if (typeof console !== 'undefined' && console.warn) console.warn('[Diag]', err && err.message);
+      return null;
+    });
+  return _diagLoadPromise;
 }
-function copyDebugOutput() {
-  var out = document.getElementById('debug-output');
-  if (out) copyToClipboard(out.textContent || '');
-}
-async function runTajweedDiagnostics() {
-  showDebugResult('Идёт проверка...\n\nЗапрос к API. Подождите 5–10 секунд.');
-  var out = [];
-  out.push('=== TAJWEED DIAGNOSTICS ===');
-  out.push('Time: ' + new Date().toISOString());
-  out.push('UA: ' + navigator.userAgent);
-  out.push('standalone: ' + window.matchMedia('(display-mode: standalone)').matches);
-  out.push('SW controller: ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'yes' : 'no'));
-  out.push('');
-
-  var url = 'https://api.alquran.cloud/v1/surah/112/quran-tajweed';
-  out.push('--- 1. FETCH ---');
-  out.push('URL: ' + url);
-  var t0 = performance.now();
-  var text = '';
-  try {
-    var res = await fetch(url, { cache: 'no-store' });
-    var t1 = performance.now();
-    out.push('HTTP status: ' + res.status + ' (' + Math.round(t1 - t0) + ' ms)');
-    if (!res.ok) {
-      out.push('ERROR: non-OK response');
-      showDebugResult(out.join('\n'));
-      return;
-    }
-    var json = await res.json();
-    var ayahs = json && json.data && json.data.ayahs;
-    if (!ayahs || !ayahs.length) {
-      out.push('ERROR: no ayahs in response');
-      out.push('Raw (first 300): ' + JSON.stringify(json).slice(0, 300));
-      showDebugResult(out.join('\n'));
-      return;
-    }
-    text = ayahs[0].text || '';
-    out.push('Ayahs received: ' + ayahs.length);
-    out.push('First ayah length: ' + text.length);
-    out.push('First ayah raw (first 300 chars):');
-    out.push(text.slice(0, 300));
-    out.push('');
-  } catch(e) {
-    out.push('FETCH ERROR: ' + (e && e.message ? e.message : String(e)));
-    showDebugResult(out.join('\n'));
-    return;
-  }
-
-  out.push('--- 2. PARSER ---');
-  out.push('Contains [code[ pattern: ' + /\[([a-zA-Z])(?::\d+)?\[/.test(text));
-  out.push('Contains <tajweed pattern: ' + /<tajweed/i.test(text));
-  var result;
-  try {
-    result = renderTajweedHtml(text);
-  } catch(e) {
-    out.push('PARSER ERROR: ' + (e && e.message ? e.message : String(e)));
-    showDebugResult(out.join('\n'));
-    return;
-  }
-  out.push('Parsed HTML length: ' + result.text.length);
-  out.push('Parsed HTML (first 300 chars):');
-  out.push(result.text.slice(0, 300));
-  out.push('Rules HTML present: ' + (result.rules ? 'yes' : 'no'));
-  out.push('');
-
-  out.push('--- 3. DOM/CSS ---');
-  var testDiv = document.createElement('div');
-  testDiv.className = 'read-ayah-ar ar-font';
-  testDiv.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;';
-  testDiv.innerHTML = result.text;
-  document.body.appendChild(testDiv);
-  try {
-    var parentCs = getComputedStyle(testDiv);
-    out.push('Parent color: ' + parentCs.color);
-    out.push('Parent -webkit-text-fill-color: ' + (parentCs.webkitTextFillColor || 'n/a'));
-    out.push('Parent -webkit-background-clip: ' + (parentCs.webkitBackgroundClip || 'n/a'));
-    out.push('Parent background-image: ' + (parentCs.backgroundImage || 'none').slice(0, 80));
-    var spans = testDiv.querySelectorAll('span[class^="tajweed-"]');
-    out.push('Tajweed spans found: ' + spans.length);
-    if (spans.length) {
-      var s = spans[0];
-      var cs = getComputedStyle(s);
-      out.push('First span class: ' + s.className);
-      out.push('First span color: ' + cs.color);
-      out.push('First span -webkit-text-fill-color: ' + (cs.webkitTextFillColor || 'n/a'));
-    } else {
-      out.push('!! NO span[class^="tajweed-"] — парсер не создал теги');
-    }
-  } catch(e) {
-    out.push('DOM ERROR: ' + (e && e.message ? e.message : String(e)));
-  } finally {
-    testDiv.remove();
-  }
-  out.push('');
-  out.push('=== END ===');
-  showDebugResult(out.join('\n'));
-}
-
-function runPwaDiagnostics() {
-  var geo = (typeof IqraPlatform !== 'undefined' && typeof IqraPlatform.applyViewportGeometry === 'function')
-    ? IqraPlatform.applyViewportGeometry()
-    : { mode: 'unknown', envTop: 0, systemGap: 0, safeTop: '0px', resolvedSafeTopPx: 0, isStandalone: _isStandaloneInstalled(), insets: { top: 0, right: 0, bottom: 0, left: 0 } };
-  var vv = window.visualViewport ? {
-    width: Math.round(window.visualViewport.width),
-    height: Math.round(window.visualViewport.height),
-    offsetTop: Math.round(window.visualViewport.offsetTop || 0),
-    scale: window.visualViewport.scale || 1
-  } : null;
-  var metaTc = document.querySelector('meta[name="theme-color"]');
-  var activeHeader = document.querySelector('#read-mode.active > .fs-header, .screen.active > .header');
-  var bodyRect = document.body ? document.body.getBoundingClientRect() : null;
-  var headerRect = activeHeader ? activeHeader.getBoundingClientRect() : null;
-  var headerCs = activeHeader ? getComputedStyle(activeHeader) : null;
-  var htmlCs = getComputedStyle(document.documentElement);
-  var bodyCs = document.body ? getComputedStyle(document.body) : null;
-  var displayMode = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-    ? 'standalone'
-    : ((window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ? 'fullscreen' : 'browser');
-  var persistStatus = (typeof IqraIdbMirror !== 'undefined' && typeof IqraIdbMirror.getPersistStatus === 'function')
-    ? IqraIdbMirror.getPersistStatus()
-    : 'n/a';
-  var hasCorrupted = false;
-  try { hasCorrupted = !!_appSafeStoreGet('iqra_corrupted_backup'); } catch (e) {}
-
-  var lines = [
-    '=== IQRA PWA DIAGNOSTICS ===',
-    'Time: ' + new Date().toISOString(),
-    'Version: ' + (window.IQRA_VERSION || 'unknown') + ' (hash: ' + (window.IQRA_BUILD_HASH || 'n/a') + ')',
-    'SchemaVersion: ' + (typeof state !== 'undefined' && state ? state.schemaVersion : 'n/a'),
-    'Platform: ' + _detectInstallPlatform() + ' | display-mode: ' + displayMode + ' | navigator.standalone: ' + !!(navigator && navigator.standalone === true),
-    'Geometry: data-geometry=' + geo.mode + ' | --safe-top=' + geo.safeTop + ' (' + geo.resolvedSafeTopPx + 'px) | systemGap=' + geo.systemGap + 'px',
-    'env(safe-area-inset): T=' + Math.round(geo.insets.top) + ' R=' + Math.round(geo.insets.right) + ' B=' + Math.round(geo.insets.bottom) + ' L=' + Math.round(geo.insets.left),
-    'Window inner: ' + window.innerWidth + 'x' + window.innerHeight + ' | Screen: ' + screen.width + 'x' + screen.height,
-    'visualViewport: ' + (vv ? (vv.width + 'x' + vv.height + ' offsetTop=' + vv.offsetTop + ' scale=' + vv.scale) : 'n/a'),
-    'Theme: data-theme=' + (document.documentElement.getAttribute('data-theme') || 'none') + ' | theme-color=' + (metaTc ? metaTc.getAttribute('content') : 'none'),
-    'Computed BG: html=' + htmlCs.backgroundColor + ' | body=' + (bodyCs ? bodyCs.backgroundColor : 'n/a'),
-    'Body rect: ' + (bodyRect ? ('top=' + Math.round(bodyRect.top) + ' h=' + Math.round(bodyRect.height)) : 'n/a'),
-    'Active Header: ' + (headerRect ? ('top=' + Math.round(headerRect.top) + ' h=' + Math.round(headerRect.height) + ' padTop=' + headerCs.paddingTop + ' bg=' + headerCs.backgroundColor + ' blur=' + (headerCs.backdropFilter || headerCs.webkitBackdropFilter || 'none')) : 'none'),
-    'SW controller: ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'yes' : 'no'),
-    'Storage persist: ' + persistStatus + ' | Corrupted backup: ' + (hasCorrupted ? 'present' : 'none'),
-    '=== END ==='
-  ];
-  showDebugResult(lines.join('\n'));
-  return lines.join('\n');
-}
-window.runPwaDiagnostics = runPwaDiagnostics;
-
-async function testScreenTajweed(kind) {
-  try { closeRead(); } catch(e) {}
-  try { closeMemorize(); } catch(e) {}
-  var ov = document.getElementById('debug-overlay');
-  if (ov) ov.classList.add('active');
-
-  var id = 'q112';
-  var item = getQuranById(id);
-  if (!item) { showDebugResult('ERROR: q112 не найден'); return; }
-
-  if (kind === 'read') openRead(id);
-  else openQuran(id);
-
-  for (var i = 1; i <= 60; i++) {
-    await new Promise(function(r){ setTimeout(r, 1000); });
-    var pre = document.getElementById('debug-output');
-    if (pre) {
-      pre.textContent = '=== SCREEN TEST: ' + kind + ' ===\n\n' +
-        'Открыт экран ' + (kind === 'read' ? 'openRead' : 'openQuran') + ' для ' + item.title + '.\n' +
-        'Прошло ' + i + ' сек из 60. Ждём загрузки таджвида (API медленный).\n\n' +
-        'Не закрывайте приложение.';
-    }
-    if (ov) ov.classList.add('active');
-  }
-
-  var container = kind === 'read' ? document.getElementById('read-body') : document.getElementById('quran-detail-content');
-  var out = [];
-  out.push('=== SCREEN TEST: ' + kind + ' ===');
-  out.push('Time: ' + new Date().toISOString());
-  out.push('');
-  if (!container) { out.push('ERROR: container not found'); showDebugResult(out.join('\n')); return; }
-
-  var arEls = container.querySelectorAll('.read-ayah-ar');
-  out.push('read-ayah-ar elements: ' + arEls.length);
-
-  var totalSpans = 0;
-  var withSpans = 0;
-  var firstSpanColor = '';
-  arEls.forEach(function(el) {
-    var spans = el.querySelectorAll('span[class^="tajweed-"]');
-    totalSpans += spans.length;
-    if (spans.length) {
-      withSpans++;
-      if (!firstSpanColor && spans[0]) firstSpanColor = getComputedStyle(spans[0]).color;
-    }
+function _callDiag(fnName) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return _ensureDiagnosticsLoaded().then(function (api) {
+    if (api && typeof api[fnName] === 'function') return api[fnName].apply(api, args);
+    return false;
   });
-  out.push('Total tajweed spans: ' + totalSpans);
-  out.push('Ayahs with spans: ' + withSpans + ' / ' + arEls.length);
-  out.push('First span color: ' + (firstSpanColor || 'n/a'));
-
-  if (arEls[0]) {
-    var el0 = arEls[0];
-    var cs0 = getComputedStyle(el0);
-    out.push('');
-    out.push('First ayah-ar:');
-    out.push('  textLength: ' + (el0.textContent || '').length);
-    out.push('  innerHTML (first 200): ' + el0.innerHTML.slice(0, 200));
-    out.push('  color: ' + cs0.color);
-    out.push('  -webkit-text-fill-color: ' + (cs0.webkitTextFillColor || 'n/a'));
-  }
-  out.push('');
-  out.push('=== END ===');
-  showDebugResult(out.join('\n'));
 }
+function runPwaDiagnostics() { return _callDiag('runPwaDiagnostics'); }
+window.runPwaDiagnostics = runPwaDiagnostics;
+function clearDiagErrors() {
+  if (typeof window !== 'undefined' && typeof window.__iqraClearDiagErrors === 'function') window.__iqraClearDiagErrors();
+  return _callDiag('refreshActiveView');
+}
+window.clearDiagErrors = clearDiagErrors;
+[
+  ['openTestingInspector', 'openTestingInspector'],
+  ['testCurrentScreenDiag', 'testCurrentScreen'],
+  ['shareDiagReport', 'shareReport'],
+  ['downloadDiagReport', 'downloadReport'],
+  ['copyDiagReport', 'copyReport'],
+  ['runTajweedDiagnostics', 'runTajweedDiagnostics'],
+  ['testScreenTajweed', 'testScreenTajweed']
+].forEach(function (pair) {
+  window[pair[0]] = function () {
+    return _callDiag.apply(null, [pair[1]].concat(Array.prototype.slice.call(arguments)));
+  };
+});
+window.copyDebugOutput = function () { return _callDiag('copyReport', 'txt'); };
 
 /* ---------- INIT / BOOT ---------- */
 function initApp() {
@@ -2493,10 +2291,11 @@ function _lazyAdvCall(fnName) {
   }
 });
 
-/* ---------- DIAGNOSTICS RING BUFFER & LAZY LOADER (v518) ---------- */
+/* ---------- DIAGNOSTICS RING BUFFER & LAZY LOADER (v545) ---------- */
 (function _initDiagErrorBuffer() {
   if (typeof window === 'undefined') return;
   if (!Array.isArray(window.__iqraDiagErrors)) window.__iqraDiagErrors = [];
+  var _capturing = false;
   function scrub(val) {
     return String(val == null ? '' : val)
       .replace(/gh[pousr]_[A-Za-z0-9_]{12,}/g, '[REDACTED_TOKEN]')
@@ -2504,48 +2303,89 @@ function _lazyAdvCall(fnName) {
       .replace(/Bearer\s+[A-Za-z0-9._\-]{10,}/gi, 'Bearer [REDACTED]')
       .replace(/(token|key|secret|password)=([^&\s]+)/gi, '$1=[REDACTED]')
       .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[REDACTED_EMAIL]')
-      .slice(0, 240);
+      .slice(0, 280);
+  }
+  function syncBadge() {
+    try {
+      var badge = document.getElementById('debug-fab-badge');
+      var fab = document.getElementById('debug-fab');
+      var n = Array.isArray(window.__iqraDiagErrors) ? window.__iqraDiagErrors.length : 0;
+      if (badge) {
+        badge.textContent = n > 99 ? '99+' : String(n);
+        badge.hidden = n === 0;
+      }
+      if (fab) fab.classList.toggle('has-errors', n > 0);
+    } catch (e) {}
   }
   function push(kind, msg, src) {
-    window.__iqraDiagErrors.push({
-      t: new Date().toISOString(),
-      kind: kind,
-      msg: scrub(msg),
-      src: scrub(src || '')
-    });
-    if (window.__iqraDiagErrors.length > 20) window.__iqraDiagErrors.shift();
+    if (_capturing) return;
+    _capturing = true;
+    try {
+      var sMsg = scrub(msg);
+      var sSrc = scrub(src || '');
+      if (!sMsg) return;
+      var list = window.__iqraDiagErrors;
+      var last = list.length ? list[list.length - 1] : null;
+      if (last && last.msg === sMsg && last.kind === kind) {
+        last.count = (last.count || 1) + 1;
+        last.t = new Date().toISOString();
+      } else {
+        list.push({ t: new Date().toISOString(), kind: kind, msg: sMsg, src: sSrc, count: 1 });
+        if (list.length > 30) list.shift();
+      }
+      syncBadge();
+    } finally {
+      _capturing = false;
+    }
   }
   window.__iqraDiagScrub = scrub;
+  window.__iqraPushDiagError = push;
+  window.__iqraSyncDebugFabBadge = syncBadge;
+  window.__iqraClearDiagErrors = function () {
+    window.__iqraDiagErrors = [];
+    syncBadge();
+  };
   window.addEventListener('error', function (ev) {
+    if (ev && ev.target && ev.target !== window && ev.target.tagName) {
+      var tag = String(ev.target.tagName).toLowerCase();
+      var resUrl = ev.target.src || ev.target.href || '';
+      if (resUrl && resUrl.indexOf('favicon') === -1) {
+        push('resource', 'Ошибка загрузки <' + tag + '>', resUrl);
+      }
+      return;
+    }
     push('error', (ev && ev.message) || 'Unknown error', ev && ev.filename ? (ev.filename + ':' + (ev.lineno || 0)) : '');
-  });
+  }, true);
   window.addEventListener('unhandledrejection', function (ev) {
     var r = ev && ev.reason;
     push('rejection', (r && r.message) ? r.message : String(r || 'Unhandled rejection'), '');
   });
+  if (typeof console !== 'undefined' && typeof console.error === 'function') {
+    var _origErr = console.error.bind(console);
+    console.error = function () {
+      try {
+        var parts = Array.prototype.slice.call(arguments).map(function (a) {
+          return (a instanceof Error) ? a.message : (typeof a === 'object' ? JSON.stringify(a) : String(a));
+        });
+        var txt = parts.join(' ').trim();
+        if (txt && txt.indexOf('[HMR]') === -1) push('console', txt, '');
+      } catch (e) {}
+      return _origErr.apply(console, arguments);
+    };
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncBadge);
+  } else {
+    syncBadge();
+  }
 })();
 
 var _diagLoadPromise = null;
 function openAppDiagnostics() {
-  if (typeof window !== 'undefined' && typeof window.__iqraOpenDiagnosticsImpl === 'function') {
-    return window.__iqraOpenDiagnosticsImpl();
-  }
-  if (_diagLoadPromise) return _diagLoadPromise;
-  _diagLoadPromise = _loadOptionalScript('./js/components/diagnostics.js')
-    .then(function () {
-      _diagLoadPromise = null;
-      if (typeof window.__iqraOpenDiagnosticsImpl === 'function') {
-        return window.__iqraOpenDiagnosticsImpl();
-      }
-      return false;
-    })
-    .catch(function (err) {
-      _diagLoadPromise = null;
-      if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить модуль диагностики', 3000);
-      if (typeof console !== 'undefined' && console.warn) console.warn('[Diag]', err && err.message);
-      return false;
-    });
-  return _diagLoadPromise;
+  return _ensureDiagnosticsLoaded().then(function (api) {
+    if (api && typeof api.openDiagnosticsModal === 'function') return api.openDiagnosticsModal();
+    return false;
+  });
 }
 window.openAppDiagnostics = openAppDiagnostics;
 

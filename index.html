@@ -39,7 +39,7 @@
 
 <script>
   window.IQRA_VERSION = 'v543';
-  window.IQRA_BUILD_HASH = '2999490ca4f3';
+  window.IQRA_BUILD_HASH = '05ca532fb182';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -240,6 +240,9 @@
   <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
   <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
   <symbol id="i-vibrate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 8v8"/><path d="M21 8v8"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
 </svg>
 
 <div class="screen active" id="screen-dashboard">
@@ -1006,10 +1009,10 @@
           </div>
           <div class="setting-row" id="settings-dev-access-row">
             <div>
-              <div class="lbl">Доступ разработчика и Pro</div>
-              <div class="sub">Вход по защищённому токену (лимит до 10 устройств)</div>
+              <div class="lbl">Аккаунт Google, токен и устройства</div>
+              <div class="sub">Авторизация, привязка до 10 устройств и доступ «Икра+»</div>
             </div>
-            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-dev-access-btn" data-click='[["openDevAccessModal"]]'>Токен</button>
+            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-dev-access-btn" data-click='[["openDevAccessModal"]]'>Войти / Токен</button>
           </div>
           <div class="setting-row" id="settings-customizer-row" hidden>
             <div>
@@ -1188,16 +1191,19 @@
   <button class="ib-later" data-click='[["dismissInstall"]]'>Позже</button>
 </div>
 
-<button id="debug-fab" data-click='[["runTajweedDiagnostics"]]' aria-label="Диагностика таджвида"><svg class="ico ico-sm"><use href="#i-search"/></svg></button>
-<div id="debug-overlay" role="dialog" aria-label="Диагностика таджвида">
-  <pre id="debug-output">Нажмите «Запустить» для проверки.</pre>
-  <div id="debug-actions" style="flex-wrap:wrap;">
-    <button class="btn secondary" data-click='[["copyDebugOutput"]]'>Скопировать</button>
-    <button class="btn" data-click='[["runPwaDiagnostics"]]'>Геометрия / PWA</button>
-    <button class="btn secondary" data-click='[["runTajweedDiagnostics"]]'>API-тест</button>
-    <button class="btn secondary" data-click='[["testScreenTajweed","read"]]'>Тест openRead (112)</button>
-    <button class="btn secondary" data-click='[["testScreenTajweed","quran"]]'>Тест openQuran (112)</button>
-    <button class="btn secondary" data-click='[["@removeClass","debug-overlay","active"]]'>Закрыть</button>
+<button type="button" id="debug-fab" data-click='[["openTestingInspector"]]' aria-label="Инспектор тестирования и ошибок"><svg class="ico ico-sm"><use href="#i-alert"/></svg><span id="debug-fab-badge" class="debug-fab-badge" hidden>0</span></button>
+<div id="debug-overlay" role="dialog" aria-modal="true" aria-label="Инспектор тестирования и ошибок">
+  <div id="debug-inspector-shell" class="dbg-shell">
+    <div class="dbg-head">
+      <div>
+        <div class="dbg-kicker">Режим тестирования · Без личных данных</div>
+        <div class="dbg-title">Инспектор ошибок и проверок</div>
+      </div>
+      <button type="button" class="modal-x" data-click='[["@removeClass","debug-overlay","active"]]' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="debug-inspector-body" class="dbg-body">
+      <pre id="debug-output">Запуск автопроверки…</pre>
+    </div>
   </div>
 </div>
 <aside class="sw-update-banner" id="sw-update-banner" role="status" aria-live="polite" hidden>

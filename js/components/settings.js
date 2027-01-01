@@ -58,9 +58,13 @@ function renderSettingsArchitecture() {
     var accessStatus = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.getAccessStatus === 'function')
       ? IqraDevAccess.getAccessStatus()
       : { active: isDevMode, proAccess: false, deviceCount: 0, maxDevices: 10 };
+    var authSummary = (typeof window !== 'undefined' && window.__iqraAuthSummary) ? window.__iqraAuthSummary : null;
     var devStatusHtml = isDevMode
       ? '<div class="dev-status-bar" role="status">' +
-          '<div><strong>Разработчик + Pro активен</strong><div class="sub">Устройств: ' + esc(String(accessStatus.deviceCount)) + ' / ' + esc(String(accessStatus.maxDevices)) + ' · Аналитика исключена</div></div>' +
+          '<div><strong>Разработчик + Икра+ активен</strong><div class="sub">' +
+            (authSummary && authSummary.email ? (esc(authSummary.email) + ' · ') : '') +
+            'Устройств: ' + esc(String(accessStatus.deviceCount)) + ' / ' + esc(String(accessStatus.maxDevices)) +
+          '</div></div>' +
           '<div class="dt-inline-btns">' +
             '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["openDevAccessModal"]]\'>Устройства</button>' +
             '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["disableDeveloperMode"]]\'>Выйти</button>' +
