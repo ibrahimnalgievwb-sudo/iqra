@@ -715,6 +715,8 @@ function showModal(html, opts) {
     }
   } catch (e) {}
   _resetModalShell();
+  var dbgOv = document.getElementById('debug-overlay');
+  if (dbgOv && dbgOv.classList.contains('active')) dbgOv.classList.remove('active');
   var bodyHtml = String(html || '');
   if (opts.variant === 'sheet') {
     bg.classList.add('is-sheet');
@@ -1851,12 +1853,19 @@ function initDebugMode() {
     document.documentElement.classList.toggle('is-debug', active);
     var fab = document.getElementById('debug-fab');
     if (fab) fab.classList.toggle('visible', active);
-    if (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.hasStoredSessionRef === 'function' && IqraDevAccess.hasStoredSessionRef()) {
-      _ensureDevTokenClient().then(function (client) {
-        if (client && typeof client.verifyStoredSession === 'function') {
-          client.verifyStoredSession();
-        }
-      }).catch(function () {});
+    var triggerVerify = function () {
+      if (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.hasStoredSessionRef === 'function' && IqraDevAccess.hasStoredSessionRef()) {
+        _ensureDevTokenClient().then(function (client) {
+          if (client && typeof client.verifyStoredSession === 'function') {
+            client.verifyStoredSession();
+          }
+        }).catch(function () {});
+      }
+    };
+    if (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.hydrateFromMirror === 'function') {
+      IqraDevAccess.hydrateFromMirror().then(triggerVerify).catch(triggerVerify);
+    } else {
+      triggerVerify();
     }
   } catch (e) {}
 }
@@ -2156,6 +2165,55 @@ function _openIqraPlusModalStub(initialTab) {
   });
 }
 window.openIqraPlusModal = _openIqraPlusModalStub;
+
+var _devCabinetLoadPromise = null;
+function _ensureDevCabinetLoaded() {
+  if (typeof window !== 'undefined' && window.IqraDevCabinet) {
+    return Promise.resolve(true);
+  }
+  if (_devCabinetLoadPromise) return _devCabinetLoadPromise;
+  _devCabinetLoadPromise = _loadOptionalScript('./js/components/dev-cabinet.js')
+    .then(function () {
+      _devCabinetLoadPromise = null;
+      return !!(typeof window !== 'undefined' && window.IqraDevCabinet);
+    })
+    .catch(function () {
+      _devCabinetLoadPromise = null;
+      return false;
+    });
+  return _devCabinetLoadPromise;
+}
+window._ensureDevCabinetLoaded = _ensureDevCabinetLoaded;
+
+function _openDevCabinetStub(initialTab) {
+  return _ensureDevCabinetLoaded().then(function (ok) {
+    if (ok && window.IqraDevCabinet && typeof window.IqraDevCabinet.openDevCabinet === 'function') {
+      return window.IqraDevCabinet.openDevCabinet(initialTab);
+    }
+    if (typeof showMarkToast === 'function') showMarkToast('Не удалось загрузить кабинет разработчика', 3000);
+    return false;
+  });
+}
+window.openDevCabinet = _openDevCabinetStub;
+
+[
+  'setDevCabinetTab', 'devCabinetRefreshTokens', 'devCabinetSeedTen',
+  'devCabinetToggleMintForm', 'devCabinetMintSubmit', 'devCabinetToggleReveal',
+  'devCabinetCopyToken', 'devCabinetShareToken', 'devCabinetToggleActive',
+  'devCabinetDeleteAsk', 'devCabinetDeleteCancel', 'devCabinetDeleteConfirm',
+  'devCabinetBindThisDevice', 'devCabinetInspectToken', 'devCabinetCloseInspect',
+  'devCabinetRevokeDevice', 'devCabinetDeleteVisit', 'devCabinetClearVisits',
+  'devCabinetVerifyNow'
+].forEach(function (fnName) {
+  window[fnName] = function () {
+    var args = Array.prototype.slice.call(arguments);
+    return _ensureDevCabinetLoaded().then(function (ok) {
+      if (ok && window.IqraDevCabinet && typeof window.IqraDevCabinet[fnName] === 'function') {
+        return window.IqraDevCabinet[fnName].apply(null, args);
+      }
+    }).catch(function () {});
+  };
+});
 
 var _devCustLoadPromise = null;
 function _ensureDevCustomizerLoaded() {
@@ -2615,7 +2673,7 @@ async function _boot() {
         setTimeout(checkSmartBrowserNotification, 1200);
         setTimeout(function () { triggerDashboardGoldenWave('boot'); }, 350);
         if (typeof maybeShowWhatsNewOnBoot === 'function') {
-          setTimeout(maybeShowWhatsNewOnBoot, 900);
+          setTimeout(maybeShowWhatsNewOnBoot, 1150);
         }
       }
     }
@@ -3387,13 +3445,15 @@ window.addEventListener('appinstalled', () => {
   var missing = [];
   expected.forEach(function(id){ if (!document.getElementById(id)) missing.push(id); });
   if (missing.length) console.error('⚠️ Структура — отсутствуют: ' + missing.join(', '));
-  else console.log('✓ Структура: все ключевые элементы на месте');
+  else if (typeof IqraDevAccess !== 'undefined' && IqraDevAccess.isDeveloperMode && IqraDevAccess.isDeveloperMode()) console.log('✓ Структура: все ключевые элементы на месте');
 })();
 (function checkInlineHandlers(){
   var attrs = ['onclick','oninput','onchange','onsubmit'];
   var problems = [];
   attrs.forEach(function(a){
-    document.querySelectorAll('[' + a + ']').forEach(function(el){
+    var nodes = document.querySelectorAll('[' + a + ']');
+    if (!nodes.length) return;
+    nodes.forEach(function(el){
       var v = el.getAttribute(a) || '';
       if (/\s[a-z-]+=\s*$/.test(v)) {
         problems.push('<' + el.tagName.toLowerCase() + '> ' + a + '=' + JSON.stringify(v));
@@ -3404,7 +3464,7 @@ window.addEventListener('appinstalled', () => {
     });
   });
   if (problems.length) { console.error('⚠️ Inline-обработчики — ' + problems.length + ':'); problems.forEach(function(p){ console.error('  • ' + p); }); }
-  else console.log('✓ Inline-обработчики: парность в порядке');
+  else if (typeof IqraDevAccess !== 'undefined' && IqraDevAccess.isDeveloperMode && IqraDevAccess.isDeveloperMode()) console.log('✓ Inline-обработчики: парность в порядке');
 })();
 
 /* ---------- FOCUS MODE ---------- */

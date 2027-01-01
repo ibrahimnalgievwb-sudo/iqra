@@ -46,6 +46,11 @@ function renderSettingsArchitecture() {
   var customizerRow = document.getElementById('settings-customizer-row');
   if (customizerRow) customizerRow.hidden = !isDevMode;
 
+  var authSummary = (typeof window !== 'undefined' && window.__iqraAuthSummary) ? window.__iqraAuthSummary : null;
+  var isAdminAuth = !!(authSummary && authSummary.isAdmin);
+  var devCabinetRow = document.getElementById('settings-dev-cabinet-row');
+  if (devCabinetRow) devCabinetRow.hidden = !(isDevMode || isAdminAuth);
+
   var plansSlot = document.getElementById('plans-overview-slot');
   if (plansSlot && typeof IqraArchitecture !== 'undefined') {
     var freeCaps = IqraArchitecture.listCapabilities(IqraArchitecture.TIERS.FREE);
@@ -57,20 +62,29 @@ function renderSettingsArchitecture() {
 
     var accessStatus = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.getAccessStatus === 'function')
       ? IqraDevAccess.getAccessStatus()
-      : { active: isDevMode, proAccess: false, deviceCount: 0, maxDevices: 10 };
-    var authSummary = (typeof window !== 'undefined' && window.__iqraAuthSummary) ? window.__iqraAuthSummary : null;
-    var devStatusHtml = isDevMode
+      : { active: isDevMode, proAccess: false, devAccess: isDevMode, hasStoredRef: false, deviceCount: 0, maxDevices: 10 };
+    var showDevBar = isDevMode || accessStatus.proAccess || isAdminAuth;
+    var barTitle = isDevMode
+      ? 'Разработчик + Икра+ активен'
+      : (accessStatus.proAccess ? 'Икра+ · Безлимитный доступ активен' : 'Владелец проекта (вход подтверждён)');
+    var barMeta = (authSummary && authSummary.email ? (esc(authSummary.email) + ' · ') : '') +
+      (accessStatus.hasStoredRef ? 'Устройство запомнено · ' : '') +
+      'Устройств: ' + esc(String(accessStatus.deviceCount)) + ' / ' + esc(String(accessStatus.maxDevices));
+    var devStatusHtml = showDevBar
       ? '<div class="dev-status-bar" role="status">' +
-          '<div><strong>Разработчик + Икра+ активен</strong><div class="sub">' +
-            (authSummary && authSummary.email ? (esc(authSummary.email) + ' · ') : '') +
-            'Устройств: ' + esc(String(accessStatus.deviceCount)) + ' / ' + esc(String(accessStatus.maxDevices)) +
-          '</div></div>' +
+          '<div><strong>' + esc(barTitle) + '</strong><div class="sub">' + barMeta + '</div></div>' +
           '<div class="dt-inline-btns">' +
+            ((isDevMode || isAdminAuth) ? '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["openDevCabinet"]]\'>Кабинет</button>' : '') +
             '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["openDevAccessModal"]]\'>Устройства</button>' +
-            '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["disableDeveloperMode"]]\'>Выйти</button>' +
+            (accessStatus.active ? '<button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["disableDeveloperMode"]]\'>Выйти</button>' : '') +
           '</div>' +
         '</div>'
-      : '';
+      : (accessStatus.hasStoredRef
+        ? '<div class="dev-status-bar" role="status">' +
+            '<div><strong>Устройство запомнено</strong><div class="sub">Ожидается подтверждение при подключении к сети — повторный ввод токена не требуется.</div></div>' +
+            '<div class="dt-inline-btns"><button type="button" class="btn secondary btn-inline settings-inline-btn" data-click=\'[["openDevAccessModal"]]\'>Проверить</button></div>' +
+          '</div>'
+        : '');
 
     plansSlot.innerHTML =
       '<div class="plan-block">' +

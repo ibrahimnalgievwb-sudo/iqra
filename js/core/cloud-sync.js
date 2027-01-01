@@ -119,9 +119,11 @@
       : {};
 
     var qt = (snap.qadaTracker && typeof snap.qadaTracker === 'object') ? snap.qadaTracker : {};
+    var wp = Math.floor(Number(qt.weeklyPace) || 2);
     var qadaTracker = {
       fastsOwed: Math.max(0, Math.min(5000, Math.floor(Number(qt.fastsOwed) || 0))),
       fastsDone: Math.max(0, Math.min(5000, Math.floor(Number(qt.fastsDone) || 0))),
+      weeklyPace: (wp >= 1 && wp <= 3) ? wp : 2,
       updatedAt: Math.max(0, Math.floor(Number(qt.updatedAt) || 0))
     };
 
@@ -197,7 +199,9 @@
     st.qadaTracker = merged.qadaTracker || { fastsOwed: 0, fastsDone: 0, updatedAt: 0 };
     st.courseProgress = merged.courseProgress || { completedLessons: [], quizScores: {}, updatedAt: 0 };
     st.spiritualDiary = Array.isArray(merged.spiritualDiary) ? merged.spiritualDiary : [];
-    st.diaryPinHash = typeof merged.diaryPinHash === 'string' ? merged.diaryPinHash : '';
+    st.diaryPinHash = (typeof merged.diaryPinHash === 'string' && /^v1:[a-f0-9]{16,64}:[a-f0-9]{64}$/.test(merged.diaryPinHash))
+      ? merged.diaryPinHash
+      : '';
 
     if (merged.settings && typeof merged.settings === 'object') {
       var nextSet = Object.assign({}, st.settings || {}, merged.settings);

@@ -39,7 +39,7 @@
 
 <script>
   window.IQRA_VERSION = 'v543';
-  window.IQRA_BUILD_HASH = '05ca532fb182';
+  window.IQRA_BUILD_HASH = 'ba999aca554f';
   if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('is-ios');
   if((window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||(window.navigator&&window.navigator.standalone===true))document.documentElement.classList.add('is-standalone');
 </script>
@@ -1013,6 +1013,13 @@
               <div class="sub">Авторизация, привязка до 10 устройств и доступ «Икра+»</div>
             </div>
             <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-dev-access-btn" data-click='[["openDevAccessModal"]]'>Войти / Токен</button>
+          </div>
+          <div class="setting-row" id="settings-dev-cabinet-row" hidden>
+            <div>
+              <div class="lbl">Кабинет разработчика и токены</div>
+              <div class="sub">Управление 10+ безлимитными токенами Икра+, визитами, редактором и диагностикой</div>
+            </div>
+            <button type="button" class="btn secondary btn-inline settings-inline-btn" id="settings-dev-cabinet-btn" data-click='[["openDevCabinet"]]'>Открыть</button>
           </div>
           <div class="setting-row" id="settings-customizer-row" hidden>
             <div>

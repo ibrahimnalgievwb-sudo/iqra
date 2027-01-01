@@ -26,7 +26,7 @@
   line-height: 1.25;
 }
 .btn { display: flex; }
-.btn.btn-inline, .btn-inline { display: inline-flex; }
+.btn.btn-inline, .btn-inline { display: inline-flex; width: auto; max-width: 100%; flex: 0 0 auto; white-space: nowrap; }
 .btn > svg.ico, .btn-inline > svg.ico, .show-all-btn > svg.ico,
 .mem-reveal-btn > svg.ico, .ayah-share-btn > svg.ico {
   margin: 0 !important;
@@ -744,15 +744,18 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
 }
 .plan-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   margin-bottom: 6px;
 }
 .plan-name {
   font-size: 15px;
   font-weight: 700;
   color: var(--text);
+  flex: 1 1 160px;
+  min-width: 0;
 }
 .plan-status {
   font-size: var(--fs-xs);
@@ -760,6 +763,8 @@ details[open] > .psb-tafsir-sum .tafsir-arrow { transform: rotate(45deg); }
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .plan-status--active {
   color: var(--gold-text-light);
@@ -8739,9 +8744,14 @@ body.has-open-modal > #nav {
   border: 1px solid var(--gold);
   background: var(--surface-2);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
+}
+.dev-status-bar > div:first-child {
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
 .dev-status-bar strong {
@@ -9315,6 +9325,10 @@ body.has-open-modal > #nav {
 }
 .diag-badge {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  line-height: 1.25;
   font-size: var(--fs-caption);
   font-weight: var(--fw-bold);
   padding: 2px 8px;
@@ -11520,6 +11534,7 @@ body.has-open-modal > #nav {
 }
 .dt-device-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -11530,7 +11545,7 @@ body.has-open-modal > #nav {
 }
 .dt-device-meta {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 160px;
 }
 .dt-device-title {
   font-size: var(--fs-body-s);

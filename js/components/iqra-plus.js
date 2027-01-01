@@ -16,6 +16,13 @@
   var _cachedAudioCount = null;
   var _storageQuotaLabel = '';
   var _mushafMetaCache = null;
+  var _juzAbort = null;
+  var _recObj = null;
+  var _recChunks = [];
+  var _recUrl = '';
+  var _recBusy = false;
+  var _recErr = '';
+  var _refAudio = null;
 
   var TABS = [
     { id: 'sync', label: 'Облако' },
@@ -109,13 +116,16 @@
     var hasPro = _hasPro('pro_cloud_sync');
     var st = (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.getAccessStatus === 'function')
       ? IqraDevAccess.getAccessStatus()
-      : { active: false, deviceCount: 0, maxDevices: 10 };
+      : { active: false, devAccess: false, hasStoredRef: false, deviceCount: 0, maxDevices: 10 };
     var title = auth.signedIn ? (auth.displayName || 'Профиль Google') : 'Личный профиль';
     var sub = auth.signedIn ? auth.email : 'Войдите через Google для облака и устройств';
-    var tier = hasPro ? ('Икра+ · ' + st.deviceCount + '/' + st.maxDevices) : 'Базовый режим';
+    var tier = hasPro ? ('Икра+ · ' + st.deviceCount + '/' + st.maxDevices) : (st.hasStoredRef ? 'Устройство запомнено' : 'Базовый режим');
+    var devBtn = (auth.isAdmin || st.devAccess)
+      ? '<button type="button" class="btn secondary btn-inline" data-click=\'[["closeModal"],["openDevCabinet"]]\'>Разработчик</button>'
+      : '';
     var cta = !auth.signedIn
-      ? '<button type="button" class="btn secondary btn-inline" data-click=\'[["iqraPlusSignInGoogle"]]\'' + (_authBusy ? ' disabled' : '') + '>' + (_authBusy ? 'Вход…' : 'Войти') + '</button>'
-      : '<button type="button" class="btn secondary btn-inline" data-click=\'[["openDevAccessModal"]]\'>' + (hasPro ? 'Устройства' : 'Токен') + '</button>';
+      ? devBtn + '<button type="button" class="btn secondary btn-inline" data-click=\'[["iqraPlusSignInGoogle"]]\'' + (_authBusy ? ' disabled' : '') + '>' + (_authBusy ? 'Вход…' : 'Войти') + '</button>'
+      : devBtn + '<button type="button" class="btn secondary btn-inline" data-click=\'[["openDevAccessModal"]]\'>' + (hasPro ? 'Устройства' : 'Токен') + '</button>';
 
     return '<div class="ip-profile-bar"><div class="ip-profile-left"><div class="auth-avatar' + (auth.signedIn ? '' : ' is-guest') + '" aria-hidden="true">' +
       (auth.signedIn ? _esc(auth.initials || 'И') : '<svg class="ico ico-sm"><use href="#i-user"/></svg>') +
@@ -157,6 +167,56 @@
     return '<div class="ip-card">' + hd + (sub ? '<div class="ip-card-sub">' + sub + '</div>' : '') + body + '</div>';
   }
 
+  function _renderLockedCard(title, summary) {
+    var auth = _getAuthInfo();
+    return '<div class="ip-card ip-locked-card">' +
+      '<div class="ip-lock-icon" aria-hidden="true"><svg class="ico"><use href="#i-key"/></svg></div>' +
+      '<div class="ip-card-title">' + _esc(title) + '</div>' +
+      '<div class="ip-card-sub">' + _esc(summary) + ' Доступно разработчику и владельцам токена «Икра+».</div>' +
+      '<div class="ip-actions-row">' +
+        _btn('[["openDevAccessModal"]]', 'Активировать токен', false, false, false, '', 'key') +
+        (!auth.signedIn ? _btn('[["iqraPlusSignInGoogle"]]', _authBusy ? 'Подключение…' : 'Войти через Google', true, false, _authBusy, '', 'user') : '') +
+      '</div></div>';
+  }
+
+  function _renderAnalyticsCard() {
+    var s = _st();
+    if (!s || !_hasPro('pro_advanced_analytics')) return '';
+    var hist = s.history || {}, sum7 = 0, streak = 0, broken = false, now = new Date();
+    for (var i = 0; i < 30; i++) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      var k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var t = (hist[k] && Number(hist[k].total)) || 0;
+      if (i < 7) sum7 += t;
+      if (!broken && t > 0) streak++;
+      else if (i > 0) broken = true;
+    }
+    var cards = Object.keys(s.srsCards || {}), mastered = 0;
+    cards.forEach(function (ck) { if ((s.srsCards[ck] && Number(s.srsCards[ck].interval)) >= 21) mastered++; });
+    var masteryPct = cards.length ? Math.round((mastered / cards.length) * 100) + '%' : '0%';
+    var kp = (s.settings && s.settings.khatmPlan) || {};
+    var remPages = Math.max(0, 604 - (Number(kp.currentPage) || 1) + 1);
+    var lessonsDone = (s.courseProgress && Array.isArray(s.courseProgress.completedLessons)) ? s.courseProgress.completedLessons.length : 0;
+    var diaryCnt = Array.isArray(s.spiritualDiary) ? s.spiritualDiary.length : 0;
+    return _card('Расширенная аналитика (локально)',
+      _metrics([[sum7, 'За 7 дней'], [streak + ' дн.', 'Серия'], [masteryPct, 'Закреплено SM-2'], [remPages + ' стр.', 'До хатма'], [lessonsDone, 'Уроков'], [diaryCnt, 'Записей']]) +
+      '<div class="ip-actions-row">' + _btn('[["openEncryptedBackupModal"]]', 'Зашифр. копия', true, false, false, '', 'shield') + '</div>',
+      'Расчёт выполняется только на этом устройстве без передачи телеметрии.');
+  }
+
+  function _stopVoiceMedia() {
+    if (_recObj && _recObj.state !== 'inactive') { try { _recObj.stop(); } catch (e) {} }
+    if (_recObj && _recObj.stream) { try { _recObj.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+    _recObj = null; _recBusy = false;
+    if (_refAudio) { try { _refAudio.pause(); } catch (e) {} _refAudio = null; }
+  }
+
+  function _clearVoiceClip() {
+    _stopVoiceMedia();
+    if (_recUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) { try { URL.revokeObjectURL(_recUrl); } catch (e) {} }
+    _recUrl = ''; _recChunks = []; _recErr = '';
+  }
+
   function _renderSyncTab() {
     var auth = _getAuthInfo(), hasPro = _hasPro('pro_cloud_sync'), s = _st();
     var st = (typeof IqraDevAccess !== 'undefined' && IqraDevAccess.getAccessStatus) ? IqraDevAccess.getAccessStatus() : { active: false, deviceCount: 0, maxDevices: 10, platform: 'Browser' };
@@ -188,10 +248,11 @@
         _btn('[["iqraPlusCloudPull"]]', 'Загрузить из облака', true, false, _syncBusy, 'ip-sync-pull-btn', 'download') +
         _btn('[["openDevAccessModal"]]', 'Устройства', true) +
       '</div>',
-      'Аккаунт: ' + _esc(auth.email) + ' · бережное слияние');
+      'Аккаунт: ' + _esc(auth.email) + ' · бережное слияние') + _renderAnalyticsCard();
   }
 
   function _renderHifzTab() {
+    if (!_hasPro('pro_hifz')) return _renderLockedCard('Хифз+ и экзамен по Мусхафу', 'Интервальное повторение SM-2, слабые слова, экзамен по 604 страницам и локальная самопроверка голосом.');
     var s = _st(), weakMap = (s && s.hifzWeakSpots) || {};
     var weakKeys = Object.keys(weakMap).filter(function (k) { return weakMap[k] && Array.isArray(weakMap[k].words) && weakMap[k].words.length > 0; });
     var srsCards = (s && s.srsCards) || {}, srsTotal = Object.keys(srsCards).length, srsDue = 0;
@@ -210,12 +271,21 @@
     var examHtml = '';
     if (_examState && Array.isArray(_examState.items) && _examState.items.length) {
       if (_examState.index >= _examState.items.length) {
-        examHtml = '<div class="ip-status is-ok">Экзамен по стр. ' + _esc(String(_examState.page)) + ' завершён: проверено ' + _esc(String(_examState.items.length)) + ' аятов.</div>' +
+        var acc = Math.round(((_examState.goodCount || 0) / _examState.items.length) * 100);
+        examHtml = '<div class="ip-status is-ok">Экзамен по стр. ' + _esc(String(_examState.page)) + ' завершён: верно ' + _esc(String(_examState.goodCount || 0)) + ' из ' + _esc(String(_examState.items.length)) + ' (' + acc + '%).</div>' +
           _btn('[["iqraPlusStartMushafExam"]]', 'Пройти ещё раз', true);
       } else {
         var cur = _examState.items[_examState.index];
         var hintWords = String(cur.ar || '').trim().split(/\s+/).slice(0, 2).join(' ');
         var examPct = Math.round(((_examState.index + 1) / _examState.items.length) * 100);
+        var voiceHtml = _hasPro('pro_voice_coaching')
+          ? '<div class="ip-voice-bar">' +
+              _btn('[["iqraPlusVoiceRecordToggle"]]', _recBusy ? 'Остановить запись' : 'Записать чтение', _recBusy ? false : true, true) +
+              (_recUrl ? _btn('[["iqraPlusVoicePlayback"]]', 'Мой голос', true, true) : '') +
+              _btn('[["iqraPlusVoiceQariRef"]]', 'Эталон чтеца', true, true) +
+              (_recUrl ? _btn('[["iqraPlusVoiceClear"]]', 'Удалить запись', true, true) : '') +
+            '</div>' + (_recErr ? '<div class="ip-status is-error">' + _esc(_recErr) + '</div>' : '')
+          : '';
         examHtml = '<div class="ip-exam-meta"><span>Страница ' + _esc(String(_examState.page)) + ' · Сура ' + _esc(String(cur.surahNum)) + ':' + _esc(String(cur.ayahIdx + 1)) + '</span>' +
           '<span>' + _esc(String(_examState.index + 1)) + ' / ' + _esc(String(_examState.items.length)) + '</span></div>' +
           _progress(examPct) +
@@ -225,7 +295,7 @@
             (!_examState.revealed
               ? _btn('[["iqraPlusRevealExamAyah"]]', 'Показать аят целиком')
               : (_btn('[["iqraPlusRateExamAyah","good"]]', 'Помню уверенно') + _btn('[["iqraPlusRateExamAyah","hard"]]', 'Нужно повторить', true))) +
-          '</div>';
+          '</div>' + voiceHtml;
       }
     } else {
       examHtml = '<div class="ip-inline-form"><label class="ip-field ip-grow" for="ip-exam-page"><span>Страница Мусхафа (1–604)</span><input id="ip-exam-page" class="ip-input" type="number" min="1" max="604" value="' + _esc(String(curPage)) + '"></label>' +
@@ -233,15 +303,20 @@
     }
 
     return _card('Интервальное повторение (SM-2)', _metrics([[srsTotal, 'Карточек'], [srsDue, 'К повтору'], [weakKeys.length, 'Аятов со словами']]) + weakHtml) +
-      _card('Экзамен по странице Мусхафа (604)', examHtml, 'Первые слова — подсказка, затем полная сверка и автоматическая запись в план SM-2.');
+      _card('Экзамен по странице Мусхафа (604)', examHtml, 'Подсказка, сверка, запись в SM-2 и локальная голосовая самопроверка без отправки аудио в облако.');
   }
 
   function _renderPlannerTab() {
+    if (!_hasPro('pro_planner')) return _renderLockedCard('Трекер постов и Када', 'Планирование восполнения постов с выбором темпа и календарь Сунна-постов по Умм аль-Кура.');
     var acad = (typeof IqraPlusAcademy !== 'undefined') ? IqraPlusAcademy : null, s = _st();
-    var qt = (s && s.qadaTracker) || { fastsOwed: 0, fastsDone: 0 };
-    var plan = acad ? acad.computeQadaPlan(qt, 2) : { fastsOwed: qt.fastsOwed || 0, fastsDone: qt.fastsDone || 0, remaining: Math.max(0, (qt.fastsOwed || 0) - (qt.fastsDone || 0)), progressPct: 0, estimatedWeeks: 0 };
+    var qt = (s && s.qadaTracker) || { fastsOwed: 0, fastsDone: 0, weeklyPace: 2 };
+    var pace = [1, 2, 3].indexOf(Number(qt.weeklyPace)) >= 0 ? Number(qt.weeklyPace) : 2;
+    var plan = acad ? acad.computeQadaPlan(qt, pace) : { fastsOwed: qt.fastsOwed || 0, fastsDone: qt.fastsDone || 0, remaining: Math.max(0, (qt.fastsOwed || 0) - (qt.fastsDone || 0)), progressPct: 0, estimatedWeeks: 0 };
     var now = new Date(), sunnah = acad ? acad.computeSunnahFastsForMonth(now.getFullYear(), now.getMonth()) : { days: [] };
     var monthTitle = now.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+    var paceBtns = [1, 2, 3].map(function (n) {
+      return '<button type="button" class="ip-tab' + (pace === n ? ' active' : '') + '" data-click=\'' + JSON.stringify([['iqraPlusSetQadaPace', n]]) + '\'>' + n + ' / нед.</button>';
+    }).join('');
 
     var fastRows = (sunnah.days || []).slice(0, 14).map(function (d) {
       var kindClass = d.forbidden ? 'is-forbidden' : (d.obligatory ? 'is-obligatory' : 'is-sunnah');
@@ -252,6 +327,7 @@
     return _card('Трекер восполнения постов (Када)',
       _progress(plan.progressPct || 0) +
       _metrics([[plan.fastsOwed, 'Всего дней'], [plan.fastsDone, 'Восполнено'], [plan.remaining, 'Осталось (' + plan.estimatedWeeks + ' нед.)']]) +
+      '<div class="ip-pace-seg" role="group" aria-label="Темп восполнения">' + paceBtns + '</div>' +
       '<div class="ip-qada-controls">' +
         '<button type="button" class="ip-step-btn" data-click=\'[["iqraPlusStepQada","owed",-1]]\'>Долг −1</button>' +
         '<button type="button" class="ip-step-btn" data-click=\'[["iqraPlusStepQada","owed",1]]\'>Долг +1</button>' +
@@ -265,6 +341,7 @@
   }
 
   function _renderAcademyTab() {
+    if (!_hasPro('pro_academy_basic')) return _renderLockedCard('Академия чтения Корана', '28 букв с 4 формами написания, огласовки, махрадж и проверка знаний по каждому уроку.');
     var acad = (typeof IqraPlusAcademy !== 'undefined') ? IqraPlusAcademy : null, s = _st();
     if (!acad) return _card('', '', 'Модуль академии загружается…');
     var cp = (s && s.courseProgress) || { completedLessons: [], quizScores: {} };
@@ -313,6 +390,7 @@
   }
 
   function _renderDiaryTab() {
+    if (!_hasPro('pro_diary')) return _renderLockedCard('Личный духовный дневник', 'Записи благодарности, размышлений и дуа с защитой PIN-кодом и экспортом в файл.');
     var s = _st(), hasPin = !!(s && s.diaryPinHash);
     if (hasPin && !_diaryUnlocked) {
       return '<div class="ip-card ip-diary-lock"><div class="ip-lock-icon" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></div>' +
@@ -339,7 +417,7 @@
       : '<div class="ip-empty-hint">Записей пока нет. Фиксируйте уроки Корана, благодарность и личные мольбы.</div>';
 
     var pinControls = hasPin
-      ? _btn('[["iqraPlusClearDiaryPin"]]', 'Снять PIN-код', true)
+      ? (_btn('[["iqraPlusLockDiaryNow"]]', 'Закрыть сейчас', true) + _btn('[["iqraPlusClearDiaryPin"]]', 'Снять PIN-код', true))
       : '<div class="ip-inline-form"><input id="ip-diary-new-pin" class="ip-input ip-pin-short" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4–8 цифр)">' + _btn('[["iqraPlusSetDiaryPin"]]', 'Установить PIN', true) + '</div>';
 
     return _card('Новая запись в дневнике',
@@ -352,6 +430,7 @@
   }
 
   function _renderAudioTab() {
+    if (!_hasPro('pro_custom_audio_packs')) return _renderLockedCard('Офлайн-загрузка Джузов', 'Загрузка целых Джузов на устройство для прослушивания без сети на скорости 1.0×.');
     var s = _st(), recId = (s && s.settings && s.settings.reciterId) || 'ar.alafasy';
     var recName = recId === 'ar.husary' ? 'Махмуд аль-Хусари' : (recId === 'ar.minshawi' ? 'Мухаммад аль-Миншави' : 'Мишари аль-Афаси');
     var cacheLabel = _cachedAudioCount === null ? 'Проверка…' : String(_cachedAudioCount) + ' файл(ов)';
@@ -364,6 +443,7 @@
       '<div class="ip-field"><label for="ip-juz-select">Выберите Джуз (1–30)</label><select id="ip-juz-select" class="ip-select">' + juzOpts + '</select></div>' +
       '<div class="ip-actions-row">' +
         _btn('[["iqraPlusDownloadJuz"]]', _juzBusy ? ('Загрузка ' + _juzProgressPct + '%…') : 'Скачать Джуз', false, false, _juzBusy, 'ip-download-juz-btn') +
+        (_juzBusy ? _btn('[["iqraPlusCancelJuzDownload"]]', 'Остановить', true) : '') +
         _btn('[["iqraPlusClearAudioCache"]]', 'Очистить кэш', true) +
       '</div>',
       'Сохраняйте аудио выбранного Джуза в кэш устройства (скорость строго 1.0×, EveryAyah / Islamic Network).');
@@ -403,6 +483,10 @@
   }
 
   function _renderModalBody(onlyIfOpen) {
+    if (!onlyIfOpen && typeof document !== 'undefined') {
+      var dbgOv = document.getElementById('debug-overlay');
+      if (dbgOv && dbgOv.classList) dbgOv.classList.remove('active');
+    }
     var modal = typeof document !== 'undefined' ? document.getElementById('modal-content') : null;
     if (modal && modal.querySelector('#iqra-plus-title')) { modal.innerHTML = _renderModalHtml(); return; }
     if (!onlyIfOpen && typeof showModal === 'function') showModal(_renderModalHtml(), { className: 'iqra-plus-modal', labelId: 'iqra-plus-title' });
@@ -418,8 +502,9 @@
 
   function setIqraPlusTab(tabId) {
     if (!TABS.some(function (t) { return t.id === tabId; })) return;
+    if (tabId !== 'hifz') _clearVoiceClip();
     _activeTab = tabId; _statusMsg = ''; _statusKind = '';
-    if (tabId === 'audio') _refreshAudioCacheCount().then(function () { _renderModalBody(true); });
+    if (tabId === 'audio' && _hasPro('pro_custom_audio_packs')) _refreshAudioCacheCount().then(function () { _renderModalBody(true); });
     _renderModalBody();
   }
 
@@ -482,14 +567,27 @@
     _saveAndDone();
   }
 
+  function iqraPlusSetQadaPace(pace) {
+    var s = _st();
+    if (!_requirePro('pro_planner', 'Трекер Када') || !s) return;
+    if (!s.qadaTracker || typeof s.qadaTracker !== 'object') s.qadaTracker = { fastsOwed: 0, fastsDone: 0, weeklyPace: 2, updatedAt: 0 };
+    var p = parseInt(pace, 10);
+    s.qadaTracker.weeklyPace = (p >= 1 && p <= 3) ? p : 2;
+    s.qadaTracker.updatedAt = Date.now();
+    _saveAndDone();
+  }
+
   function iqraPlusResetQada() {
     var s = _st();
     if (!_requirePro('pro_planner', 'Трекер Када') || !s) return;
-    s.qadaTracker = { fastsOwed: 0, fastsDone: 0, updatedAt: Date.now() };
+    s.qadaTracker = { fastsOwed: 0, fastsDone: 0, weeklyPace: 2, updatedAt: Date.now() };
     _saveAndDone('Счётчик Када обнулён.', 'ok');
   }
 
-  function iqraPlusSelectCourseLesson(lessonId) { _activeLessonId = String(lessonId || 'alphabet-28'); _quizFeedback = null; _renderModalBody(); }
+  function iqraPlusSelectCourseLesson(lessonId) {
+    if (!_requirePro('pro_academy_basic', 'Академия чтения')) return;
+    _activeLessonId = String(lessonId || 'alphabet-28'); _quizFeedback = null; _renderModalBody();
+  }
 
   function iqraPlusAnswerQuiz(lessonId, optIndex) {
     var s = _st();
@@ -510,7 +608,10 @@
     _renderModalBody();
   }
 
-  function iqraPlusFilterDiary(cat) { _diaryFilter = String(cat || 'all'); _renderModalBody(); }
+  function iqraPlusFilterDiary(cat) {
+    if (!_requirePro('pro_diary', 'Духовный дневник')) return;
+    _diaryFilter = String(cat || 'all'); _renderModalBody();
+  }
 
   function iqraPlusAddDiaryEntry() {
     var s = _st();
@@ -557,10 +658,15 @@
 
   async function iqraPlusUnlockDiaryPin() {
     var s = _st();
-    if (typeof IqraPlusAcademy === 'undefined' || !s) return;
+    if (!_requirePro('pro_diary', 'Духовный дневник') || typeof IqraPlusAcademy === 'undefined' || !s) return;
     var inp = document.getElementById('ip-diary-unlock-pin');
     if (await IqraPlusAcademy.verifyPin(inp ? String(inp.value || '').trim() : '', s.diaryPinHash || '')) { _diaryUnlocked = true; _done('Дневник разблокирован.', 'ok'); }
     else _done('Неверный PIN-код.', 'error');
+  }
+
+  function iqraPlusLockDiaryNow() {
+    _diaryUnlocked = false;
+    _done('Дневник заблокирован.', 'ok');
   }
 
   function iqraPlusClearDiaryPin() {
@@ -586,19 +692,22 @@
         });
       }
       if (!items.length) { _setStatus('Для выбранной страницы не найдено аятов.', 'error'); _examState = null; }
-      else { _examState = { page: page, items: items.slice(0, 12), index: 0, revealed: false }; _statusMsg = ''; }
+      else { _clearVoiceClip(); _examState = { page: page, items: items.slice(0, 12), index: 0, goodCount: 0, revealed: false }; _statusMsg = ''; }
     } catch (e) { _setStatus('Не удалось загрузить страницу.', 'error'); }
     _renderModalBody();
   }
 
   function iqraPlusRevealExamAyah() {
+    if (!_requirePro('pro_hifz', 'Экзамен Хифз+')) return;
     if (_examState) _examState.revealed = true;
     _renderModalBody();
   }
 
   function iqraPlusRateExamAyah(grade) {
-    if (!_examState || _examState.index >= _examState.items.length) return;
+    if (!_requirePro('pro_hifz', 'Экзамен Хифз+') || !_examState || _examState.index >= _examState.items.length) return;
+    _clearVoiceClip();
     var cur = _examState.items[_examState.index];
+    if (grade === 'good') _examState.goodCount = (_examState.goodCount || 0) + 1;
     if (typeof IqraSrs !== 'undefined' && typeof state !== 'undefined' && state) {
       if (!state.srsCards || typeof state.srsCards !== 'object') state.srsCards = {};
       var key = cur.quranId + ':' + cur.ayahIdx;
@@ -610,9 +719,54 @@
     _renderModalBody();
   }
 
+  async function iqraPlusVoiceRecordToggle() {
+    if (!_requirePro('pro_voice_coaching', 'Голосовая самопроверка')) return;
+    if (_recBusy) { _stopVoiceMedia(); _renderModalBody(); return; }
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      _recErr = 'Запись голоса не поддерживается в этом браузере.'; return _renderModalBody();
+    }
+    _clearVoiceClip();
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      var rec = new MediaRecorder(stream);
+      _recChunks = [];
+      rec.ondataavailable = function (ev) { if (ev && ev.data && ev.data.size > 0) _recChunks.push(ev.data); };
+      rec.onstop = function () {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        if (_recChunks.length && typeof URL !== 'undefined' && URL.createObjectURL) {
+          _recUrl = URL.createObjectURL(new Blob(_recChunks, { type: rec.mimeType || 'audio/webm' }));
+        }
+        _recBusy = false; _recObj = null; _renderModalBody(true);
+      };
+      _recObj = rec; _recBusy = true; _recErr = ''; rec.start();
+    } catch (e) { _recBusy = false; _recErr = 'Нет доступа к микрофону. Проверьте разрешения браузера.'; }
+    _renderModalBody();
+  }
+
+  function iqraPlusVoicePlayback() {
+    if (!_requirePro('pro_voice_coaching', 'Голосовая самопроверка') || !_recUrl || typeof Audio === 'undefined') return;
+    try { if (_refAudio) _refAudio.pause(); _refAudio = new Audio(_recUrl); _refAudio.play().catch(function () {}); } catch (e) {}
+  }
+
+  function iqraPlusVoiceQariRef() {
+    if (!_requirePro('pro_voice_coaching', 'Голосовая самопроверка') || !_examState || _examState.index >= _examState.items.length) return;
+    if (typeof IqraAudio === 'undefined' || !IqraAudio.buildAyahAudioUrl || typeof Audio === 'undefined') return;
+    var cur = _examState.items[_examState.index];
+    var url = IqraAudio.buildAyahAudioUrl(cur.surahNum, cur.ayahIdx);
+    if (!url) return;
+    try { if (_refAudio) _refAudio.pause(); _refAudio = new Audio(url); _refAudio.play().catch(function () {}); } catch (e) {}
+  }
+
+  function iqraPlusVoiceClear() { _clearVoiceClip(); _renderModalBody(); }
+
   function iqraPlusPracticeWeakWord(quranId, ayahIdx) {
+    if (!_requirePro('pro_hifz', 'Хифз+')) return;
     if (typeof closeModal === 'function') closeModal();
     if (typeof openMemorizeById === 'function') openMemorizeById(quranId, ayahIdx);
+  }
+
+  function iqraPlusCancelJuzDownload() {
+    if (_juzAbort) { try { _juzAbort.abort(); } catch (e) {} _juzAbort = null; }
   }
 
   async function iqraPlusDownloadJuz() {
@@ -620,6 +774,8 @@
     var sel = document.getElementById('ip-juz-select'), juzNum = Math.max(1, Math.min(30, parseInt((sel && sel.value) || '30', 10) || 30));
     if (typeof caches === 'undefined' || typeof IqraAudio === 'undefined') return _done('Кэш аудио недоступен.', 'error');
     _juzBusy = true; _juzProgressPct = 0;
+    _juzAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var sig = _juzAbort ? _juzAbort.signal : undefined;
     _done('Подготовка Джуза ' + juzNum + '…', '');
     try {
       var meta = await _getMushafMeta();
@@ -630,13 +786,14 @@
         var endA = (s === np[0] && np[1] > 1) ? (np[1] - 1) : ((s === np[0] && np[1] === 1) ? 0 : totalA);
         for (var a = startA; a <= endA; a++) { var u = IqraAudio.buildAyahAudioUrl(s, a - 1); if (u) urls.push(u); }
       }
-      var cache = await caches.open('iqra-audio-v1'), saved = 0, failed = 0;
+      var cache = await caches.open('iqra-audio-v1'), saved = 0, failed = 0, aborted = false;
       for (var i = 0; i < urls.length; i += 4) {
+        if (sig && sig.aborted) { aborted = true; break; }
         var batch = urls.slice(i, i + 4);
         await Promise.all(batch.map(function (u) {
           return cache.match(u).then(function (hit) {
             if (hit) { saved++; return; }
-            return fetch(u).then(function (r) { if (r && r.ok) { saved++; return cache.put(u, r); } failed++; }).catch(function () { failed++; });
+            return fetch(u, sig ? { signal: sig } : undefined).then(function (r) { if (r && r.ok) { saved++; return cache.put(u, r); } failed++; }).catch(function (err) { if (err && err.name === 'AbortError') aborted = true; else failed++; });
           });
         }));
         var processed = Math.min(urls.length, i + batch.length);
@@ -644,9 +801,10 @@
         if (i % 8 === 0 || processed === urls.length) _done('Загрузка Джуза ' + juzNum + ': ' + saved + ' / ' + urls.length + ' (' + _juzProgressPct + '%)…', '');
       }
       await _refreshAudioCacheCount();
-      _setStatus(failed > 0 ? ('Джуз ' + juzNum + ' загружен частично (' + saved + ' из ' + urls.length + ', пропущено ' + failed + ').') : ('Джуз ' + juzNum + ' подготовлен для офлайна (' + saved + ' файлов).'), failed > 0 ? 'error' : 'ok');
+      if (aborted) _setStatus('Загрузка Джуза ' + juzNum + ' остановлена (сохранено ' + saved + ' файлов).', '');
+      else _setStatus(failed > 0 ? ('Джуз ' + juzNum + ' загружен частично (' + saved + ' из ' + urls.length + ', пропущено ' + failed + ').') : ('Джуз ' + juzNum + ' подготовлен для офлайна (' + saved + ' файлов).'), failed > 0 ? 'error' : 'ok');
     } catch (e) { _setStatus('Не удалось загрузить Джуз. Проверьте сеть.', 'error'); }
-    finally { _juzBusy = false; _juzProgressPct = 0; _renderModalBody(); }
+    finally { _juzAbort = null; _juzBusy = false; _juzProgressPct = 0; _renderModalBody(); }
   }
 
   async function iqraPlusClearAudioCache() {
@@ -658,11 +816,13 @@
   Object.assign(root, {
     openIqraPlusModal: openIqraPlusModal, setIqraPlusTab: setIqraPlusTab, iqraPlusSignInGoogle: iqraPlusSignInGoogle,
     iqraPlusCloudSyncNow: iqraPlusCloudSyncNow, iqraPlusCloudPull: iqraPlusCloudPull, iqraPlusDownloadJuz: iqraPlusDownloadJuz,
-    iqraPlusClearAudioCache: iqraPlusClearAudioCache, iqraPlusStepQada: iqraPlusStepQada, iqraPlusResetQada: iqraPlusResetQada,
+    iqraPlusCancelJuzDownload: iqraPlusCancelJuzDownload, iqraPlusClearAudioCache: iqraPlusClearAudioCache,
+    iqraPlusStepQada: iqraPlusStepQada, iqraPlusSetQadaPace: iqraPlusSetQadaPace, iqraPlusResetQada: iqraPlusResetQada,
     iqraPlusSelectCourseLesson: iqraPlusSelectCourseLesson, iqraPlusAnswerQuiz: iqraPlusAnswerQuiz, iqraPlusAddDiaryEntry: iqraPlusAddDiaryEntry,
     iqraPlusDeleteDiaryEntry: iqraPlusDeleteDiaryEntry, iqraPlusFilterDiary: iqraPlusFilterDiary, iqraPlusExportDiary: iqraPlusExportDiary,
-    iqraPlusSetDiaryPin: iqraPlusSetDiaryPin, iqraPlusUnlockDiaryPin: iqraPlusUnlockDiaryPin, iqraPlusClearDiaryPin: iqraPlusClearDiaryPin,
+    iqraPlusSetDiaryPin: iqraPlusSetDiaryPin, iqraPlusUnlockDiaryPin: iqraPlusUnlockDiaryPin, iqraPlusLockDiaryNow: iqraPlusLockDiaryNow, iqraPlusClearDiaryPin: iqraPlusClearDiaryPin,
     iqraPlusStartMushafExam: iqraPlusStartMushafExam, iqraPlusRevealExamAyah: iqraPlusRevealExamAyah, iqraPlusRateExamAyah: iqraPlusRateExamAyah,
+    iqraPlusVoiceRecordToggle: iqraPlusVoiceRecordToggle, iqraPlusVoicePlayback: iqraPlusVoicePlayback, iqraPlusVoiceQariRef: iqraPlusVoiceQariRef, iqraPlusVoiceClear: iqraPlusVoiceClear,
     iqraPlusPracticeWeakWord: iqraPlusPracticeWeakWord
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -110,7 +110,16 @@
     'iqraPlusDeleteDiaryEntry', 'iqraPlusFilterDiary', 'iqraPlusExportDiary',
     'iqraPlusSetDiaryPin', 'iqraPlusUnlockDiaryPin', 'iqraPlusClearDiaryPin',
     'iqraPlusStartMushafExam', 'iqraPlusRevealExamAyah', 'iqraPlusRateExamAyah',
-    'iqraPlusPracticeWeakWord'
+    'iqraPlusPracticeWeakWord',
+    'iqraPlusVoiceRecordToggle', 'iqraPlusVoicePlayback', 'iqraPlusVoiceQariRef', 'iqraPlusVoiceClear',
+    'iqraPlusSetQadaPace', 'iqraPlusLockDiaryNow', 'iqraPlusCancelJuzDownload',
+    'openDevCabinet', 'setDevCabinetTab', 'devCabinetRefreshTokens', 'devCabinetSeedTen',
+    'devCabinetToggleMintForm', 'devCabinetMintSubmit', 'devCabinetToggleReveal',
+    'devCabinetCopyToken', 'devCabinetShareToken', 'devCabinetToggleActive',
+    'devCabinetDeleteAsk', 'devCabinetDeleteCancel', 'devCabinetDeleteConfirm',
+    'devCabinetBindThisDevice', 'devCabinetInspectToken', 'devCabinetCloseInspect',
+    'devCabinetRevokeDevice', 'devCabinetDeleteVisit', 'devCabinetClearVisits',
+    'devCabinetVerifyNow'
   ]);
 
   var ALLOWED_CLICK_TARGETS = {

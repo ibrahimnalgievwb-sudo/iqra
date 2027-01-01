@@ -7,15 +7,38 @@
    ============================================================ */
 
 (function (root) {
-  var WHATS_NEW_VERSION = 'v507';
+  var WHATS_NEW_VERSION = 'v546';
 
-  var WHATS_NEW_ITEMS = [
-    'Добавлена таблица возможностей устройства и браузера в Настройках с указанием запасных способов для iOS, Android и компьютера.',
-    'Улучшено аудио чтения сур: восстановление потока при подвисании сети, не гаснущий экран во время воспроизведения и прогресс для экрана блокировки.',
-    'Добавлен необязательный счётчик повторений на иконке приложения и предварительная проверка файлов при импорте копии.',
-    'Добавлен выбор арабского шрифта («Простой Noto», «Мусхаф Усмани», «Классика Амири») прямо на экране приветствия и в Настройках.',
-    'Облегчён интерфейс Читателя Корана: второстепенные действия убраны в компактное меню, а тафсиры и связи читаются в спокойном потоке.'
+  var WHATS_NEW_HIGHLIGHTS = [
+    {
+      tag: 'Новое',
+      kind: 'new',
+      title: 'Однократный вход на устройстве',
+      text: 'Доступ «Икра+» теперь запоминается на вашем устройстве и мягко подтверждается в фоне — повторно вводить токен после перезапуска или офлайн-режима не нужно.'
+    },
+    {
+      tag: 'Улучшено',
+      kind: 'improved',
+      title: 'Обновлённый аккаунт и кабинет «Икра+»',
+      text: 'Чистая карточка профиля, наглядный статус устройств и спокойное оформление всех разделов: облако, Хифз+, Посты и Када, Академия, дневник и офлайн-джузы.'
+    },
+    {
+      tag: 'Улучшено',
+      kind: 'improved',
+      title: 'Мягкая подача обновлений',
+      text: 'После каждого обновления приложение один раз спокойно показывает, что изменилось и улучшилось, не отвлекая во время чтения Корана.'
+    },
+    {
+      tag: 'Надёжность',
+      kind: 'stability',
+      title: 'Точность текстов и стабильный офлайн',
+      text: 'Проверенные тексты Корана, хадисов и дуа остаются нетронутыми и доступны бесплатно без интернета, а работа интерфейса стала быстрее и ровнее.'
+    }
   ];
+
+  var WHATS_NEW_ITEMS = WHATS_NEW_HIGHLIGHTS.map(function (h) {
+    return h.title + ': ' + h.text;
+  });
 
   var HELP_ARTICLES = [
     {
@@ -670,13 +693,22 @@
     }
 
     if (tab === 'whatsnew') {
-      var itemsHtml = WHATS_NEW_ITEMS.map(function (it, idx) {
-        return '<li class="hc-step"><span class="pis-badge" aria-hidden="true">' + (idx + 1) + '</span><span>' + _esc(it) + '</span></li>';
+      var listHtml = WHATS_NEW_HIGHLIGHTS.map(function (h) {
+        return '<li class="wn-item">' +
+          '<div class="wn-item-head">' +
+            '<span class="wn-item-title">' + _esc(h.title) + '</span>' +
+            '<span class="wn-item-tag is-' + _esc(h.kind) + '">' + _esc(h.tag) + '</span>' +
+          '</div>' +
+          '<p class="wn-item-text">' + _esc(h.text) + '</p>' +
+        '</li>';
       }).join('');
       bodyHtml =
         '<div class="hc-whatsnew">' +
-          '<div class="hc-block-lbl">Обновление приложения</div>' +
-          '<ol class="hc-steps">' + itemsHtml + '</ol>' +
+          '<div class="wn-hero">' +
+            '<span class="wn-ver-pill">Версия ' + _esc(WHATS_NEW_VERSION) + '</span>' +
+            '<p class="wn-lead">Краткая сводка главных улучшений. Основные разделы «Икра» по-прежнему бесплатны и доступны офлайн.</p>' +
+          '</div>' +
+          '<ul class="wn-list">' + listHtml + '</ul>' +
           '<div class="hc-footer-actions">' +
             '<button type="button" class="btn secondary btn-inline" data-click=\'[["closeModal"],["startOnboarding"]]\'>Повторить знакомство</button>' +
             '<button type="button" class="btn secondary btn-inline" data-click=\'[["resetAllScreenGuides"]]\'>Включить подсказки</button>' +
@@ -871,25 +903,33 @@
       if (typeof saveNow === 'function') saveNow();
       else if (typeof save === 'function') save();
     }
-    var itemsHtml = WHATS_NEW_ITEMS.map(function (it, idx) {
-      return '<li class="path-intro-step">' +
-        '<span class="pis-badge" aria-hidden="true">' + (idx + 1) + '</span>' +
-        '<span class="pis-text">' + _esc(it) + '</span>' +
+    var listHtml = WHATS_NEW_HIGHLIGHTS.map(function (h) {
+      return '<li class="wn-item">' +
+        '<div class="wn-item-head">' +
+          '<span class="wn-item-title">' + _esc(h.title) + '</span>' +
+          '<span class="wn-item-tag is-' + _esc(h.kind) + '">' + _esc(h.tag) + '</span>' +
+        '</div>' +
+        '<p class="wn-item-text">' + _esc(h.text) + '</p>' +
       '</li>';
     }).join('');
     var html =
-      '<div class="modal-head">' +
-        '<div>' +
-          '<div class="modal-kicker">Обновление приложения</div>' +
-          '<h2 class="modal-title">Что нового</h2>' +
+      '<div class="modal-head wn-head">' +
+        '<div class="wn-head-copy">' +
+          '<div class="wn-head-top">' +
+            '<div class="modal-kicker">Обновление «Икра»</div>' +
+            '<span class="wn-ver-pill">' + _esc(WHATS_NEW_VERSION) + '</span>' +
+          '</div>' +
+          '<h2 class="modal-title">Что нового и улучшилось</h2>' +
         '</div>' +
         '<button type="button" class="modal-x" data-click=\'[["closeModal"]]\' aria-label="Закрыть"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>' +
       '</div>' +
-      '<div class="modal-body-pad">' +
-        '<ol class="path-intro-steps">' + itemsHtml + '</ol>' +
-        '<div class="shs-actions">' +
-          '<button type="button" class="btn" data-click=\'[["closeModal"]]\'>Понятно</button>' +
-          '<button type="button" class="btn secondary" data-click=\'[["openHelpCenter"]]\'>Открыть Экскурсию по Икра</button>' +
+      '<div class="modal-body-pad wn-body">' +
+        '<p class="wn-lead">Приложение бережно обновилось. Коран, таджвид, хадисы и дуа по-прежнему бесплатны и доступны без интернета.</p>' +
+        '<ul class="wn-list" aria-label="Список изменений">' + listHtml + '</ul>' +
+        '<div class="wn-footnote">Это окно показывается один раз после обновления. Открыть его снова можно в разделе «Экскурсия по Икра» или внизу Настроек.</div>' +
+        '<div class="wn-actions">' +
+          '<button type="button" class="btn" data-click=\'[["closeModal"]]\'>Хорошо, продолжить</button>' +
+          '<button type="button" class="btn secondary" data-click=\'[["openHelpCenter"]]\'>Экскурсия по Икра</button>' +
         '</div>' +
       '</div>';
     showModal(html, { variant: 'sheet', className: 'screen-help-sheet whats-new-sheet', uninitiated: !!o.uninitiated });
@@ -928,6 +968,7 @@
   var api = {
     WHATS_NEW_VERSION: WHATS_NEW_VERSION,
     WHATS_NEW_ITEMS: WHATS_NEW_ITEMS,
+    WHATS_NEW_HIGHLIGHTS: WHATS_NEW_HIGHLIGHTS,
     HELP_ARTICLES: HELP_ARTICLES,
     SCREEN_HELP_DETAILS: SCREEN_HELP_DETAILS,
     HELP_GLOSSARY: HELP_GLOSSARY,
