@@ -895,14 +895,23 @@
     showModal(html, { variant: 'sheet', className: 'screen-help-sheet' });
   }
 
-  function openWhatsNewModal(opts) {
-    if (typeof showModal !== 'function') return;
-    var o = (opts && typeof opts === 'object') ? opts : {};
+  var _SEEN_WN_KEY = 'iqra_seen_whats_new_ver';
+  function _readSeenWn() {
+    try { return (typeof localStorage !== 'undefined' && localStorage.getItem(_SEEN_WN_KEY)) || ''; } catch (e) { return ''; }
+  }
+  function _writeSeenWn(ver) {
     if (typeof state !== 'undefined' && state && state.settings) {
-      state.settings.seenWhatsNewVersion = WHATS_NEW_VERSION;
+      state.settings.seenWhatsNewVersion = ver;
       if (typeof saveNow === 'function') saveNow();
       else if (typeof save === 'function') save();
     }
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(_SEEN_WN_KEY, ver); } catch (e) {}
+  }
+
+  function openWhatsNewModal(opts) {
+    if (typeof showModal !== 'function') return;
+    var o = (opts && typeof opts === 'object') ? opts : {};
+    _writeSeenWn(WHATS_NEW_VERSION);
     var listHtml = WHATS_NEW_HIGHLIGHTS.map(function (h) {
       return '<li class="wn-item">' +
         '<div class="wn-item-head">' +
@@ -926,7 +935,7 @@
       '<div class="modal-body-pad wn-body">' +
         '<p class="wn-lead">Приложение бережно обновилось. Коран, таджвид, хадисы и дуа по-прежнему бесплатны и доступны без интернета.</p>' +
         '<ul class="wn-list" aria-label="Список изменений">' + listHtml + '</ul>' +
-        '<div class="wn-footnote">Это окно показывается один раз после обновления. Открыть его снова можно в разделе «Экскурсия по Икра» или внизу Настроек.</div>' +
+        '<div class="wn-footnote">Показывается один раз после обновления. Позже список изменений доступен в разделе «Экскурсия по Икра» → «Что нового».</div>' +
         '<div class="wn-actions">' +
           '<button type="button" class="btn" data-click=\'[["closeModal"]]\'>Хорошо, продолжить</button>' +
           '<button type="button" class="btn secondary" data-click=\'[["openHelpCenter"]]\'>Экскурсия по Икра</button>' +
@@ -940,26 +949,26 @@
     if (!state.settings) return false;
     if (state.settings.seenWhatsNewVersion === '__onboarded_current__' ||
         (typeof window !== 'undefined' && window.__iqraJustFinishedOnboarding)) {
-      state.settings.seenWhatsNewVersion = WHATS_NEW_VERSION;
-      if (typeof saveNow === 'function') saveNow();
-      else if (typeof save === 'function') save();
+      _writeSeenWn(WHATS_NEW_VERSION);
       return false;
     }
     if (typeof location !== 'undefined') {
       if (/[?&]autostart=1(?:&|$)/.test(location.search || '')) return false;
       if (location.hash && (location.hash.indexOf('#/ui-kit') === 0 || location.hash.indexOf('#/uikit') === 0)) return false;
     }
-    if (state.settings.seenWhatsNewVersion === WHATS_NEW_VERSION) return false;
+    if (state.settings.seenWhatsNewVersion === WHATS_NEW_VERSION || _readSeenWn() === WHATS_NEW_VERSION) return false;
     if (state.settings.lastScreenContext && state.settings.lastScreenContext.readOpen) return false;
     if (typeof document !== 'undefined') {
       var bg = document.getElementById('modal-bg');
       var ob = document.getElementById('onboarding');
       var rm = document.getElementById('read-mode');
       var mm = document.getElementById('memorize-mode');
+      var swb = document.getElementById('sw-update-banner');
       if ((bg && bg.classList.contains('active')) ||
           (ob && ob.classList.contains('active')) ||
           (rm && rm.classList.contains('active')) ||
-          (mm && mm.classList.contains('active'))) return false;
+          (mm && mm.classList.contains('active')) ||
+          (swb && !swb.hidden && swb.classList.contains('is-visible'))) return false;
     }
     openWhatsNewModal({ uninitiated: true });
     return true;
