@@ -25,27 +25,12 @@
     { id: 'system', label: 'Система' }
   ];
 
-  function _esc(s) {
-    return typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-    });
-  }
-
-  function _client() { return root && root.IqraDevTokenClient ? root.IqraDevTokenClient : null; }
-  function _auth() {
-    var c = _client();
-    return (c && c.getAuthSummary && c.getAuthSummary()) || (root && root.__iqraAuthSummary) || { signedIn: false, isAdmin: false, email: '', displayName: '', initials: 'Г' };
-  }
-  function _st() {
-    return (root && root.IqraDevAccess && root.IqraDevAccess.getAccessStatus) ? root.IqraDevAccess.getAccessStatus() : { active: false, proAccess: false, devAccess: false, hasStoredRef: false, deviceCount: 0, maxDevices: 10, deviceId: '', platform: 'Desktop' };
-  }
-  function _ver() {
-    return (root && root.IQRA_VERSION && root.IQRA_BUILD_HASH) ? (root.IQRA_VERSION + ' (' + root.IQRA_BUILD_HASH + ')') : ((root && root.IQRA_VERSION) || 'iqra');
-  }
-  function _fmtDate(ms) {
-    if (!ms) return '—';
-    try { return new Date(ms).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '—'; }
-  }
+  var _esc = function (s) { return typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var _client = function () { return root && root.IqraDevTokenClient || null; };
+  var _auth = function () { var c = _client(); return (c && c.getAuthSummary && c.getAuthSummary()) || (root && root.__iqraAuthSummary) || { signedIn: false, isAdmin: false, email: '', displayName: '', initials: 'Г' }; };
+  var _st = function () { return (root && root.IqraDevAccess && root.IqraDevAccess.getAccessStatus) ? root.IqraDevAccess.getAccessStatus() : { active: false, proAccess: false, devAccess: false, hasStoredRef: false, deviceCount: 0, maxDevices: 10, deviceId: '', platform: 'Desktop' }; };
+  var _ver = function () { return (root && root.IQRA_VERSION && root.IQRA_BUILD_HASH) ? (root.IQRA_VERSION + ' (' + root.IQRA_BUILD_HASH + ')') : ((root && root.IQRA_VERSION) || 'iqra'); };
+  var _fmtDate = function (ms) { if (!ms) return '—'; try { return new Date(ms).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '—'; } };
   function _maskCode(code) {
     var s = String(code || '');
     return s.length >= 4 ? ('•••• •••• •••• ' + s.slice(-4)) : '•••• ••••';
@@ -263,7 +248,7 @@
       _card('План реализации «Икра» и «Икра+»', '<div class="ip-list">' + [
         ['Ядро Икра (v499–v543)', '114 сур, офлайн-таджвид (CSS.highlights), 604 стр. мусхаф, тафсиры, хадисы, дуа, тасбих, 4 темы, авто-возврат к аяту', 'Готово', 'is-pass'],
         ['Икра+ база (v540–v545)', 'Облако Firestore, Хифз+ (SM-2 и экзамен), Посты/Када, Академия (28 букв), Дневник с PIN, Офлайн-джузы', 'Готово', 'is-pass'],
-        ['Управление и защита (v546–v548)', 'Однократный вход, кабинет с поиском/фильтрами, 8 закрытых функций Икра+, отмена удаления, без наложений модалок (v551)', 'Готово', 'is-pass'],
+        ['Управление и защита (v546–v548)', 'Однократный вход, кабинет с поиском/фильтрами, 8 закрытых функций Икра+, отмена удаления, полноэкранные кабинеты (v552)', 'Готово', 'is-pass'],
         ['Следующий этап (по решению владельца)', 'Платёжный шлюз, авто-бэкапы облака по расписанию, фикх-аудит времени намаза и киблы', 'В плане', 'is-warn']
       ].map(function (r) { return _row(r[0], r[1], _badge(r[2], r[3])); }).join('') + '</div>');
   }
@@ -313,8 +298,9 @@
   }
 
   function _rerender(onlyIfOpen) {
+    var bg = typeof document !== 'undefined' ? document.getElementById('modal-bg') : null;
     var modal = typeof document !== 'undefined' ? document.getElementById('modal-content') : null;
-    if (modal && modal.querySelector('#dev-cabinet-title')) { modal.innerHTML = _renderHtml(); _bindSearch(); return; }
+    if (bg && bg.classList.contains('active') && modal && modal.querySelector('#dev-cabinet-title')) { modal.innerHTML = _renderHtml(); _bindSearch(); return; }
     if (!onlyIfOpen && typeof showModal === 'function') { showModal(_renderHtml(), { className: 'iqra-plus-modal dev-cabinet-modal', labelId: 'dev-cabinet-title' }); _bindSearch(); }
   }
 

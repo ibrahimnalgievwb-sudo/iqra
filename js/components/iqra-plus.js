@@ -35,93 +35,40 @@
     { id: 'audio', label: 'Джузы' }
   ];
 
-  function _pl(n, one, few, many) {
-    var a = Math.abs(Number(n) || 0) % 100, b = a % 10;
-    return (a > 10 && a < 20) ? many : (b > 1 && b < 5 ? few : (b === 1 ? one : many));
-  }
-  function _esc(s) {
-    return typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-    });
-  }
-  function _st() { return typeof state !== 'undefined' && state ? state : null; }
-
-  function _hasPro(featureId) {
-    if (typeof IqraAccess !== 'undefined' && typeof IqraAccess.canUse === 'function') {
-      var decision = IqraAccess.canUse(featureId || 'pro_cloud_sync');
-      return !!(decision && decision.allowed === true);
-    }
-    return typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.hasProAccess === 'function' && IqraDevAccess.hasProAccess();
-  }
-
-  function _requirePro(featureId, featureName) {
-    if (_hasPro(featureId)) return true;
-    _statusKind = 'error';
-    _statusMsg = (featureName || 'Эта возможность') + ' входит в доступ «Икра+». Активируйте токен в аккаунте.';
+  var _pl = function (n, o, f, m) { var a = Math.abs(+n || 0) % 100, b = a % 10; return a > 10 && a < 20 ? m : (b > 1 && b < 5 ? f : (b === 1 ? o : m)); };
+  var _esc = function (s) { return typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var _st = function () { return typeof state !== 'undefined' && state || null; };
+  function _hasPro(f) { return typeof IqraAccess !== 'undefined' && IqraAccess.canUse ? !!(IqraAccess.canUse(f || 'pro_cloud_sync') || {}).allowed : (typeof IqraDevAccess !== 'undefined' && IqraDevAccess.hasProAccess && IqraDevAccess.hasProAccess()); }
+  function _requirePro(f, n) {
+    if (_hasPro(f)) return true;
+    _statusKind = 'error'; _statusMsg = (n || 'Эта возможность') + ' входит в доступ «Икра+». Активируйте токен в аккаунте.';
     if (typeof showMarkToast === 'function') showMarkToast('Активируйте Икра+ для полного доступа', 2600);
-    _renderModalBody();
-    return false;
+    _renderModalBody(); return false;
   }
-
-  function _getAuthInfo() {
-    return (typeof window !== 'undefined' && ((window.IqraDevTokenClient && window.IqraDevTokenClient.getAuthSummary && window.IqraDevTokenClient.getAuthSummary()) || window.__iqraAuthSummary))
-      || { signedIn: false, email: '', displayName: '', initials: 'Г', isAdmin: false, sdkReady: false };
-  }
-
+  function _getAuthInfo() { return (typeof window !== 'undefined' && ((window.IqraDevTokenClient && window.IqraDevTokenClient.getAuthSummary && window.IqraDevTokenClient.getAuthSummary()) || window.__iqraAuthSummary)) || { signedIn: false, email: '', displayName: '', initials: 'Г', isAdmin: false, sdkReady: false }; }
   function _refreshAuthInBackground() {
-    if (typeof window === 'undefined' || typeof window._ensureDevTokenClient !== 'function') return;
-    window._ensureDevTokenClient().then(function (client) {
-      if (!client || !client.getSdkContext) return;
-      return client.getSdkContext().then(function (ctx) {
+    if (typeof window === 'undefined' || !window._ensureDevTokenClient) return;
+    window._ensureDevTokenClient().then(function (c) {
+      return c && c.getSdkContext && c.getSdkContext().then(function (ctx) {
         if (!ctx || !ctx.fbAuth || !ctx.auth) return;
         if (ctx.auth.currentUser) return _renderModalBody(true);
-        var timer = setTimeout(function () { _renderModalBody(true); }, 1800);
-        var unsub = ctx.fbAuth.onAuthStateChanged(ctx.auth, function () { clearTimeout(timer); try { unsub(); } catch (e) {} _renderModalBody(true); });
+        var tm = setTimeout(function () { _renderModalBody(true); }, 1800);
+        var un = ctx.fbAuth.onAuthStateChanged(ctx.auth, function () { clearTimeout(tm); try { un(); } catch (e) {} _renderModalBody(true); });
       });
     }).catch(function () {});
   }
-
-  async function _getMushafMeta() {
-    if (_mushafMetaCache) return _mushafMetaCache;
-    if (typeof loadMushafMeta === 'function') return (_mushafMetaCache = await loadMushafMeta());
-    var r = await fetch('./data/mushaf_meta.json');
-    if (r && r.ok) _mushafMetaCache = await r.json();
-    return _mushafMetaCache;
-  }
-
+  async function _getMushafMeta() { if (_mushafMetaCache) return _mushafMetaCache; if (typeof loadMushafMeta === 'function') return (_mushafMetaCache = await loadMushafMeta()); var r = await fetch('./data/mushaf_meta.json'); if (r && r.ok) _mushafMetaCache = await r.json(); return _mushafMetaCache; }
   async function _refreshAudioCacheCount() {
-    if (typeof caches === 'undefined') _cachedAudioCount = 0;
-    else {
-      try { _cachedAudioCount = (await (await caches.open('iqra-audio-v1')).keys()).length || 0; }
-      catch (e) { _cachedAudioCount = 0; }
-    }
+    try { _cachedAudioCount = typeof caches === 'undefined' ? 0 : ((await (await caches.open('iqra-audio-v1')).keys()).length || 0); } catch (e) { _cachedAudioCount = 0; }
     try {
-      if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate) {
-        var est = await navigator.storage.estimate();
-        if (est && typeof est.usage === 'number') {
-          var q = (typeof est.quota === 'number' && est.quota > 0) ? Math.round(est.quota / 1048576) : 0;
-          _storageQuotaLabel = (est.usage / 1048576).toFixed(1) + (q ? (' / ' + q + ' МБ') : ' МБ');
-        }
-      }
+      var e = typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate && await navigator.storage.estimate();
+      if (e && typeof e.usage === 'number') { var q = e.quota > 0 ? Math.round(e.quota / 1048576) : 0; _storageQuotaLabel = (e.usage / 1048576).toFixed(1) + (q ? (' / ' + q + ' МБ') : ' МБ'); }
     } catch (e) {}
     return _cachedAudioCount;
   }
-
-  function _setStatus(msg, kind) {
-    _statusMsg = msg || '';
-    _statusKind = kind || '';
-  }
-
-  function _done(msg, kind) {
-    _setStatus(msg, kind);
-    _renderModalBody();
-  }
-
-  function _devSt() {
-    return (typeof IqraDevAccess !== 'undefined' && typeof IqraDevAccess.getAccessStatus === 'function')
-      ? IqraDevAccess.getAccessStatus()
-      : { active: false, devAccess: false, hasStoredRef: false, deviceCount: 0, maxDevices: 10, platform: 'Browser' };
-  }
+  function _setStatus(m, k) { _statusMsg = m || ''; _statusKind = k || ''; }
+  function _done(m, k) { _setStatus(m, k); _renderModalBody(); }
+  function _devSt() { return (typeof IqraDevAccess !== 'undefined' && IqraDevAccess.getAccessStatus) ? IqraDevAccess.getAccessStatus() : { active: false, devAccess: false, hasStoredRef: false, deviceCount: 0, maxDevices: 10, platform: 'Browser' }; }
   function _pillTab(act, lbl, active) {
     return '<button type="button" class="ip-tab' + (active ? ' active' : '') + '" data-click=\'' + act + '\'>' + lbl + '</button>';
   }
@@ -496,8 +443,9 @@
       var dbgOv = document.getElementById('debug-overlay');
       if (dbgOv && dbgOv.classList) dbgOv.classList.remove('active');
     }
+    var bg = typeof document !== 'undefined' ? document.getElementById('modal-bg') : null;
     var modal = typeof document !== 'undefined' ? document.getElementById('modal-content') : null;
-    if (modal && modal.querySelector('#iqra-plus-title')) { modal.innerHTML = _renderModalHtml(); return; }
+    if (bg && bg.classList.contains('active') && modal && modal.querySelector('#iqra-plus-title')) { modal.innerHTML = _renderModalHtml(); return; }
     if (!onlyIfOpen && typeof showModal === 'function') showModal(_renderModalHtml(), { className: 'iqra-plus-modal', labelId: 'iqra-plus-title' });
   }
 

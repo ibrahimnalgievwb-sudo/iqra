@@ -93,7 +93,7 @@ function _sanitizeAnalyticsData(data) {
 }
 
 function _getAnalyticsRuntimeMeta() {
-  var ver = (typeof window !== 'undefined' && window.IQRA_VERSION) ? String(window.IQRA_VERSION).slice(0, 40) : 'v551';
+  var ver = (typeof window !== 'undefined' && window.IQRA_VERSION) ? String(window.IQRA_VERSION).slice(0, 40) : 'v553';
   var standalone = false;
   try {
     if (typeof navigator !== 'undefined' && navigator.standalone === true) standalone = true;

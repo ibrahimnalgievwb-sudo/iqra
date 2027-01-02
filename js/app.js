@@ -142,26 +142,7 @@ function checkSmartBrowserNotification() {
     data: { action: actionStr }
   };
 
-  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-    navigator.serviceWorker.ready.then(function (reg) {
-      if (reg && typeof reg.showNotification === 'function') {
-        return reg.showNotification(title, opts);
-      }
-      throw new Error('no showNotification');
-    }).catch(function () {
-      try {
-        var n = new Notification(title, opts);
-        n.addEventListener('click', function () {
-          try { window.focus(); } catch (e) {}
-          if (actionStr && typeof executeSmartAction === 'function') {
-            var parts = actionStr.split(':');
-            executeSmartAction(parts[0], parts[1]);
-          }
-          n.close();
-        });
-      } catch (e) {}
-    });
-  } else {
+  function _showWinNotif() {
     try {
       var n = new Notification(title, opts);
       n.addEventListener('click', function () {
@@ -173,6 +154,15 @@ function checkSmartBrowserNotification() {
         n.close();
       });
     } catch (e) {}
+  }
+
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.ready.then(function (reg) {
+      if (reg && typeof reg.showNotification === 'function') return reg.showNotification(title, opts);
+      throw new Error('no showNotification');
+    }).catch(_showWinNotif);
+  } else {
+    _showWinNotif();
   }
 }
 
@@ -592,7 +582,7 @@ function _resetModalShell() {
     bg.style.backgroundColor = '';
     bg.style.backdropFilter = '';
     bg.style.webkitBackdropFilter = '';
-    bg.classList.remove('is-sheet');
+    bg.classList.remove('is-sheet', 'is-fullscreen');
     bg.setAttribute('aria-hidden', bg.classList.contains('active') ? 'false' : 'true');
   }
   if (mc) {
@@ -608,6 +598,7 @@ function _resetModalShell() {
     mc.style.removeProperty('--tafsir-scale');
     mc.style.transform = '';
     mc.scrollTop = 0;
+    if (!bg || !bg.classList.contains('active')) mc.innerHTML = '';
   }
 }
 
@@ -617,8 +608,7 @@ function closeModal(opts) {
   if (typeof window !== 'undefined' && typeof window.__iqraHideTooltip === 'function') window.__iqraHideTooltip();
   var bg = document.getElementById('modal-bg');
   if (bg) {
-    bg.classList.remove('active');
-    bg.classList.remove('is-sheet');
+    bg.classList.remove('active', 'is-sheet', 'is-fullscreen');
     bg.setAttribute('aria-hidden', 'true');
   }
   _resetModalShell();
@@ -689,6 +679,12 @@ function _bindSheetGesture(mc, bg) {
   mc.addEventListener('touchend', onTouchEnd, { passive: true });
 }
 
+function _syncModalMode(bg, cls) {
+  var b = document.getElementById('sw-update-banner');
+  if (b && (!b.hidden || b.classList.contains('is-visible'))) { b.classList.remove('is-visible'); b.hidden = true; _pendingSwBannerAfterModal = true; }
+  if (cls && /\b(iqra-plus-modal|dev-cabinet-modal)\b/.test(cls)) bg.classList.add('is-fullscreen');
+}
+
 function showModal(html, opts) {
   opts = opts || {};
   var bg = document.getElementById('modal-bg');
@@ -713,12 +709,7 @@ function showModal(html, opts) {
   _resetModalShell();
   var dbgOv = document.getElementById('debug-overlay');
   if (dbgOv && dbgOv.classList.contains('active')) dbgOv.classList.remove('active');
-  var swB = document.getElementById('sw-update-banner');
-  if (swB && (!swB.hidden || swB.classList.contains('is-visible'))) {
-    swB.classList.remove('is-visible');
-    swB.hidden = true;
-    _pendingSwBannerAfterModal = true;
-  }
+  _syncModalMode(bg, opts.className);
   var bodyHtml = String(html || '');
   if (opts.variant === 'sheet') {
     bg.classList.add('is-sheet');
@@ -726,10 +717,8 @@ function showModal(html, opts) {
     if (bodyHtml.indexOf('sheet-handle') === -1) {
       bodyHtml = '<div class="sheet-handle" aria-hidden="true"></div>' + bodyHtml;
     }
-  } else if (opts.className) {
-    mc.className = 'modal ' + opts.className;
   } else {
-    mc.className = 'modal';
+    mc.className = opts.className ? ('modal ' + opts.className) : 'modal';
   }
   mc.innerHTML = bodyHtml;
   mc.setAttribute('role', 'dialog');
@@ -739,9 +728,7 @@ function showModal(html, opts) {
   _lockBodyScroll();
   bg.setAttribute('aria-hidden', 'false');
   bg.classList.add('active');
-  if (opts.variant === 'sheet') {
-    _bindSheetGesture(mc, bg);
-  }
+  if (opts.variant === 'sheet') _bindSheetGesture(mc, bg);
   requestAnimationFrame(function () {
     try {
       if (typeof mc.focus === 'function') mc.focus({ preventScroll: true });

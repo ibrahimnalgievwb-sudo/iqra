@@ -1,5 +1,5 @@
-const SW_VERSION   = 'iqra-v551'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
-const BUILD_HASH   = '90e4216e3345';
+const SW_VERSION   = 'iqra-v553'; /* МЕНЯЙ ВЕРСИЮ ТОЛЬКО ЗДЕСЬ ИЛИ ЧЕРЕЗ sync-build-version.mjs */
+const BUILD_HASH   = 'ae279c32c0a7';
 const SW_VER_SHORT = SW_VERSION.replace(/^iqra-/, '');
 const CACHE_STATIC = 'iqra-static-' + SW_VER_SHORT + '-' + BUILD_HASH;
 const CACHE_CORE   = CACHE_STATIC;
